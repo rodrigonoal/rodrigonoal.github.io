@@ -8,7 +8,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, LibraryBig } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Info, LibraryBig } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
@@ -26,16 +26,18 @@ import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { Combat, Gear } from './sheet/GearSheet'
 import { draconicName, elementName } from './catalog/draconic'
+import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
 import { catalogForPage, referenceLabels, referencePages, RulesReference } from './sheet/RulesReference'
 import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayDetails, PlayMagic, PlaySkills, usePinnedSkills } from './sheet/PlayDetails'
-import { feetToMeters } from './sheet/distance'
+import { feetToMeters, formatDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
+  if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
   const catalog = catalogForPage(hash)
   return catalog ? referencePages[catalog] : 'ficha'
@@ -198,7 +200,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   return { state, removed }
 }
 
-function Resources({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
+function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 'sheet'> & { play?: boolean; compact?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const movement = (id: string, name: string, value: number | null, unit: string, note: string) => ({
@@ -212,13 +214,13 @@ function Resources({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?:
     : sheet.speedBase !== null && sheet.speedBonus > 0
       ? t('Inclui os bônus de velocidade do personagem.', `${sheet.speedBase} base + ${sheet.speedBonus} bonus.`)
       : t('Distância que você pode andar no turno.', 'Distance you can walk on your turn.')
-  const movementTips = <TooltipGroup className="movement-grid" items={[
+  const movementItems = [
     movement('speed', t('Combate', 'Combat'), distance(sheet.speed), distancePerTurn, speedNote),
     movement('crawl', t('Exploração', 'Crawl'), distance(sheet.crawl), t('metros por cena', 'feet per scene'),
       t('Distância de exploração por cena. Até 3 × a velocidade base determinada pela Destreza.', 'Exploration distance per scene. Up to 3 × base speed, which is determined by Dexterity.')),
     movement('travel', t('Viagem', 'Travel'), sheet.travel, t('milhas por jornada', 'miles per shift'),
       t('Ritmo normal, calculado a partir da velocidade em combate.', 'Normal pace. Combat speed ÷ 5.')),
-  ]} />
+  ]
   const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1
   const resourceNotes = <>
     {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
@@ -228,8 +230,16 @@ function Resources({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?:
   </>
   return <Section id="recursos" title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
     {play && <SaveTooltips saves={sheet.saves} />}
-    <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
-    {movementTips}
+    {compact ? <details className="reference play-speed">
+      <summary><span>{t('Velocidade', 'Speed')}</span>
+        <strong>{sheet.speed === null ? '—' : `${formatDistance(sheet.speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
+      </summary>
+      <p>{speedNote}</p>
+      <TooltipGroup className="movement-grid" items={movementItems.slice(1)} />
+    </details> : <>
+      <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
+      <TooltipGroup className="movement-grid" items={movementItems} />
+    </>}
     {play && hasResourceNotes && <details className="play-movement">
       <summary>{t('Traços e modificadores', 'Traits and modifiers')}</summary>
       <div className="secondary-facts">{resourceNotes}</div>
@@ -328,12 +338,14 @@ export default function App() {
   const [mode, setMode] = useState<SheetMode>('create')
   const previousView = useRef(page)
   const guide = page === 'guia'
+  const about = page === 'sobre'
   const reference = catalogForPage(page)
   const editing = page === 'ficha'
   const t = translate(language)
   const english = language === 'en'
   const guideName = t('Guia do Jogador', 'Player Guide')
-  const title = guide ? guideName : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
+  const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
+  const title = guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
   const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
   const { state, removed, undo } = editor
   const [pins, savePins] = usePinnedSkills()
@@ -368,6 +380,7 @@ export default function App() {
     else window.scrollTo(0, 0)
   }, [page])
   const props = { state, sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
+  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} /></div>
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -424,6 +437,7 @@ export default function App() {
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
           <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
+          <a href="#sobre" aria-current={about ? 'page' : undefined}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
         </nav>
         <div className="header-actions">
           <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
@@ -439,6 +453,7 @@ export default function App() {
     </header>
     <PlayerGuide hidden={!guide} />
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
+    {about && <About title={aboutTitle} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} mode={mode} switchMode={setMode} onReset={state === initialDecisions ? undefined : () => {
           setResetError(false)
@@ -487,6 +502,7 @@ export default function App() {
         </div> : <>
           <ResourceStrip sheet={sheet} />
           <div className="play-grid">
+            {narrowPlay && playSaves}
             <div className="play-primary">
               <Combat {...props} play />
               {!narrowPlay && <PlayMagic sheet={sheet} />}
@@ -494,7 +510,7 @@ export default function App() {
             <div className="play-secondary">
               <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
               {narrowPlay && <PlayMagic sheet={sheet} />}
-              <div className="play-saves"><Resources {...props} play /></div>
+              {!narrowPlay && playSaves}
             </div>
             <PlayDetails sheet={sheet} />
           </div>

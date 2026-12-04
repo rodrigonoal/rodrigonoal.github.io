@@ -22,7 +22,15 @@ import { ClassIndicators } from './ClassIndicators'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
 export const statOptions = (english: boolean) => statIds.map((id) => ({ id, name: english ? englishStats[id] : stats[id] }))
-export const skillOptions = (english: boolean) => skillIds.map((id) => ({ id, name: english ? englishSkills[id] : skills[id].name }))
+const statAbbreviations = {
+  pt: { might: 'FOR', dexterity: 'DEX', awareness: 'PER', reason: 'RAZ', presence: 'PRE', luck: 'SOR' },
+  en: { might: 'MGT', dexterity: 'DEX', awareness: 'AWR', reason: 'RSN', presence: 'PRE', luck: 'LCK' },
+}
+export const skillOptions = (english: boolean) => skillIds.map((id) => {
+  const { name, stat } = skills[id]
+  const abbreviation = statAbbreviations[english ? 'en' : 'pt'][stat]
+  return { id, name: `${english ? englishSkills[id] : name} [${abbreviation}]` }
+})
 
 export function englishIssue({ field, severity }: Issue) {
   if (field === 'ancestry') return 'Choose an ancestry.'
@@ -71,7 +79,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       <div>
         <SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
           options={ancestries.map((entry) => ({ id: entry.id, name: characterName(entry, gender, english) }))}
-          onChange={(id) => change({ ancestry: id })} searchable descriptionId={ancestry ? 'ancestry-help' : undefined}
+          onChange={(id) => change({ ancestry: id })} descriptionId={ancestry ? 'ancestry-help' : undefined}
           roll={{ dice: 'd66', option: rolledAncestry }} />
         {ancestry && <div className="choice-description" id="ancestry-help">
           <p>{describeAncestry(ancestry.id, gender, english)}</p>
@@ -86,7 +94,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       <div>
         <SelectField id="heroClass" label={t('Classe', 'Class')} value={state.heroClass} options={classes.map((entry) => ({
           id: entry.id, name: characterName(entry, gender, english), indicators: <ClassIndicators entry={entry} />,
-        }))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined} searchable
+        }))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined}
           roll={{ dice: 'd66', option: rolledClass }} />
         {heroClass && <div className="choice-description" id="class-help">
           <p>{describeClass(heroClass, gender, english)}</p>

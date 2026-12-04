@@ -1,10 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { Dices } from 'lucide-react'
-import Autocomplete from '@mui/material/Autocomplete'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Dices, Minus, Plus } from 'lucide-react'
+import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
-import TextField from '@mui/material/TextField'
+import Select from '@mui/material/Select'
 import type { ComponentProps, ReactNode } from 'react'
 import type { Issue } from '../domain/choices'
 import { useT } from './language'
@@ -16,8 +14,8 @@ type OptionRoll = { dice: Dice; option: (result: number) => string | undefined }
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 export const contains = (text: string, search: string) => fold(text).includes(fold(search.trim()))
 
-function useValueFlash<Element extends HTMLElement>(value: string) {
-  const target = useRef<Element>(null)
+function useValueFlash(value: string) {
+  const target = useRef<HTMLElement>(null)
   const previous = useRef(value)
   useEffect(() => {
     if (previous.current === value) return
@@ -26,7 +24,7 @@ function useValueFlash<Element extends HTMLElement>(value: string) {
     const flash = target.current?.animate?.([{ backgroundColor: 'var(--warm)' }, { backgroundColor: 'transparent' }], 520)
     return () => flash?.cancel()
   }, [value])
-  return target
+  return useCallback((element: HTMLElement | null) => { target.current = element }, [])
 }
 
 export function RollButton({ label, dice, onRoll, describe, disabled }: {
@@ -47,20 +45,27 @@ export function RollButton({ label, dice, onRoll, describe, disabled }: {
   </div>
 }
 
-export function SelectField({ id, label, value, options, onChange, blank, disabled = false, descriptionId, roll, searchable }: {
-  id: string; label: string; value: string; options: Option[]; onChange: (value: string) => void; blank?: string; disabled?: boolean; descriptionId?: string; roll?: OptionRoll; searchable?: boolean
+export function SelectField({ id, label, value, options, onChange, blank, disabled = false, descriptionId, roll }: {
+  id: string; label: string; value: string; options: Option[]; onChange: (value: string) => void; blank?: string; disabled?: boolean; descriptionId?: string; roll?: OptionRoll
 }) {
   const invalidValue = value && !options.some((option) => option.id === value)
   const t = useT()
-  const flash = useValueFlash<HTMLLabelElement>(value)
-  const field = searchable ? <SearchField id={id} label={label} value={value}
-    options={invalidValue ? [...options, { id: value, name: t('Escolha anterior indisponível', 'Previous choice unavailable') }] : options}
-    onChange={onChange} disabled={disabled} descriptionId={descriptionId} /> : <label className="field" htmlFor={id} ref={flash}>
+  const flash = useValueFlash(value)
+  const choices = [{ id: '', name: blank ?? t('Selecione', 'Select') }, ...options]
+  if (invalidValue) choices.splice(1, 0, { id: value, name: t('Escolha anterior indisponível', 'Previous choice unavailable') })
+  const field = options.some((option) => option.indicators) ? <div className="field" ref={flash}>
+    <span id={`${id}-label`}>{label}</span>
+    <Select id={id} labelId={`${id}-label`} className="select-with-indicators" size="small" displayEmpty
+      value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
+      renderValue={(selected) => choices.find((option) => option.id === selected)?.name}>
+      {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}>
+        <span className="catalog-option"><strong>{option.name}</strong>{option.indicators}{option.hint && <small>{option.hint}</small>}</span>
+      </MenuItem>)}
+    </Select>
+  </div> : <label className="field" htmlFor={id} ref={flash}>
     <span>{label}</span>
     <select id={id} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}>
-      <option value="">{blank ?? t('Selecione', 'Select')}</option>
-      {invalidValue && <option value={value}>{t('Escolha anterior indisponível', 'Previous choice unavailable')}</option>}
-      {options.map((option) => <option key={option.id} value={option.id}>{option.name}{option.hint ? ` · ${option.hint}` : ''}</option>)}
+      {choices.map((option) => <option key={option.id} value={option.id}>{option.name}{option.hint ? ` · ${option.hint}` : ''}</option>)}
     </select>
   </label>
   return roll ? <div className="rollable-field">
@@ -87,104 +92,48 @@ export function RandomSelectField({ randomLabel, randomChoices, ...field }: Comp
   </div>
 }
 
-function SearchField<T extends Option>({ id, label, value, options, onChange, disabled, descriptionId, reason, inspect, chips }: {
-  id: string; label: string; value: string; options: T[]; onChange: (id: string) => void; disabled?: boolean;
-  descriptionId?: string; reason?: (option: T) => string | undefined; inspect?: (option: T) => void; chips?: boolean
+export function FilterableSelectField({ searchLabel, options, ...field }: ComponentProps<typeof SelectField> & {
+  searchLabel: string
 }) {
   const t = useT()
-  const [open, setOpen] = useState(false)
-  const highlighted = useRef<T | null>(null)
-  const flash = useValueFlash<HTMLDivElement>(value)
-  function showUnavailable(item: T) {
-    setOpen(false)
-    highlighted.current = null
-    inspect?.(item)
-  }
-  return <Autocomplete
-    ref={flash} className="catalog-autocomplete" id={id} fullWidth openOnFocus disabled={disabled}
-    open={open} onOpen={() => setOpen(true)} onClose={() => {
-      setOpen(false)
-      highlighted.current = null
-    }}
-    options={options} value={options.find((item) => item.id === value) ?? null}
-    getOptionLabel={(item) => item.name} getOptionKey={(item) => item.id}
-    isOptionEqualToValue={(item, selected) => item.id === selected.id}
-    getOptionDisabled={(item) => Boolean(reason?.(item))} disabledItemsFocusable
-    filterOptions={(choices, { inputValue }) => choices.filter((item) => contains(`${item.name} ${item.hint ?? ''}`, inputValue))}
-    onChange={(_, item) => onChange(item?.id ?? '')}
-    onHighlightChange={(_, item) => { highlighted.current = item }}
-    onKeyDown={(event) => {
-      const item = highlighted.current
-      if (event.key !== 'Enter' || !open || !item || !reason?.(item) || !inspect) return
-      event.preventDefault()
-      event.defaultMuiPrevented = true
-      showUnavailable(item)
-    }}
-    renderValue={chips ? (item, getItemProps) => <Chip {...getItemProps()} size="small" label={item.name} /> : undefined}
-    renderOption={({ key, ...props }, item) => {
-      const blocked = reason?.(item)
-      const description = blocked ?? item.hint
-      return <li key={key} {...props} data-option-id={item.id}
-        onClick={blocked ? () => showUnavailable(item) : props.onClick}>
-        <span className="catalog-option"><strong>{item.name}</strong>
-          {item.indicators}
-          {description && <small className={blocked ? 'catalog-blocked' : undefined}>
-            {blocked && `${t('Indisponível', 'Unavailable')} · `}{description}
-          </small>}
-        </span>
-      </li>
-    }}
-    renderInput={(props) => <TextField {...props} label={label}
-      slotProps={{ ...props.slotProps, htmlInput: { ...props.slotProps.htmlInput, 'aria-describedby': descriptionId } }} />}
-    clearText={t('Limpar', 'Clear')} openText={t('Abrir opções', 'Open options')} closeText={t('Fechar opções', 'Close options')}
-    noOptionsText={t('Nenhuma opção nesta busca.', 'No matching options.')}
-  />
+  const [query, setQuery] = useState('')
+  const search = query.trim()
+  const matches = search ? options.filter(({ name, hint }) => contains(`${name} ${hint ?? ''}`, search)) : options
+  const selected = options.find(({ id }) => id === field.value)
+  const choices = selected && !matches.includes(selected) ? [selected, ...matches] : matches
+  return <div className="filterable-select">
+    <details className="catalog-search" onToggle={(event) => { if (!event.currentTarget.open) setQuery('') }}>
+      <summary className="text-button">{searchLabel}</summary>
+      <label className="field">
+        <span className="sr-only">{searchLabel}</span>
+        <input type="search" value={query} aria-controls={field.id} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      {search && !matches.length && <p className="quiet" role="status">{t('Nenhuma opção nesta busca.', 'No matching options.')}</p>}
+    </details>
+    <SelectField {...field} options={choices} blank={choices.length ? field.blank : t('Nenhuma opção disponível', 'No options available')}
+      onChange={(value) => { setQuery(''); field.onChange(value) }} />
+  </div>
 }
 
-export function CatalogPicker<T extends Option>({ id, label, value, options, onChange, detail, hint, disabledOption, roll, chips = true }: {
-  id: string; label: string; value: string; options: T[]; onChange: (id: string) => void;
-  detail: (option: T) => ReactNode; hint?: (option: T) => string | undefined
-  disabledOption?: (option: T) => string | undefined; roll?: OptionRoll; chips?: boolean
+export function QuantityField({ id, label, value, min, max, onChange }: {
+  id?: string; label: string; value: string | number; min: number; max?: number; onChange: (value: string) => void
 }) {
   const t = useT()
-  const [unavailable, setUnavailable] = useState(false)
-  const [inspected, setInspected] = useState<T>()
-  const selected = options.find((option) => option.id === value)
-  const blocked = new Map(options.map((option) => [option.id, disabledOption?.(option)]))
-  const excluded = [...blocked.values()].filter(Boolean).length
-  const getReason = (option: T) => blocked.get(option.id) ?? disabledOption?.(option)
-  const choices = options.filter((option) => option.id === value || unavailable || !blocked.get(option.id))
-    .map((option) => ({ ...option, hint: hint?.(option) ?? option.hint }))
-  const shownDetail = unavailable && inspected ? inspected : selected
-  const choose = (choice: string) => {
-    setInspected(undefined)
-    onChange(choice)
-  }
-  const field = <SearchField id={`${id}-input`} label={label} value={value} options={choices} onChange={choose} chips={chips}
-    reason={getReason} inspect={setInspected} />
-  return <div className="catalog-picker" id={id} data-selected-id={value}>
-    {roll ? <div className="rollable-field">
-      {field}
-      <RollButton label={label} dice={roll.dice} onRoll={(result) => {
-        const choice = roll.option(result)
-        if (choice !== undefined) choose(choice)
-      }} />
-    </div> : field}
-    {excluded > 0 && <div className="catalog-actions">
-      <Button type="button" className="catalog-unavailable" size="small" aria-pressed={unavailable}
-        onClick={() => {
-          if (unavailable) setInspected(undefined)
-          setUnavailable(!unavailable)
-        }}>
-        {unavailable ? t('Só disponíveis', 'Available only') : t(`Consultar indisponíveis (${excluded})`, `View unavailable (${excluded})`)}
-      </Button>
-    </div>}
-    {unavailable && <p className="hint">{t('Abra uma opção indisponível para ler a descrição completa.', 'Open an unavailable option to read its full description.')}</p>}
-    {shownDetail && <details className="reference catalog-detail" key={shownDetail.id} open={unavailable && Boolean(inspected) ? true : undefined}>
-      <summary>{unavailable && inspected ? inspected.name : t('Descrição e requisitos', 'Description and requirements')}</summary>
-      <article className="catalog-description">{detail(shownDetail)}</article>
-      {getReason(shownDetail) && <p className="hint">{getReason(shownDetail)}</p>}
-    </details>}
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  const amount = Number(value)
+  const hasAmount = value !== '' && Number.isSafeInteger(amount)
+  const next = hasAmount && amount >= min ? amount + 1 : min
+  return <div className="field quantity-field">
+    <label htmlFor={inputId}>{label}</label>
+    <div className="quantity-stepper">
+      <button type="button" aria-label={`${t('Diminuir', 'Decrease')} · ${label}`} disabled={!hasAmount || amount <= min}
+        onClick={() => onChange(String(amount - 1))}><Minus size={17} aria-hidden="true" /></button>
+      <input id={inputId} type="number" inputMode="numeric" min={min} max={max} step="1" value={value}
+        onChange={(event) => onChange(event.target.value)} />
+      <button type="button" aria-label={`${t('Aumentar', 'Increase')} · ${label}`} disabled={next > (max ?? Number.MAX_SAFE_INTEGER)}
+        onClick={() => onChange(String(next))}><Plus size={17} aria-hidden="true" /></button>
+    </div>
   </div>
 }
 
@@ -231,7 +180,7 @@ export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
     ?? (area === 'equipamento' ? document.getElementById('compras') : null)
     ?? document.getElementById(`${area}-heading`)
   if (!destination) return false
-  const target = destination.matches('.catalog-picker, .perk-picker, .spell-picker, .formula-picker') ? destination.querySelector<HTMLElement>('input, select') ?? destination
+  const target = destination.matches('.perk-picker, .spell-picker, .formula-picker') ? destination.querySelector<HTMLElement>('select') ?? destination
     : destination.matches('details') ? destination.querySelector<HTMLElement>(':scope > summary') ?? destination
     : destination.matches('label, #wielding') ? destination.querySelector<HTMLElement>('input, select, button') ?? destination
       : destination

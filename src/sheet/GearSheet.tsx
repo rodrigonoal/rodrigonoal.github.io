@@ -9,7 +9,7 @@ import { elementName, traitText } from '../catalog/draconic'
 import { attackCrit, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
-import { CatalogPicker, Section, SelectField } from './controls'
+import { FilterableSelectField, QuantityField, Section, SelectField } from './controls'
 import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { FormulaText } from './FormulaText'
@@ -66,9 +66,10 @@ function Shop({ state, sheet, change }: SheetProps) {
   return <details className="picker" id="compras">
     <summary><span>{t('Compras avulsas', 'Individual purchases')}</span><strong>{t('Abrir catálogo', 'Open catalog')}</strong></summary>
     <div className="picker-body">
-      <SelectField id="gear-option" label={t('Buscar equipamento', 'Search gear')} value={id} options={options} searchable onChange={(value) => { setId(value); setMetal(''); setQuantity('1') }} />
       <SelectField id="gear-category" label={t('Categoria', 'Category')} value={category} options={categories} blank={t('Todas', 'All')} onChange={setCategory} />
       <label className="check-field"><input type="checkbox" checked={affordable} onChange={(event) => setAffordable(event.target.checked)} />{t('Apenas dentro do saldo', 'Within budget only')}</label>
+      <FilterableSelectField id="gear-option" label={t('Equipamento', 'Gear')} searchLabel={t('Buscar equipamento', 'Search gear')}
+        value={id} options={options} onChange={(value) => { setId(value); setMetal(''); setQuantity('1') }} />
       {item && <article className="option-preview">
         <h4>{displayName(language, item)}</h4><ItemText item={item} />
         {item.metal && <SelectField id="gear-metal" label={t('Metal', 'Metal')} value={metal} blank={t('Comum', 'Mundane')} onChange={setMetal}
@@ -84,7 +85,7 @@ function Shop({ state, sheet, change }: SheetProps) {
           options={[{ id: 'five-copper', name: t('5 cobres', '5 copper') }, { id: 'five-silver', name: t('5 pratas', '5 silver') }]}
           onChange={(value) => change({ rulings: { ...state.rulings, 'bucket-price': value } })} />}
         <div className="purchase-row">
-          <label className="field"><span>{t('Quantidade', 'Quantity')}</span><input type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
+          <QuantityField label={t('Quantidade', 'Quantity')} min={1} value={quantity} onChange={setQuantity} />
           <Button type="button" variant="contained" disabled={Boolean(buyIssue)} aria-describedby={buyIssue ? 'purchase-status' : undefined} onClick={() => {
             const entry = { id, quantity: amount, metal: metal || undefined }
             const existing = state.purchases.find((purchase) => itemKey(purchase) === itemKey(entry))
@@ -103,36 +104,42 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const english = language === 'en'
   const t = useT()
   const { gear } = sheet
+  const { pack } = gear
   const pendingPurchases = state.purchases.filter((purchase) => gear.lines.find(({ key }) => key === itemKey(purchase))?.buyEach === undefined)
   const pendingKeys = new Set(pendingPurchases.map(itemKey))
-  const packOptions = startingPacks.map((pack) => ({ ...pack, name: displayName(language, pack) }))
   const packHint = (id: string) => sheet.heroClass?.recommended.includes(id) ? t('Sugerido pela classe', 'Suggested for class') : undefined
+  const packOptions = startingPacks.map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: packHint(entry.id) }))
   return <Section id="equipamento" title={t('Equipamento', 'Equipment')} lead={<strong id="balance">{money(gear.balance, english)}</strong>}>
     <div className="inventory-status" id="capacity">
       <span>{t('Ocupação', 'Carried slots')} <strong>{gear.occupied ?? '—'} / {gear.capacity ?? '—'}</strong></span>
       <span className="quiet">{t('Capacidade base', 'Base capacity')} {gear.capacityBase ?? '—'}{gear.slotBonus > 0 && ` + ${gear.slotBonus}`}</span>
     </div>
     {gear.rushBlockedByLoad && <p className="hint">{t('Inventário cheio. A ação Correr está indisponível.', 'Inventory full. You cannot take the Rush Action.')}</p>}
-    <CatalogPicker id="pack" label={t('Pacote inicial', 'Starting pack')} value={state.pack} options={packOptions} chips={false}
-      roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => Number(roll) === result)?.id }}
-      hint={(pack) => packHint(pack.id)} onChange={(id) => change({ pack: id })} detail={(pack) => <>
-        {packHint(pack.id) && <p className="quiet">{packHint(pack.id)}</p>}
-        <p>{t('Saldo antes de compras avulsas', 'Wealth before individual purchases')} · {money(pack.balance, english)}</p>
-        <ul className="plain-list">{[...pack.items, ...commonPackItems].map(({ id, quantity, materialValue }, index) => {
-          const item = itemById.get(id)
-          return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}{materialValue !== undefined && ` (${money(materialValue, english)})`}</li>
-        })}</ul>
-        <p className="quiet">{t('Selecionar este pacote substitui os itens e o saldo iniciais do pacote anterior. As compras avulsas continuam registradas.', 'Selecting this pack replaces the previous pack’s items and starting balance. Individual purchases stay on the sheet.')}</p>
-      </>} />
+    <div id="pack" className="starting-pack" data-selected-id={state.pack}>
+      <FilterableSelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')} searchLabel={t('Buscar pacote inicial', 'Search starting packs')}
+        value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })}
+        roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => Number(roll) === result)?.id }} />
+      {pack && <details className="reference catalog-detail" key={pack.id}>
+        <summary>{t('Descrição e requisitos', 'Description and requirements')}</summary>
+        <article className="catalog-description">
+          {packHint(pack.id) && <p className="quiet">{packHint(pack.id)}</p>}
+          <p>{t('Saldo antes de compras avulsas', 'Wealth before individual purchases')} · {money(pack.balance, english)}</p>
+          <ul className="plain-list">{[...pack.items, ...commonPackItems].map(({ id, quantity, materialValue }, index) => {
+            const item = itemById.get(id)
+            return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}{materialValue !== undefined && ` (${money(materialValue, english)})`}</li>
+          })}</ul>
+          <p className="quiet">{t('Selecionar este pacote substitui os itens e o saldo iniciais do pacote anterior. As compras avulsas continuam registradas.', 'Selecting this pack replaces the previous pack’s items and starting balance. Individual purchases stay on the sheet.')}</p>
+        </article>
+      </details>}
+    </div>
     <Shop state={state} sheet={sheet} change={change} />
     <EquippedGear state={state} sheet={sheet} change={change} />
     {state.pack === 'noble' && <div className="field-grid wearing">
       <SelectField id="noble-ammo" label={t('Munição do Nobre · decisão da mesa', 'Noble ammunition · GM ruling')}
         value={state.rulings['noble-ammo'] ?? ''} options={[{ id: 'container', name: t('Caixa de balas', 'Box of bullets') }, { id: 'loose', name: t('Balas avulsas', 'Loose bullets') }]}
         onChange={(value) => change({ rulings: { ...state.rulings, 'noble-ammo': value } })} />
-      {state.rulings['noble-ammo'] === 'loose' && <label className="field"><span>{t('Número de balas', 'Number of bullets')}</span>
-        <input type="number" min="1" step="1" value={state.rulings['noble-ammo-quantity'] ?? ''}
-          onChange={(event) => change({ rulings: { ...state.rulings, 'noble-ammo-quantity': event.target.value } })} /></label>}
+      {state.rulings['noble-ammo'] === 'loose' && <QuantityField label={t('Número de balas', 'Number of bullets')} min={1} value={state.rulings['noble-ammo-quantity'] ?? ''}
+        onChange={(value) => change({ rulings: { ...state.rulings, 'noble-ammo-quantity': value } })} />}
     </div>}
     {gear.restrained && <p className="warning">{t('Contido: a Força é insuficiente para a armadura vestida. A velocidade é 0 e a vulnerabilidade afeta ataques e testes de resistência.', 'Restrained: Might is too low for the worn armor. Speed is 0 and Vulnerable affects attacks and saves.')}</p>}
     <div className="inventory-list text-blocks">{gear.lines.map((line) => {
@@ -150,17 +157,18 @@ export function Gear({ state, sheet, change }: SheetProps) {
         <p className="quiet">{line.sources.map(({ name, quantity }) => `${english ? startingPacks.find((pack) => pack.name === name)?.original ?? englishSource(name) : name} (${quantity})`).join(' · ')}</p>
         {line.buyEach !== undefined && <p>{t('Total pago', 'Total paid')} · {money(line.paid, english)}</p>}
         {line.materialValue !== undefined && <p>{t('Valor do lote', 'Lot value')} · {money(line.materialValue, english)}</p>}
-        {bought && line.buyEach !== undefined && <label className="field inventory-quantity"><span>{t('Quantidade comprada', 'Purchased quantity')}</span>
-          <input type="number" min="0" step="1" value={bought.quantity} onChange={(event) => {
-            const value = event.target.valueAsNumber
-            if (!Number.isSafeInteger(value) || value < 0) return
+        {bought && line.buyEach !== undefined && <QuantityField label={t('Quantidade comprada', 'Purchased quantity')} min={0} value={bought.quantity}
+          onChange={(amount) => {
+            const value = Number(amount)
+            if (amount === '' || !Number.isSafeInteger(value) || value < 0) return
             change({ purchases: state.purchases.flatMap((purchase) => purchase !== bought ? [purchase] : value ? [{ ...purchase, quantity: value }] : []) })
-          }} /></label>}
-        {!outsideInventory(item) && <label className="field" id={`store-${line.key}`}><span>{t('Quantidade deixada fora da carga', 'Quantity left out of carried gear')}</span>
-          <input type="number" min="0" max={line.quantity} step="1" value={state.stored[line.key] ?? 0}
-            onChange={(event) => change({ stored: { ...state.stored, [line.key]: Number(event.target.value) } })} /></label>}
-        {needsSlots && <label className="field" id={`slots-${line.key}`}><span>{t('Espaços por unidade · decisão da mesa', 'Slots per unit · GM ruling')}</span>
-          <input type="number" min="0" step="1" value={state.rulings[`slots-${line.key}`] ?? ''} onChange={(event) => change({ rulings: { ...state.rulings, [`slots-${line.key}`]: event.target.value } })} /></label>}
+          }} />}
+        {!outsideInventory(item) && <QuantityField id={`store-${line.key}`} label={t('Quantidade deixada fora da carga', 'Quantity left out of carried gear')}
+          min={0} max={line.quantity} value={state.stored[line.key] ?? 0}
+          onChange={(value) => change({ stored: { ...state.stored, [line.key]: Number(value) } })} />}
+        {needsSlots && <QuantityField id={`slots-${line.key}`} label={t('Espaços por unidade · decisão da mesa', 'Slots per unit · GM ruling')}
+          min={0} value={state.rulings[`slots-${line.key}`] ?? ''}
+          onChange={(value) => change({ rulings: { ...state.rulings, [`slots-${line.key}`]: value } })} />}
         {bought && line.buyEach !== undefined && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.flatMap((entry) => entry === bought ? entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : [] : [entry]) })}>{t('Remover uma unidade comprada', 'Remove one purchased unit')}</button>}
         {bought && line.buyEach !== undefined && bought.quantity > 1 && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.filter((entry) => entry !== bought) })}>{t('Remover compra inteira', 'Remove entire purchase')}</button>}
       </details>
@@ -178,7 +186,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       })}
     </div>
     <details className="reference"><summary>{t('Regras de inventário e equipamento', 'Inventory and equipment rules')}</summary>
-      {(english ? equipmentRulesEn : equipmentRules).map(({ name, description }) => <p key={name}><strong>{name}</strong> · {description}</p>)}
+      {(english ? equipmentRulesEn : equipmentRules).map(({ name, description }) => <p key={name}><strong>{name}</strong> · <MechanicalText text={description} /></p>)}
     </details>
     {gear.lines.some(({ item }) => alchemyById.has(item.id)) && <details className="reference">
       <summary>{t('Usar itens alquímicos', 'Using Alchemical Items')}</summary>
@@ -292,7 +300,7 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
       {attacks.map((attack) => <li key={attack.id}>
         <div className="play-attack-profile">
           <h3>{attackName(attack)}</h3>
-          <p>{t('Dano', 'Damage')} <strong>{attack.damage}</strong>
+          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>{attack.damage}</strong>
             {attack.alternativeDamage && ` · ${attack.alternativeDamage}`}</p>
         </div>
         <div className="play-attack-checks"><AttackChecks attack={attack} compact /></div>
@@ -306,7 +314,7 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
       {sheet.natural && <li>
         <div className="play-attack-profile">
           <h3>{displayName(language, sheet.natural)}</h3>
-          <p>{t('Dano', 'Damage')} <strong>2d6!</strong>{sheet.draconicElement && ` · ${elementName(sheet.draconicElement, language === 'en')}`}</p>
+          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>2d6!</strong>{sheet.draconicElement && ` · ${elementName(sheet.draconicElement, language === 'en')}`}</p>
         </div>
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
@@ -348,16 +356,16 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
     </div>}
     <details className="reference attack-rules">
       <summary>{t('Regras dos ataques', 'Attack rules')}</summary>
-      <p>{t(attackCrit.pt, attackCrit.en)}</p>
+      <p><MechanicalText text={t(attackCrit.pt, attackCrit.en)} /></p>
       {attacks.filter((attack) => attack.properties.length || attack.ammunition?.length || attack.notes.length).map((attack) => <div key={attack.id}>
         <h3>{attackName(attack)}</h3>
         {attack.properties.map(({ id, active }) => <p key={id}><strong><MechanicalText text={properties[id].name} /></strong> · {active ? '' : `${t('Inativa sem treino.', 'Inactive without training.')} `}<MechanicalText text={properties[id].description} /></p>)}
         {attack.ammunition?.map(({ name, quantity, unlimitedTracking }) => <p key={name}>{quantity} × {language === 'en' ? gear.lines.find(({ item }) => item.name === name)?.item.original ?? name : name}{unlimitedTracking && ` · ${t('Recipiente cheio', 'Full container')}`}</p>)}
-        {attack.notes.map(({ id, pt, en }) => <p className="hint" key={id}>{t(pt, en)}</p>)}
+        {attack.notes.map(({ id, pt, en }) => <p className="hint" key={id}><MechanicalText text={t(pt, en)} /></p>)}
       </div>)}
       {sheet.natural && <div>
         <h3>{displayName(language, sheet.natural)}</h3>
-        <p>{distanceText(traitText(sheet.natural, sheet.draconicElement, english), english)}</p>
+        <p><MechanicalText text={traitText(sheet.natural, sheet.draconicElement, english)} /></p>
       </div>}
     </details>
   </Section>

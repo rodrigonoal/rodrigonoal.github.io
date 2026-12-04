@@ -17,7 +17,10 @@ const register = (words: string[], topic: string) => words.forEach((word) => hel
 
 register([glossary.rolls.favor, glossary.rolls.hinder, 'Favor', 'Hinder'], 'modificadores')
 register([glossary.casting.focus, 'Focus'], 'foco')
-register([glossary.casting.delivery, 'Delivery', 'Deliveries'], 'entrega')
+register([glossary.casting.trinket, 'Focos', 'Trinket', 'Trinkets'], 'foco-de-conjuracao')
+register([glossary.casting.delivery, 'Formas de entrega', 'Delivery', 'Deliveries'], 'entrega')
+register([glossary.casting.castMax, 'Max Mana per Spell'], 'mana')
+register([glossary.casting.upcast, 'Amplificar', 'Upcast', 'Upcasting'], 'lancar')
 register(['dados explosivos', 'dado explosivo', 'Exploding dice', 'dado de contagem regressiva',
   'dados de contagem regressiva', 'dado regressivo', 'Countdown die', 'Countdown dice'], 'dados')
 for (const [id, rule] of Object.entries(statusRules)) register([rule.pt.name, rule.en.name], `condicao-${id}`)
@@ -26,16 +29,16 @@ for (const [id, rule] of Object.entries(weaponProperties)) {
   register([rule.name, en.name], `propriedade-${id}`)
 }
 
-const reserved = [...help.keys()].sort((a, b) => b.length - a.length)
-const numbers = String.raw`(?:\d*d\d+!?|Cd\d+!?|[+−-]\s?\d+(?:\s?d\d+)?|\d+\s+(?:de\s+)?(?:Mana|Sorte|Luck|PV|HP|metros?|ft|rodadas?|rounds?|cenas?|scenes?|minutos?|minutes?|jornadas?|shifts?|horas?|hours?))`
-const mechanics = String.raw`(?:Ação|Action|Movimento|Move|Rodada|Round|Jornada|Shift|Duração|Duration|Teste|Check|Resistências?|Saves?|Requisitos?|Requirements?|uma vez por|once per|até o fim|until the end)`
+const reserved = [...help.keys()].sort((a, b) => b.length - a.length).map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+const numbers = String.raw`(?:\d*d\d+!?|Cd\d+!?|[+−-]\s?\d+(?:\s?d\d+)?(?:\s+Mana)?|\d+\s+(?:de\s+)?(?:Mana|Sorte|Luck|PV|HP|metros?|ft|rodadas?|rounds?|cenas?|scenes?|minutos?|minutes?|jornadas?|shifts?|horas?|hours?))`
+const mechanics = String.raw`(?:Ação|Action|Movimento|Move|Rodada|Round|Jornada|Shift|Duração|Duration|Teste|Check|Resistências?|Saves?|Requisitos?|Requirements?|base de dano|Damage Base|Crítico|Crit(?:ical)?|Dificuldade|Difficulty|Mana|uma vez por|once per|até o fim|until the end)`
 const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${reserved.join('|')}|${numbers}|${mechanics})(?![\\p{L}\\p{N}])`, 'giu')
 
 export function MechanicalText({ text }: { text: string }) {
   const t = useT()
   const language = useLanguage()
   const id = useId()
-  const [active, setActive] = useState<{ word: string; anchor: HTMLButtonElement }>()
+  const [active, setActive] = useState<{ word: string; anchor: HTMLButtonElement; index: number }>()
   const selected = active && help.get(active.word.toLocaleLowerCase('pt-BR'))
   const topic = selected ? topics[language].get(selected) : undefined
 
@@ -44,8 +47,8 @@ export function MechanicalText({ text }: { text: string }) {
       if (index % 2 === 0) return part
       return help.has(part.toLocaleLowerCase('pt-BR'))
         ? <button type="button" className="mechanic-help" key={index} aria-haspopup="dialog"
-          aria-expanded={active?.word === part} aria-controls={active?.word === part ? id : undefined}
-          onClick={(event) => setActive({ word: part, anchor: event.currentTarget })}>{part}</button>
+          aria-expanded={active?.index === index} aria-controls={active?.index === index ? id : undefined}
+          onClick={(event) => setActive({ word: part, anchor: event.currentTarget, index })}>{part}</button>
         : <strong className="mechanic-key" key={index}>{part}</strong>
     })}
     {active && <Popover open anchorEl={active.anchor} onClose={() => setActive(undefined)}

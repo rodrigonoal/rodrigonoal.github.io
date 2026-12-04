@@ -29,7 +29,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
     await expect(card.locator('.reference-title-line').getByRole('img', { name: `Dano: ${type}` })).toBeVisible()
   }
   const bless = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Bênção', exact: true }) })
-  await expect(bless.locator('.reference-title-line').getByRole('img', { name: 'Fortalecimento (buff)' })).toBeVisible()
+  await expect(bless.locator('.reference-title-line').getByRole('img', { name: 'Fortalecimento' })).toBeVisible()
   await expect(bless.locator('.reference-title-line').getByRole('img', { name: 'Utilidade' })).toBeVisible()
   const freeze = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Congelar', exact: true }) })
   await freeze.getByRole('button', { name: 'Ler feitiço Congelar' }).click()
@@ -44,7 +44,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await search.fill('BURN')
   const burn = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Combustão', exact: true }) })
   await expect(burn.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible()
-  await expect(burn.locator('.reference-title-line').getByRole('img', { name: 'Enfraquecimento (debuff)' })).toBeVisible()
+  await expect(burn.locator('.reference-title-line').getByRole('img', { name: 'Enfraquecimento' })).toBeVisible()
   await search.fill('Queimar')
   await expect(burn).toHaveCount(1)
   await expect(list.getByRole('heading', { name: 'Queimar', exact: true })).toHaveCount(0)
@@ -101,7 +101,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
-  await expect(page.getByRole('combobox', { name: 'Classe', exact: true })).toHaveValue('Ladino')
+  await expect(page.getByRole('combobox', { name: 'Classe', exact: true })).toHaveText('Ladino')
   expect(errors).toEqual([])
 })
 
@@ -185,7 +185,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await expect(card('Poção de Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
   await expect(card('Poção de Resistência a Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
   await expect(card('Bolsa de Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
-  await expect(card('Bolsa de Piche').getByRole('img', { name: 'Enfraquecimento (debuff)', exact: true })).toBeVisible()
+  await expect(card('Bolsa de Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
 
   const filters = main.getByRole('button', { name: 'Filtros', exact: true })
   await expect(filters).toHaveAttribute('aria-expanded', 'false')

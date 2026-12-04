@@ -4,7 +4,6 @@ import { alchemyItemUse } from '../catalog/magic'
 import type { AlchemyItem, AlchemyKind } from '../catalog/magic'
 import { englishAlchemyItems, englishAlchemyItemUse } from '../catalog/magic-en'
 import { money } from '../domain/choices'
-import { distanceText } from './distance'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { damageTypes, RuleMarkers } from './RuleMarker'
@@ -24,8 +23,8 @@ export function useFormulaMarkers() {
     healing: { icon: HeartPulse, label: t('Recupera PV', 'Restores HP'), tone: 'healing' },
     mana: { icon: Sparkles, label: t('Recupera Mana', 'Restores Mana'), tone: 'mana' },
     protection: { icon: Shield, label: t('Proteção', 'Protection'), tone: 'protection' },
-    buff: { icon: ArrowUp, label: t('Fortalecimento (buff)', 'Buff'), tone: 'healing' },
-    debuff: { icon: ArrowDown, label: t('Enfraquecimento (debuff)', 'Debuff'), tone: 'fire' },
+    buff: { icon: ArrowUp, label: t('Fortalecimento', 'Buff'), tone: 'healing' },
+    debuff: { icon: ArrowDown, label: t('Enfraquecimento', 'Debuff'), tone: 'fire' },
     utility: { icon: Compass, label: t('Utilidade', 'Utility'), tone: 'blunt' },
   }
   const damageLabels = {
@@ -61,6 +60,6 @@ export function FormulaText({ entry }: { entry: AlchemyItem }) {
   return <div className="spell-text">
     <p className="quiet">{kind && `${alchemyKindName(kind, english)} · `}{money(entry.price, english)}{entry.singleUse ? ` · ${t('Uso único', 'Single use')}` : ''}</p>
     <p><MechanicalText text={alchemyDescription(entry, english)} /></p>
-    {kind && <p>{distanceText(t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description), english)}</p>}
+    {kind && <p><MechanicalText text={t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description)} /></p>}
   </div>
 }

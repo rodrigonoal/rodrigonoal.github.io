@@ -1,26 +1,35 @@
 import { expect, type Page } from '@playwright/test'
 
-export async function openCatalog(page: Page, id: string, query?: string) {
-  const slotted = page.locator(`#${id}-input`)
-  const field = await slotted.count() ? slotted : page.locator(`#${id}`)
+export async function openCatalog(page: Page, id: string) {
+  const field = page.locator(`#${id}`)
   await field.click()
-  if (query !== undefined) await field.fill(query)
-  if (await field.getAttribute('aria-expanded') !== 'true') await field.press('ArrowDown')
-  if (query === undefined) await expect(field).toHaveAttribute('aria-expanded', 'true')
-  return field
+  await expect(field).toHaveAttribute('aria-expanded', 'true')
+}
+
+export async function filterCatalog(page: Page, id: string, query: string) {
+  const catalog = page.locator('.filterable-select').filter({ has: page.locator(`select#${id}, select#${id}-input`) })
+  const search = catalog.getByRole('searchbox')
+  if (!await search.isVisible()) await catalog.locator('summary').click()
+  await search.fill(query)
 }
 
 export async function chooseCatalog(page: Page, id: string, option: string, query?: string) {
   const native = page.locator(`select#${id}, select#${id}-input`)
   if (await native.count()) {
+    if (query !== undefined) await filterCatalog(page, id, query)
     await native.selectOption(option)
     return
   }
-  await openCatalog(page, id, query)
+  await openCatalog(page, id)
   await page.getByRole('option').and(page.locator(`[data-option-id="${option}"]`)).click()
 }
 
 export async function chooseCatalogName(page: Page, id: string, name: string) {
-  await openCatalog(page, id, name)
+  const native = page.locator(`select#${id}`)
+  if (await native.count()) {
+    await native.selectOption({ label: name })
+    return
+  }
+  await openCatalog(page, id)
   await page.getByRole('option').filter({ has: page.getByText(name, { exact: true }) }).click()
 }

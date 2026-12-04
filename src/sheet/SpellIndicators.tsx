@@ -11,8 +11,8 @@ const effectIcons = { buff: ArrowUp, debuff: ArrowDown, utility: Compass }
 export function useSpellEffectLabels(): Record<SpellEffect, string> {
   const t = useT()
   return {
-    buff: t('Fortalecimento (buff)', 'Buff'),
-    debuff: t('Enfraquecimento (debuff)', 'Debuff'),
+    buff: t('Fortalecimento', 'Buff'),
+    debuff: t('Enfraquecimento', 'Debuff'),
     utility: t('Utilidade', 'Utility'),
   }
 }

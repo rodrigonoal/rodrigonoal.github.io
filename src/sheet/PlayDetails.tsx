@@ -89,7 +89,7 @@ export function PlayMagic({ sheet }: { sheet: Character }) {
         <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
         <SpellText entry={entry} />
         {casts.some(({ discount }) => discount) && <p className="quiet">
-          {t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')}
+          <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
         </p>}
       </details>)}</div>
     </Section>}

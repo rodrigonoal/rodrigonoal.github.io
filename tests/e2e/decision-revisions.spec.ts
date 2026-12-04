@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { chooseCatalog, openCatalog } from './catalog'
+import { chooseCatalog, filterCatalog } from './catalog'
 import { downloadCharacter } from './export'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
@@ -102,13 +102,13 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Proteção')
   await page.getByRole('button', { name: 'Desfazer' }).press('Enter')
   await expect(page.locator('#heroClass')).toBeFocused()
-  await expect(page.locator('#heroClass')).toHaveValue('Mago')
+  await expect(page.locator('#heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'polymorph')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
   await page.getByRole('button', { name: 'Jogar', exact: true }).click()
   await expect(page.locator('.pinned-skills dt')).toHaveText(['Arcanismo', 'Misticismo', 'Ofício'])
   await page.reload()
-  await expect(page.locator('#heroClass')).toHaveValue('Mago')
+  await expect(page.locator('#heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
 })
 
@@ -143,12 +143,13 @@ test('preserva o talento extra entre duas classes quando ele é elegível para a
 test('preserva a escolha registrada ao filtrar e só troca ao selecionar um resultado', async ({ page }) => {
   await pick(page, 'pack', 'noble')
   const pack = page.locator('#pack')
-  await openCatalog(page, 'pack', 'ASTRONOMO')
+  await expect(pack.getByRole('searchbox')).toBeHidden()
+  await filterCatalog(page, 'pack', 'ASTRONOMO')
   await expect(pack).toHaveAttribute('data-selected-id', 'noble')
-  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1)
-  await page.getByRole('listbox').getByRole('option').filter({ hasText: 'Astrônomo' }).click()
+  await expect(pack.locator('option')).toHaveCount(3)
+  await pack.getByRole('combobox').selectOption('astronomer')
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
-  await expect(pack.getByRole('combobox')).toHaveValue('Astrônomo')
+  await expect(pack.locator('option:checked')).toHaveText('Astrônomo')
 })
 
 test('recalcula o saldo e mantém a arma comprada ao trocar de pacote', async ({ page }) => {
@@ -183,7 +184,8 @@ test('mantém a compra sem preço confirmado acessível para revisar ou retirar'
   await chooseCatalog(page, 'gear-option', 'bucket')
   const price = shop.getByRole('combobox', { name: 'Preço do balde · decisão da mesa' })
   await price.selectOption('five-silver')
-  await shop.getByRole('spinbutton', { name: 'Quantidade', exact: true }).fill('2')
+  await shop.getByRole('button', { name: 'Aumentar · Quantidade', exact: true }).click()
+  await expect(shop.getByRole('spinbutton', { name: 'Quantidade', exact: true })).toHaveValue('2')
   await shop.getByRole('button', { name: /^Comprar/ }).click()
   const exportButton = page.getByRole('button', { name: /^Exportar ficha/ })
   await expect(exportButton).toBeEnabled()

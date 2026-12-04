@@ -1,6 +1,39 @@
 import { expect, test } from '@playwright/test'
 import { openCatalog } from './catalog'
 
+test.describe('seletores por toque', () => {
+  test.use({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true })
+
+  test('escolhe a classe e ajusta a quantidade sem focar campos de digitação', async ({ page }) => {
+    await page.goto('/')
+    const editableFocus = page.locator('input:focus, textarea:focus, [contenteditable=true]:focus')
+    const ancestry = page.getByRole('combobox', { name: 'Ancestralidade', exact: true })
+    await expect(ancestry).toHaveJSProperty('tagName', 'SELECT')
+    await ancestry.selectOption('draken')
+    await expect(page.getByRole('combobox', { name: 'Elemento dracônico' })).toBeVisible()
+
+    const heroClass = page.getByRole('combobox', { name: 'Classe', exact: true })
+    await heroClass.tap()
+    await expect(editableFocus).toHaveCount(0)
+    await page.getByRole('option', { name: /^Druida/ }).tap()
+    await expect(heroClass).toHaveText('Druida')
+    await expect(page.getByRole('combobox', { name: 'Pacote inicial', exact: true })).toHaveJSProperty('tagName', 'SELECT')
+
+    const shop = page.locator('#compras')
+    await shop.locator('summary').first().tap()
+    await expect(shop.getByRole('searchbox')).toBeHidden()
+    await shop.getByRole('combobox', { name: 'Equipamento', exact: true }).selectOption('dagger')
+    const decrease = shop.getByRole('button', { name: 'Diminuir · Quantidade', exact: true })
+    await expect(decrease).toBeDisabled()
+    await shop.getByRole('button', { name: 'Aumentar · Quantidade', exact: true }).tap()
+    await expect(shop.getByRole('spinbutton', { name: 'Quantidade', exact: true })).toHaveValue('2')
+    await decrease.tap()
+    await expect(decrease).toBeDisabled()
+    await expect(editableFocus).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+})
+
 test('coloca equipamento antes de combate e identifica o estilo das classes ao escolher', async ({ page }) => {
   await page.goto('/')
   const sections = await page.locator('section:is(#equipamento, #combate)').evaluateAll((nodes) => nodes.map(({ id }) => id))

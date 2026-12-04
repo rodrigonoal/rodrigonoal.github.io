@@ -36,15 +36,6 @@ const theme = createTheme({
         notchedOutline: { borderColor: c.border },
       },
     },
-    MuiAutocomplete: {
-      styleOverrides: {
-        paper: { border: `1px solid ${c.border}` },
-        option: {
-          minHeight: 40,
-          '&[aria-disabled="true"]': { opacity: 1, pointerEvents: 'auto', cursor: 'help' },
-        },
-      },
-    },
   },
 })
 

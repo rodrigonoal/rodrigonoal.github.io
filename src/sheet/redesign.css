@@ -184,7 +184,6 @@
 }
 .character-sheet button.icon-action:disabled { border-color: transparent; background: transparent; color: var(--border); }
 .unavailable-reason { color: var(--muted); font-size: .88rem; }
-.catalog-option .catalog-blocked { color: var(--warning); }
 
 .editor-grid, .play-grid {
   display: grid;
@@ -248,7 +247,7 @@
 .dice-button { background: var(--recess); border-color: var(--rule); font-size: .9rem; }
 .dice-button svg { color: var(--accent); flex: none; }
 .stat-cell .field, .field { grid-template-columns: minmax(0, 1fr); }
-.field > input, .field > select, .field > textarea { box-sizing: border-box; }
+.field > input, .field > select, .field > textarea, .quantity-stepper > :is(input, button) { box-sizing: border-box; }
 
 .resource-summary { margin: 0 0 .85rem; }
 .resource-summary .hero-metrics {
@@ -295,6 +294,10 @@
 .play-grid .secondary-facts:empty { display: none; }
 .play-movement { margin-top: .43rem; }
 .play-movement > summary { color: var(--muted); font-weight: 600; }
+.play-speed { margin-top: .45rem; }
+.play-speed > summary { align-items: center; min-height: 2.75rem; padding-block: .42rem; }
+.play-speed > summary strong { color: var(--ink); font-size: 1rem; text-align: end; }
+.play-speed .movement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 .72rem .72rem; }
 .play-saves .sheet-section { padding-bottom: .65rem; margin-bottom: .75rem; }
 .play-saves .save-grid { margin-top: 0; }
 .play-saves .save-grid .tip-trigger { min-height: 3.2rem; background: var(--paper); }
@@ -391,6 +394,11 @@
 .perk-slot-requirement { display: flex; flex-wrap: wrap; gap: .12rem .5rem; margin: 0 0 .4rem; color: var(--muted); }
 .perk-slot-requirement strong { color: var(--accent); }
 .known-spells-heading { margin-top: 1.1rem; font: 600 1.4rem/1.1 var(--serif); }
+.about-copy { max-width: 64ch; }
+.about-copy section { margin-block: 1rem; }
+.about-copy h2 { margin-bottom: .35rem; }
+.about-copy p { margin-bottom: .65rem; }
+.about-copy a { color: var(--accent); font-weight: 650; }
 .guide-grid { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1.25rem, 3.2vw, 2.7rem); }
 .guide-index { position: sticky; top: 5rem; display: grid; gap: .12rem; border-inline-end: 1px solid var(--rule); padding: .5rem .85rem .5rem 0; }
 .guide-index p { display: flex; align-items: center; gap: .4rem; margin-bottom: .3rem; color: var(--accent); font-weight: 700; }
@@ -490,14 +498,14 @@
   .play-grid { gap: 0 1rem; }
 }
 
-@media (42rem < width <= 51.25rem) {
+@media (42rem < width <= 55rem) {
   .masthead-inner { width: calc(100% - 2rem); gap: .5rem; }
   .masthead .main-nav { gap: .35rem; }
   .masthead .main-nav a { padding-inline: .35rem; }
   .masthead .header-actions { gap: .4rem; }
 }
 
-@media (width > 51.25rem) {
+@media (width > 55rem) {
   .masthead-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .masthead .header-actions { justify-self: end; }
 }
@@ -528,13 +536,18 @@
 
 @media (max-width: 46rem) {
   .play-grid { display: block; }
+  .play-saves .save-grid { position: relative; }
+  .play-saves .save-grid .tip-card { position: static; }
+  .play-saves .save-grid .tip-card .sheet-tip { inset-inline: 0; inline-size: auto; transform: none; }
+  .play-saves .save-grid .tip-trigger { display: grid; min-height: 3.15rem; align-content: center; }
+  .play-saves .save-grid strong { font-size: 1.4rem; line-height: 1; }
 }
 
 @media (max-width: 42rem) {
   .masthead-inner, .character-sheet, .library-page { width: calc(100% - 2rem); }
   .character-sheet [id], .library-page [id] { scroll-margin-top: 7rem; }
   .masthead-inner { min-height: 0; gap: 0 .45rem; }
-  .masthead .main-nav { gap: .8rem; }
+  .masthead .main-nav { gap: clamp(.35rem, 1.8vw, .8rem); }
   .masthead .main-nav a { min-height: 2.75rem; padding: .25rem .2rem; font-size: .94rem; }
   .masthead .main-nav svg { display: none; }
   .brand strong { font-size: 1.63rem; }
@@ -567,26 +580,37 @@
   .resource-summary .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .35rem; padding-top: 0; }
   .resource-summary .hero-metric dt { font-size: .9rem; }
   .resource-summary .hero-metric dd { font-size: 1.5rem; }
-  .resource-summary-play { margin-bottom: 1rem; }
-  .resource-summary-play .hero-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row; gap: .6rem .65rem; padding-bottom: .5rem; }
-  .resource-summary-play .hero-metric { grid-column: span 3; display: grid; grid-template-rows: 1fr auto; border: 0; padding: 0; }
+  .resource-summary-play { margin-bottom: .8rem; }
+  .resource-summary-play .hero-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row; gap: .4rem; padding-bottom: .4rem; }
+  .resource-summary-play .hero-metric { grid-column: span 3; display: grid; grid-template-rows: 1fr auto; gap: .2rem; padding: .5rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .3rem; }
+  .resource-summary-play .hero-metric.metric-hp { box-shadow: inset 0 2px var(--accent); }
   .resource-summary-play .hero-metrics[data-count='5'] .hero-metric { grid-column: span 2; }
-  .resource-summary-play .hero-metrics .hero-metric:is(.metric-luck, .metric-fatigue) { grid-column: span 3; display: flex; align-items: baseline; gap: .4rem; }
+  .resource-summary-play .hero-metrics .hero-metric:is(.metric-luck, .metric-fatigue) { grid-column: span 3; display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; padding: .25rem .5rem; background: var(--panel); border: 0; }
   .resource-summary-play .hero-metric dt { gap: .25rem; overflow-wrap: anywhere; }
   .resource-summary-play .hero-metric dt svg { width: .85rem; }
-  .resource-summary-play :is(.metric-luck, .metric-fatigue) dd { font-size: 1rem; }
+  .resource-summary-play .hero-metric dd { font-size: 1.85rem; }
+  .resource-summary-play .hero-metric:is(.metric-luck, .metric-fatigue) dd { font-size: 1.08rem; }
   .resource-summary-play .metric-luck svg { display: none; }
-  .play-grid .sheet-section { padding-bottom: .9rem; margin-bottom: 1.15rem; }
-  .play-grid :is(#combate, #pericias-jogo) .section-heading > span, .play-attacks .attack-training { display: none; }
+  .play-grid .sheet-section { padding-bottom: .7rem; margin-bottom: .85rem; }
+  .play-grid #combate .section-heading > span, .play-attacks .attack-training { display: none; }
   .play-inventory-weapons { display: block; margin: .15rem .72rem .25rem; font-size: .9rem; }
-  .play-saves .save-grid .tip-trigger { min-height: 2.75rem; }
-  .play-attacks li { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); padding: .65rem 0; margin: 0; background: transparent; border: 0; border-top: 1px solid var(--rule); }
+  .play-attacks { display: grid; gap: .42rem; }
+  .play-attacks li { grid-template-columns: minmax(0, 1fr) minmax(0, 32%); gap: .4rem .55rem; padding: .55rem .64rem; margin: 0; border: 1px solid var(--rule); border-inline-start: 2px solid var(--accent); border-radius: .3rem; }
+  .play-attack-profile h3 { font-size: 1.38rem; overflow-wrap: anywhere; }
+  .play-attack-damage { line-height: 1.2; }
+  .play-attack-damage strong { font-size: 1.2rem; }
+  .play-attack-checks { font-size: .9rem; line-height: 1.15; }
+  .play-attack-checks strong { display: block; font-size: 1.45rem; }
+  .play-attack-tags { padding-top: .32rem; border-top: 1px solid var(--rule); gap: .1rem .65rem; }
   .play-primary .attack-rules > summary, .play-skill-details > summary { min-height: 2.75rem; align-items: center; }
   .play-primary .attack-rules > summary::after, .play-skill-details > summary::after { top: 50%; translate: 0 -70%; }
-  .pinned-skills { display: block; margin-bottom: .15rem; }
-  .pinned-skills > div { display: flex; align-items: baseline; justify-content: space-between; gap: .55rem; padding: .38rem 0; background: transparent; border: 0; border-top: 1px solid var(--rule); }
-  .pinned-skills dt { font-size: 1rem; }
+  .pinned-skills { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: .15rem; }
+  .pinned-skills > div { padding: .35rem .45rem; border-radius: .24rem; }
+  .pinned-skills dt { font-size: .9rem; overflow-wrap: anywhere; }
   .pinned-skills dt svg { display: none; }
+  .play-skill-list > li { grid-template-columns: 2.75rem minmax(0, 1fr) 2rem; }
+  .play-skill-list .skill-pin { min-width: 2.75rem; min-height: 2.75rem; }
+  .play-grid .known-spells > details > summary { min-height: 2.75rem; align-items: center; flex-wrap: wrap; gap: .25rem .6rem; }
   .library-page { margin-top: .75rem; }
   .library-mark { width: 2.35rem; height: 2.35rem; }
   .library-mark svg { width: 19px; }
@@ -609,6 +633,15 @@
   .reference-card .reference-card-action { padding-inline-end: .3rem; }
   .reference-dialog .MuiDialog-paperFullScreen { border-top: 3px solid var(--accent); }
   .reference-dialog .reference-dialog-title h2 { font-size: 1.9rem; }
+}
+
+@media (max-width: 30rem) {
+  #treinos > .field-grid { grid-template-columns: minmax(0, 1fr); }
+  #ancestryTraining { margin-bottom: .45rem; }
+}
+
+@media (max-width: 22rem) {
+  .resource-summary-play .hero-metric dt svg { display: none; }
 }
 
 @media (46rem < width <= 58rem), (max-width: 23rem) {

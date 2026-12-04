@@ -2,16 +2,16 @@ import { perkTitles, traitTitles } from '../catalog/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '../catalog/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '../catalog/magic-en'
 import { classCastingSkills, spellById } from '../domain/abilities'
-import { money, skills, stats } from '../domain/choices'
+import { money } from '../domain/choices'
 import type { Skill } from '../domain/choices'
 import { RandomSelectField, RollButton, Section, SelectField } from './controls'
 import { englishSource, skillOptions } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
-import { displayName, englishStats, useLanguage, useT } from './language'
+import { displayName, englishSkills, useLanguage, useT } from './language'
+import { MechanicalText } from './MechanicalText'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
-import { distanceText } from './distance'
 import { alchemyKindName, FormulaText, FormulaTitle } from './FormulaText'
 import { referencePages } from './RulesReference'
 
@@ -41,6 +41,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
   const damagePending = sheet.issues.some(({ field }) => field === 'damage-base')
   const replacements = sheet.overlapSource === 'elf'
     ? [...overlapOptions, ...(sheet.multipleOverlap ? [multipleOverlapOption] : [])] : [secretOverlapOption]
+  const rules = english ? englishCastingRules : castingRules
   const setSpell = (slot: string, id: string) => {
     const spells = { ...state.spells }
     if (id) spells[slot] = id
@@ -48,11 +49,10 @@ export function Magic({ state, sheet, change }: SheetProps) {
     change({ spells })
   }
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
-    {damagePending && <p id="damage-base" className="quiet spell-requirement">{t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')}</p>}
+    {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
     {state.ancestry === 'elf' && !sheet.heroClass?.casting && <SelectField id="elfSkill" label={t(`Perícia de conjuração élfica (${traitTitles['naturally-attuned']})`, 'Elven casting skill (Naturally Attuned)')}
       value={state.elfSkill} options={skillOptions(english).filter(({ id }) => classCastingSkills.has(id))
-        .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
-        .map((option) => ({ ...option, hint: (english ? englishStats : stats)[skills[option.id].stat] }))}
+        .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     <div className="choice-list">{sheet.spellSlots.map(({ id, label }) => {
       const requireDamage = needsDamage(id)
@@ -72,15 +72,34 @@ export function Magic({ state, sheet, change }: SheetProps) {
       {sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
         <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
         <SpellText entry={entry} />
-        {casts.map((cast, index) => <p key={`${cast.id}-${index}`} className="quiet"><strong>{english ? skillOptions(true).find(({ id }) => id === cast.id)?.name : cast.name}</strong> · {t('Dificuldade', 'Difficulty')} {cast.difficulty ?? '—'} · {english ? englishSource(cast.source) : cast.source}{cast.discount && ` · ${t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')}`}</p>)}
+        {casts.map((cast, index) => <p key={`${cast.id}-${index}`} className="quiet"><strong>{english ? englishSkills[cast.id] : cast.name}</strong> · {t('Dificuldade', 'Difficulty')} <strong>{cast.difficulty ?? '—'}</strong> · {english ? englishSource(cast.source) : cast.source}
+          {cast.discount && <> · <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} /></>}</p>)}
       </details>)}
     </div>
-    <details className="reference"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus and Deliveries')}</summary>
-      {(english ? [...englishCastingRules, ...englishTrinketRules] : [...castingRules, ...trinketRules]).map((rule) => <p key={rule}>{distanceText(rule, english)}</p>)}
-      {sheet.castMax !== null && <p>{t(castingLimitReference.pt, castingLimitReference.en)}</p>}
-      <dl className="delivery-grid">{(english ? englishDeliveries : deliveries).map((delivery) => <div key={delivery.id}>
-        <dt>{delivery.name} · {delivery.cost} Mana</dt><dd>{distanceText(delivery.description, english)} {delivery.upcast && distanceText(delivery.upcast, english)}</dd>
-      </div>)}</dl>
+    <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus and Deliveries')}</summary>
+      <div className="casting-rules">
+        <section>
+          <h3>{t('Como conjurar', 'Casting a spell')}</h3>
+          {rules.slice(0, 3).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
+          {sheet.castMax !== null && <p><MechanicalText text={t(castingLimitReference.pt, castingLimitReference.en)} /></p>}
+        </section>
+        <section>
+          <h3>{t('Concentração e duração', 'Focus and duration')}</h3>
+          {rules.slice(3, 6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
+        </section>
+        <section>
+          <h3>{t('Formas de entrega', 'Deliveries')}</h3>
+          {rules.slice(6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
+          <dl className="delivery-grid">{(english ? englishDeliveries : deliveries).map((delivery) => <div key={delivery.id}>
+            <dt>{delivery.name} · <strong className="mechanic-key">{delivery.cost} Mana</strong></dt>
+            <dd><MechanicalText text={delivery.description} />{delivery.upcast && <> <MechanicalText text={delivery.upcast} /></>}</dd>
+          </div>)}</dl>
+        </section>
+        <section>
+          <h3>{t('Focos de conjuração', 'Casting Trinkets')}</h3>
+          {(english ? englishTrinketRules : trinketRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
+        </section>
+      </div>
       <details className="reference"><summary>{t('Exemplos de Focos', 'Trinket examples')}</summary>
         <dl className="delivery-grid">{(english ? englishTrinketSuggestions : trinketSuggestions).map(({ name, options }, index) => <div key={trinketSuggestions[index].name}>
           <dt>{name}</dt><dd>
@@ -129,7 +148,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
       </div>
     </>}
     <details className="reference"><summary>{t('Preparar e usar itens alquímicos', 'Crafting and using alchemical items')}</summary>
-      {(english ? englishAlchemyRules : alchemyRules).map((rule) => <p key={rule}>{rule}</p>)}
+      {(english ? englishAlchemyRules : alchemyRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
     </details>
   </Section>
 }
