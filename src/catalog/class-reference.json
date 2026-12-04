@@ -1,0 +1,2082 @@
+{
+  "alchemist": {
+    "action": "Use (Craft & Attack)",
+    "move": "Backline",
+    "stats": [
+      "reason"
+    ],
+    "features": [
+      {
+        "name": "Alchemy",
+        "levels": [
+          1
+        ],
+        "en": "Choose 4 Alchemical Items (p. 84) with a value no higher than (your Level × 50s). You only need 5s of Materials and Alchemy Tools equipped to Craft them. You learn to Craft 1 other Alchemical Item this way every 3 Levels hereafter."
+      },
+      {
+        "name": "Catalyze",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Deft Hands Perk (p. 68), and can Craft Alchemical Items with the Use Action."
+      },
+      {
+        "name": "Eureka",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "When you pass a Craft Check by 10 or more, you gain a Studied die (p. 19). The roll required to do so is decreased by 1 every 4 Levels hereafter.",
+        "title": "Eureca",
+        "pt": "Ao superar a dificuldade de um teste de Ofício por 10 ou mais, ganhe um dado de Estudo. A margem cai em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Potency",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You have a +1 bonus to each of the damage and healing dice of your Alchemical Items, and they can Explode. This bonus increases by 1 every 4 Levels hereafter.",
+        "title": "Potência",
+        "pt": "Some +1 a cada dado de dano ou cura dos seus itens alquímicos. Esses dados podem explodir. O bônus sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Mix",
+        "levels": [
+          6
+        ],
+        "en": "You can combine two Alchemical Items together with the Use Action by spending a Studied die, causing both Items to occur simultaneously when used. The combined Item goes inert at the start of your next Turn.",
+        "title": "Mistura",
+        "pt": "Gaste um dado de Estudo e a ação Usar para combinar dois itens alquímicos. Ambos fazem efeito juntos quando usados. A mistura perde o efeito no início do seu próximo turno."
+      },
+      {
+        "name": "Prima Materia",
+        "levels": [
+          10
+        ],
+        "en": "You can spend a Studied die to Craft any Alchemical Item with a value as high as 10g without Materials.",
+        "title": "Matéria-prima",
+        "pt": "Gaste um dado de Estudo para fabricar um item alquímico de até 10 ouros sem materiais."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "alchemy": [
+          4,
+          5000
+        ]
+      },
+      {
+        "level": 2,
+        "alchemy": [
+          4,
+          10000
+        ]
+      },
+      {
+        "level": 3,
+        "alchemy": [
+          4,
+          15000
+        ]
+      },
+      {
+        "level": 4,
+        "alchemy": [
+          5,
+          20000
+        ]
+      },
+      {
+        "level": 5,
+        "alchemy": [
+          5,
+          25000
+        ]
+      },
+      {
+        "level": 6,
+        "alchemy": [
+          5,
+          30000
+        ]
+      },
+      {
+        "level": 7,
+        "alchemy": [
+          6,
+          35000
+        ]
+      },
+      {
+        "level": 8,
+        "alchemy": [
+          6,
+          40000
+        ]
+      },
+      {
+        "level": 9,
+        "alchemy": [
+          6,
+          45000
+        ]
+      },
+      {
+        "level": 10,
+        "alchemy": [
+          7,
+          50000
+        ]
+      }
+    ]
+  },
+  "barbarian": {
+    "action": "Attack (Melee)",
+    "move": "Frontline",
+    "stats": [
+      "might"
+    ],
+    "features": [
+      {
+        "name": "Rage",
+        "levels": [
+          1
+        ],
+        "en": "While Berserk, your attack damage dice are one size larger and you reduce damage you take by 1 per damage die if you are wearing Light or no Armor. Further, you can go Berserk when you take damage or attack an Enemy. You remain Berserk this way for 1 minute, or until you end your Turn without attacking an Enemy or taking damage since your last Turn."
+      },
+      {
+        "name": "Wrath",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Interceptor Perk (p. 69), and can make its attack against an Enemy that takes an Action."
+      },
+      {
+        "name": "Aggressor",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You have a 5’ bonus to Speed, which increases by 5’ every 4 Levels hereafter. During the first Round of Combat, this bonus is doubled.",
+        "title": "Agressor",
+        "pt": "Ganhe 5 pés de velocidade, com mais 5 pés a cada 4 níveis. Na primeira rodada de combate, dobre esse bônus."
+      },
+      {
+        "name": "Murder Mode",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You can’t be Charmed, Confused, Frightened, or compelled to act against your will. Further, while Berserk, your attack damage dice can Explode and they each have a +1 bonus. This increases by 1 every 4 Levels hereafter.",
+        "title": "Instinto assassino",
+        "pt": "Você fica imune a Encantado, Confuso, Amedrontado e a ser forçado a agir contra a vontade. Em Fúria, seus dados de dano de ataque podem explodir e recebem +1 cada. O bônus sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Bloodthirsty",
+        "levels": [
+          6
+        ],
+        "en": "Your attacks against Beings that are missing any HP are Favored, and you can sense them within Far as if by Blindsight.",
+        "title": "Sede de sangue",
+        "pt": "Seus ataques contra seres com PV abaixo do máximo têm Vantagem. Você os percebe à distância Distante como com Visão às cegas."
+      },
+      {
+        "name": "Rip and Tear",
+        "levels": [
+          10
+        ],
+        "en": "While Berserk, you reduce damage you take by 1 per damage die. This stacks with Rage.",
+        "title": "Dilacerar",
+        "pt": "Em Fúria, reduza em 1 o dano recebido por dado de dano. A redução se soma à de Ira."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "bard": {
+    "action": "Virtuoso",
+    "move": "Midline/Backline",
+    "stats": [
+      "presence"
+    ],
+    "features": [
+      {
+        "name": "Virtuoso",
+        "levels": [
+          1
+        ],
+        "en": "You can use your Action or skip your Move to choose one of the following benefits and make a Performance Check. If you pass, your Group gains the benefit for that Round: Inspiration: d6 bonus to Healing rolls Resolve: Favor on Saves Valor: Favor on Attack and Cast Checks"
+      },
+      {
+        "name": "Well-Versed",
+        "levels": [
+          1
+        ],
+        "en": "You ignore Stat minimum Prerequisites for Perks, and gain a Perk of your choice."
+      },
+      {
+        "name": "Overtuned",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "If a d6 bonus you grant causes a d20 result to be 21 or higher, you gain 1 Luck. The result needed is reduced by 1 every 4 Levels hereafter.",
+        "title": "Afinação perfeita",
+        "pt": "Ganhe 1 Sorte quando um bônus de d6 que você concede elevar o resultado de um d20 a 21 ou mais. O limite cai em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Audacity",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "When you pass a Performance Check or Crit on any Save, you can cause a Being that can hear you to become Berserk, Charmed, Confused, or Frightened for Cd4 Rounds. Once this ends, they are immune to this Ability for the Shift. This countdown die increases to a Cd6 at 8th Level.",
+        "title": "Audácia",
+        "pt": "Ao passar em Atuação ou obter um crítico em uma resistência, faça um ser que ouve você ficar em Fúria, Encantado, Confuso ou Amedrontado por Cd4 rodadas (Cd6 no nível 8). Quando o efeito acaba, ele fica imune a esta habilidade até o fim da Jornada."
+      },
+      {
+        "name": "Enjoy the Silence",
+        "levels": [
+          6
+        ],
+        "en": "You ignore effects that rely on you hearing them to be affected (such as a banshee’s scream), and you have Favor on Saves against being Berserk, Charmed, Confused, or Frightened.",
+        "title": "Aprecie o silêncio",
+        "pt": "Ignore efeitos que dependam de você ouvi-los e tenha Vantagem em resistências para evitar Fúria, Encantado, Confuso e Amedrontado."
+      },
+      {
+        "name": "Climax",
+        "levels": [
+          10
+        ],
+        "en": "Your bonus dice rolls and bonus dice rolls you grant can Explode.",
+        "title": "Clímax",
+        "pt": "Seus dados de bônus e os que você concede podem explodir."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "dancer": {
+    "action": "Attack",
+    "move": "Midline (Step Up)",
+    "stats": [
+      "dexterity"
+    ],
+    "features": [
+      {
+        "name": "Step Up",
+        "levels": [
+          1
+        ],
+        "en": "Once per Round when you Move, you can make a Finesse Check. On a pass, one Being of your choice other than yourself that sees you can immediately take an extra Action."
+      },
+      {
+        "name": "Footloose",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Fallaway Reverse Perk (p. 68) and, when you make a Reflex Save, roll two d20s and use the higher result."
+      },
+      {
+        "name": "Evasive",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "Once per Round after another Being uses an Action or Move, you can Move 10’ without using Speed and can continue moving using your remaining Speed. This free Speed increases by 5’ every 4 Levels hereafter.",
+        "title": "Esquiva",
+        "pt": "Uma vez por rodada, depois de outro ser agir ou se mover, mova-se 10 pés sem gastar velocidade. Você pode continuar com a velocidade restante. A distância gratuita sobe 5 pés a cada 4 níveis."
+      },
+      {
+        "name": "Captivator",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "When you pass a Finesse Check or Crit on any Save, you can cause a Being that can see you to become Berserk, Charmed, Confused, or Frightened for Cd4 Rounds. Once this ends, they are immune to this Ability for the Shift. This countdown die increases to a Cd6 at 8th Level.",
+        "title": "Cativar",
+        "pt": "Ao passar em Finesse ou obter um crítico em uma resistência, faça um ser que vê você ficar em Fúria, Encantado, Confuso ou Amedrontado por Cd4 rodadas (Cd6 no nível 8). Quando o efeito acaba, ele fica imune a esta habilidade até o fim da Jornada."
+      },
+      {
+        "name": "Don’t Stop Me Now",
+        "levels": [
+          6
+        ],
+        "en": "Difficult Terrain doesn’t impede your walking Speed, and you have Favor on Saves against being Paralyzed, Restrained, grappled, or moved.",
+        "title": "Ritmo imparável",
+        "pt": "Terreno difícil não afeta sua caminhada. Tenha Vantagem em resistências contra Paralisado, Contido, ser agarrado ou movido."
+      },
+      {
+        "name": "Double Time",
+        "levels": [
+          10
+        ],
+        "en": "You can use Step Up twice per Round, rather than once, and the Beings you use it on can also Move up to 10’ without using their Speed that Turn.",
+        "title": "Passo duplo",
+        "pt": "Use Passo inspirador duas vezes por rodada. Os seres afetados podem se mover até 10 pés sem gastar velocidade naquele turno."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "druid": {
+    "action": "Cast or Beast Attacks",
+    "move": "Midline",
+    "stats": [
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Primal Mystic",
+        "levels": [
+          1
+        ],
+        "en": "You can Cast Spells using Survival. Spells: You learn 2 Spells, one of which must always be Polymorph. You learn 1 other Spell every 3 Levels hereafter. Mana: Your Max Mana is equal to (2 × your Level), and your Cast Max for Spells is equal to (1 + half your Level, round up)."
+      },
+      {
+        "name": "Feral Shift",
+        "levels": [
+          1
+        ],
+        "en": "You get the Shapechanger Perk (p. 72) and, when you Cast Polymorph on yourself, you can also take an Action of the Beast."
+      },
+      {
+        "name": "Savagery",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "The damage you deal with the attacks of Beasts and your effective Level for the purposes of the Polymorph Spell are both increased by 1 now and every 4 Levels hereafter.",
+        "title": "Selvageria",
+        "pt": "Aumente em 1 o dano dos ataques de fera e o nível efetivo para Metamorfose. Ambos aumentam em mais 1 a cada 4 níveis."
+      },
+      {
+        "name": "Tempest Within",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You reduce Cold, Fire, and Shock damage you take by 1 per damage die. This reduction is increased by 1 every 4 Levels hereafter.",
+        "title": "Tempestade interior",
+        "pt": "Reduza o dano de Frio, Fogo e Choque em 1 por dado de dano. A redução sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Beast Mode",
+        "levels": [
+          6
+        ],
+        "en": "The attacks you make as Beasts ignore Immune to non-Relic damage. Further, when you are the sole Target of a casting of your Polymorph Spell, you can make the duration continual (p. 10).",
+        "title": "Modo fera",
+        "pt": "Seus ataques como fera ignoram imunidade a dano de fontes que não sejam relíquias. Se você for o único alvo de sua Metamorfose, pode tornar a duração contínua."
+      },
+      {
+        "name": "Force of Nature",
+        "levels": [
+          10
+        ],
+        "en": "Once per Shift, if you are reduced to 0 HP, you can polymorph into a Beast and regain HP equal to that shown in its Statblock.",
+        "title": "Força da natureza",
+        "pt": "Uma vez por Jornada, ao chegar a 0 PV, você pode se transformar em fera e recuperar o total de PV da ficha dela."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          2,
+          4,
+          2
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          2,
+          6,
+          3
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          3,
+          8,
+          3
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          3,
+          10,
+          4
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          3,
+          12,
+          4
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          4,
+          14,
+          5
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          4,
+          16,
+          5
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          4,
+          18,
+          6
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          5,
+          20,
+          6
+        ]
+      }
+    ]
+  },
+  "fighter": {
+    "action": "Attack",
+    "move": "Flexible",
+    "stats": [
+      "might",
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Fighting Style",
+        "levels": [
+          1,
+          4,
+          8
+        ],
+        "en": "You gain a Perk with either the Brawl, Finesse, Melee, or Ranged Training prerequisite (p. 64), ignoring other prerequisites. You gain another Perk this way at 4th Level and every 4 Levels thereafter."
+      },
+      {
+        "name": "Momentum",
+        "levels": [
+          1
+        ],
+        "en": "If you pass a Save against an Enemy’s attack or reduce its damage to 0, your next attack before the end of your Turn is Favored."
+      },
+      {
+        "name": "Valor",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "The roll required for you to Crit on Attack Checks and Saves against attacks is reduced by 1 now, and again every 4 Levels hereafter.",
+        "title": "Valor",
+        "pt": "Reduza em 1 o resultado necessário para obter um crítico em ataques e em resistências contra ataques. A redução aumenta a cada 4 níveis."
+      },
+      {
+        "name": "Muster for Battle",
+        "levels": [
+          6
+        ],
+        "en": "You have two Actions on your first Turn.",
+        "title": "Pronto para a batalha",
+        "pt": "Você tem duas ações no primeiro turno."
+      },
+      {
+        "name": "Harrying",
+        "levels": [
+          10
+        ],
+        "en": "When you take the Attack Action, you can make one extra attack.",
+        "title": "Pressão",
+        "pt": "Ao usar a ação Atacar, faça um ataque extra."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "gunslinger": {
+    "action": "Attack",
+    "move": "Backline",
+    "stats": [
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Deadeye",
+        "levels": [
+          1
+        ],
+        "en": "After you make a Ranged attack, you Crit on subsequent Ranged attacks on a d20 roll 1 lower, and can stack up to 3 times. It resets at the end of your Turn if you didn’t hit a Ranged attack since the start of your last Turn."
+      },
+      {
+        "name": "Shooting Irons",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Quick Draw Perk (p. 71) and, once per Round, you can make a Ranged attack against an attack that would hit. If you pass, reduce the damage dealt by the Target’s attack by your attack’s damage."
+      },
+      {
+        "name": "Bad Medicine",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You deal an extra die of damage when you Crit with a Ranged Check. The number of extra dice increases by 1 every 4 Levels hereafter.",
+        "title": "Má medicina",
+        "pt": "Ao obter um crítico em Pontaria, cause um dado de dano extra. Ganhe mais um dado extra a cada 4 níveis."
+      },
+      {
+        "name": "Grit",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "At the start of your Turn, you can remove 3 Deadeye stacks to remove a Status from yourself from either Blinded, Burning, Confused, Dazed, or Frightened. The Deadeye stacks removed by this Ability are reduced by 1 every 4 Levels hereafter (minimum 0).",
+        "title": "Fibra",
+        "pt": "No início do turno, remova 3 acúmulos de Mira letal para se livrar de Cego, Em chamas, Confuso, Atordoado ou Amedrontado. O custo cai em 1 a cada 4 níveis, até 0."
+      },
+      {
+        "name": "Devastator",
+        "levels": [
+          6
+        ],
+        "en": "When you Crit with a Ranged Check, the damage dice can Explode.",
+        "title": "Devastador",
+        "pt": "Em um crítico de Pontaria, os dados de dano podem explodir."
+      },
+      {
+        "name": "High Noon",
+        "levels": [
+          10
+        ],
+        "en": "When you kill an Enemy, your Deadeye is immediately set to 17.",
+        "title": "Meio-dia",
+        "pt": "Ao matar um inimigo, ajuste Mira letal para 17."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "hunter": {
+    "action": "Attack",
+    "move": "Midline/Backline",
+    "stats": [
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Hunter’s Mark",
+        "levels": [
+          1
+        ],
+        "en": "You can choose a Target when you attack it or by skipping your Move, declaring it as your Mark until you declare a new Mark. The following rules apply while you have a Mark: • Your attacks against it with Weapons that have the Keen or Vicious property also have the other property, and Crit if a Bonus causes the result to exceed your Crit range. • You roll two d20s on Checks to track it, and use the higher result."
+      },
+      {
+        "name": "Survivalist",
+        "levels": [
+          1
+        ],
+        "en": "You gain a Perk with Survival Training as a Prerequisite, ignoring other prerequisites for it. Further, you have Favor on Checks to track, navigate, and against extreme temperatures, and you can Forage at a Normal Travel Pace."
+      },
+      {
+        "name": "Rover",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "Difficult Terrain doesn’t impede your walking Speed, and you have Climb and Swim. Further, you have a 5’ bonus to Speed, which increases by 5’ every 4 Levels hereafter.",
+        "title": "Andarilho",
+        "pt": "Terreno difícil não afeta a caminhada. Você pode escalar e nadar. Ganhe 5 pés de velocidade, com mais 5 pés a cada 4 níveis."
+      },
+      {
+        "name": "Lethal Precision",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "When damage is dealt to your Mark by you or an Ally on your Turn, the Mark takes 1 extra damage. This extra damage increases by 1 every 4 Levels hereafter.",
+        "title": "Precisão letal",
+        "pt": "Durante seu turno, quando você ou um aliado causa dano ao alvo da sua Marca, some 1 de dano. O bônus sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Killer Instinct",
+        "levels": [
+          6
+        ],
+        "en": "You can sense Beings within Far as if by Blindsight if they are missing any HP or are your Mark.",
+        "title": "Instinto assassino",
+        "pt": "Perceba seres à distância Distante como com Visão às cegas se forem sua Marca ou tiverem perdido PV."
+      },
+      {
+        "name": "Apex Predator",
+        "levels": [
+          10
+        ],
+        "en": "Your Mark is Weak to your attacks.",
+        "title": "Predador supremo",
+        "pt": "O alvo da Marca tem Fraqueza contra seus ataques."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "luminary": {
+    "action": "Cast",
+    "move": "Midline/Backline",
+    "stats": [
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Theurgy",
+        "levels": [
+          1
+        ],
+        "en": "You can Cast Spells using Mysticism. Spells: You learn 4 Spells, one of which must always be Life. You learn 1 other Spell every 2 Levels hereafter. Mana: Your Max Mana is equal to (4 × your Level), and your Cast Max for Spells is equal to (2 + your Level)."
+      },
+      {
+        "name": "Radiant Healer",
+        "levels": [
+          1
+        ],
+        "en": "You get the Assured Healer Perk (p. 64), and the healing rolls of your Spells can also Explode on their highest value."
+      },
+      {
+        "name": "Overheal",
+        "levels": [
+          2
+        ],
+        "en": "Once per Action when you restore HP, you add half your Level to the total HP restored and, once per Turn, if you restore HP that exceeds the Being’s Max HP, you can give the excess to yourself or a Being you can see.",
+        "title": "Cura excedente",
+        "pt": "Uma vez por ação em que restaura PV, some metade do seu nível ao total. Uma vez por turno, dê a cura excedente do alvo a você ou a um ser que consiga ver."
+      },
+      {
+        "name": "Ever-Cure",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "When you restore HP, you can choose to end one Status affecting the Target from either Berserk, Blinded, Charmed, Confused, Dazed, Frightened, Paralyzed, or Sickened. The number of Statuses you can remove at once this way increases by 1 every 4 Levels hereafter.",
+        "title": "Cura de aflições",
+        "pt": "Ao restaurar PV, remova um destes estados do alvo: Fúria, Cego, Encantado, Confuso, Atordoado, Amedrontado, Paralisado ou Enjoado. O limite sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Revivify",
+        "levels": [
+          6
+        ],
+        "en": "You can revive a Being with the Life Spell if it has been dead for as long as 1 Hour. If you die, you are instantly revived. Afterward, you can’t be revived by this Ability for 1 Day.",
+        "title": "Reviver",
+        "pt": "Seu feitiço Reviver pode reviver um ser morto há até 1 hora. Ao morrer, você revive na hora. Você só pode reviver assim uma vez por dia."
+      },
+      {
+        "name": "Life-Giver",
+        "levels": [
+          10
+        ],
+        "en": "Beings you revive are revived at 4 Fatigue if their Fatigue was previously higher, and don’t gain Fatigue from your Life Spell.",
+        "title": "Doador de vida",
+        "pt": "Você revive seres com no máximo 4 de Fadiga. Eles não ganham Fadiga com seu feitiço Reviver."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          4,
+          4,
+          3
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          4,
+          8,
+          4
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          5,
+          12,
+          5
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          5,
+          16,
+          6
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          6,
+          20,
+          7
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          6,
+          24,
+          8
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          7,
+          28,
+          9
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          7,
+          32,
+          10
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          8,
+          36,
+          11
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          8,
+          40,
+          12
+        ]
+      }
+    ]
+  },
+  "magus": {
+    "action": "Attack/Cast",
+    "move": "Flexible",
+    "stats": [
+      "reason"
+    ],
+    "features": [
+      {
+        "name": "Arcanum",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Gish Perk (p. 69) and can Cast Spells using Arcana. Spells: You learn 2 Spells, one of which must always have a damage base. You learn 1 other Spell every 3 Levels hereafter. Mana: Your Max Mana is equal to (2 × your Level), and your Cast Max for Spells is equal to (1 + half your Level, round up)."
+      },
+      {
+        "name": "Enspell",
+        "levels": [
+          1
+        ],
+        "en": "You can have one Imbue Casting as continual duration on your Weapon, and can skip your Move to change the Spell."
+      },
+      {
+        "name": "Spell Parry",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "If you do not take damage from an Enemy’s Cast Action whiled you have an Imbued Weapon Equipped and exceed your Difficulty on the Save by 10 or more, you can choose a new Target for it, rerolling the damage which now ignores Immune. The roll required to do so is reduced by 1 every 4 Levels hereafter.",
+        "title": "Aparar feitiço",
+        "pt": "Com uma arma imbuída equipada, se não sofrer dano de uma conjuração inimiga e superar a dificuldade da resistência por 10 ou mais, redirecione o feitiço. Role o dano novamente e ignore Imunidade. A margem cai em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Arcane Surge",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "Once per Round when you deliver a Spell with an Imbued Weapon, you can do so against one Target with a 1 Mana discount. This discount increases every 4 Levels hereafter.",
+        "title": "Surto arcano",
+        "pt": "Uma vez por rodada, ao entregar um feitiço com uma arma imbuída, pague 1 Mana a menos para afetar um alvo. O desconto sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Esoteric Flow",
+        "levels": [
+          6
+        ],
+        "en": "You can cause the damage of your attack to use the damage base of your Imbued Spell. Further, you are permanently under the effects of the Blink Spell.",
+        "title": "Fluxo esotérico",
+        "pt": "Seu ataque pode usar o tipo de dano do feitiço imbuído. Você fica permanentemente sob o efeito do feitiço Teletransporte."
+      },
+      {
+        "name": "Sword & Sorcery",
+        "levels": [
+          10
+        ],
+        "en": "Once per Round, when you take the Attack Action, you can also take the Cast Action, and vice versa.",
+        "title": "Espada e feitiçaria",
+        "pt": "Uma vez por rodada, ao Atacar, você também pode Conjurar, e vice-versa."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          2,
+          4,
+          2
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          2,
+          6,
+          3
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          3,
+          8,
+          3
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          3,
+          10,
+          4
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          3,
+          12,
+          4
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          4,
+          14,
+          5
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          4,
+          16,
+          5
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          4,
+          18,
+          6
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          5,
+          20,
+          6
+        ]
+      }
+    ]
+  },
+  "merchant": {
+    "action": "Use",
+    "move": "Flexible (skip to Use)",
+    "stats": [
+      "luck",
+      "reason"
+    ],
+    "features": [
+      {
+        "name": "Deep Pockets",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Deft Hands Perk (p. 68), and you gain 2 extra Item Slots now and every 3 Levels hereafter."
+      },
+      {
+        "name": "Gold Sink",
+        "levels": [
+          1
+        ],
+        "en": "You can take the Use Action to place Item(s) that aren’t Fabled Relics inside a container and choose one Item with a value no higher than the Item(s) placed inside. The chosen Item replaces the originals. If the value exceeds 1g, you must spend 1 Luck to do so."
+      },
+      {
+        "name": "Line Goes Up",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You gain 1 Luck during a Breather and when you spend a Shift to Craft or Travel. Further, when you Rest, you gain 1 extra Luck. This extra Luck gained from a Rest increases by 1 every 4 Levels hereafter.",
+        "title": "Em alta",
+        "pt": "Ganhe 1 Sorte ao fazer uma Pausa ou passar uma Jornada fabricando ou viajando. Ao Descansar, ganhe 1 Sorte extra, com mais 1 a cada 4 níveis."
+      },
+      {
+        "name": "Diamond Hands",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You can take the Use Action to change the Power of a Relic you are holding to another Power of equal or lesser value. The Powers must be valued at 250g or lower. This value is multiplied by 5 every 4 Levels hereafter.",
+        "title": "Mãos de diamante",
+        "pt": "Use a ação Usar para trocar o poder de uma relíquia em mãos por outro de valor igual ou menor. O limite começa em 250 ouros e é multiplicado por 5 a cada 4 níveis."
+      },
+      {
+        "name": "Opportunist",
+        "levels": [
+          6
+        ],
+        "en": "Once per Round after another Being uses an Action or Move, you can immediately take the Use Action.",
+        "title": "Oportunista",
+        "pt": "Uma vez por rodada, depois que outro ser agir ou se mover, você pode usar imediatamente a ação Usar."
+      },
+      {
+        "name": "Midas Touch",
+        "levels": [
+          10
+        ],
+        "en": "Any Relic Item Bonus or Rank is increased by 1 while you have it Equipped.",
+        "title": "Toque de Midas",
+        "pt": "Aumente em 1 o Bônus ou Grau de relíquias equipadas."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "pugilist": {
+    "action": "Attack (Brawl)",
+    "move": "Frontline",
+    "stats": [
+      "might"
+    ],
+    "features": [
+      {
+        "name": "Fisticuffs",
+        "levels": [
+          1
+        ],
+        "en": "You have the Dusted Knuckle Perk (p. 68), and your Equipped Brawl Weapons have the Vicious property. Further, when a damage die of your Brawl Weapon resolves, you can either: • Increase your subsequent Brawl damage dice one size until the start of your Turn. • Grapple or Shove them if you viably could."
+      },
+      {
+        "name": "Rope-a-Dope",
+        "levels": [
+          1
+        ],
+        "en": "If you don’t take damage from a Close Enemy’s attack, you can immediately make one attack or Move 5’ without using Speed."
+      },
+      {
+        "name": "Haymaker",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "If you pass a Brawl Check for an attack by 10 or more, the Target is Dazed until your next Turn. The number needed to exceed is reduced by 1 every 4 Levels hereafter.",
+        "title": "Golpe demolidor",
+        "pt": "Ao superar a dificuldade de um ataque de Briga por 10 ou mais, deixe o alvo Atordoado até seu próximo turno. A margem cai em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Moxie",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You have Favor on Saves against being Dazed, Frightened, Grappled, or Restrained. Further, being at 0 HP doesn’t kill you for Cd4 Rounds. Each time you take damage during this time, also roll this countdown die. At 8th Level, this starts at Cd6.",
+        "title": "Coragem",
+        "pt": "Tenha Vantagem em resistências contra Atordoado, Amedrontado, ser agarrado e Contido. A 0 PV, sobreviva por Cd4 rodadas (Cd6 no nível 8). Role o dado de contagem também a cada vez que sofrer dano."
+      },
+      {
+        "name": "Title Holder",
+        "levels": [
+          6,
+          10
+        ],
+        "en": "You use a d6 for the damage dice of your Brawl Weapons, and they can Explode on a roll of their two highest values. At 10th Level, this increases to a d8.",
+        "title": "Campeão",
+        "pt": "As armas de Briga causam d6 de dano (d8 no nível 10). Os dois maiores resultados do dado podem explodir."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "revelator": {
+    "action": "Attack/Cast",
+    "move": "Frontline",
+    "stats": [
+      "might",
+      "presence"
+    ],
+    "features": [
+      {
+        "name": "Righteous",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Gish Perk (p. 69), can Cast Spells using Leadership. Spells: You learn 2 Spells, one of which must always have a damage base. You learn 1 other Spell every 3 Levels hereafter. Mana: Your Max Mana is equal to (2 × your Level), and your Cast Max for Spells is equal to (1 + half your Level, round up)."
+      },
+      {
+        "name": "Nimbus",
+        "levels": [
+          1
+        ],
+        "en": "You can have one Imbue Casting as continual duration on your Weapon, and have a 1 Mana discount on the Aura Delivery."
+      },
+      {
+        "name": "Lay on Hands",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You can spend 1 Mana and use your Action or skip your Move to restore (d4 + your Level) HP to yourself or a Close Being. This die size increases by one size every 4 Levels hereafter.",
+        "title": "Imposição de mãos",
+        "pt": "Gaste 1 Mana e sua ação ou abra mão do movimento para curar d4 + seu nível em PV de si ou de um ser Imediato. O dado aumenta um tamanho a cada 4 níveis."
+      },
+      {
+        "name": "Paragon’s Aura",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "Your discount on the Aura Delivery increases by 1 now and every 4 Levels hereafter. Further, the first time each Round you deal damage to an Enemy within your Aura with an Imbued Weapon, they take an extra die of damage.",
+        "title": "Aura exemplar",
+        "pt": "Aumente em 1 o desconto de Mana da entrega Aura, com mais 1 a cada 4 níveis. Uma vez por rodada, cause um dado de dano extra na primeira vez que acertar um inimigo em sua Aura com arma imbuída."
+      },
+      {
+        "name": "Divine Resolve",
+        "levels": [
+          6
+        ],
+        "en": "You can’t be Blinded, Paralyzed, or Sickened. Targets of your Lay on Hands Ability are cured of these Statuses.",
+        "title": "Determinação divina",
+        "pt": "Você fica imune a Cego, Paralisado e Enjoado. Imposição de mãos remove esses estados do alvo."
+      },
+      {
+        "name": "Holy Diver",
+        "levels": [
+          10
+        ],
+        "en": "You and Weapons you wield are permanently under the effects of the Bless and Exalt Spells.",
+        "title": "Graça divina",
+        "pt": "Você e as armas que empunha ficam permanentemente sob os efeitos de Bênção e Exaltação."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          2,
+          4,
+          2
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          2,
+          6,
+          3
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          3,
+          8,
+          3
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          3,
+          10,
+          4
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          3,
+          12,
+          4
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          4,
+          14,
+          5
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          4,
+          16,
+          5
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          4,
+          18,
+          6
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          5,
+          20,
+          6
+        ]
+      }
+    ]
+  },
+  "rogue": {
+    "action": "Attack",
+    "move": "Midline",
+    "stats": [
+      "dexterity",
+      "awareness",
+      "luck"
+    ],
+    "features": [
+      {
+        "name": "Sneak Attack",
+        "levels": [
+          1
+        ],
+        "en": "The first time you hit with a Favored attack on a Turn with a Finesse, Keen, or Ranged Weapon, it deals extra damage. This extra damage is a number of d4s equal to (your Level divided by 3, round up). The attack also ignores an amount of Armor equal to this number of extra dice."
+      },
+      {
+        "name": "Infiltrator",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Resourceful Perk (p. 71), and you have Favor on Checks made to ambush and against traps that you are aware of."
+      },
+      {
+        "name": "Evasive",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "Once per Round after another Being uses an Action or Move, you can Move 10’ without using Speed and can continue moving using your remaining Speed. This free Speed increases by 5’ every 4 Levels hereafter.",
+        "title": "Esquiva",
+        "pt": "Uma vez por rodada, depois de outro ser agir ou se mover, mova-se 10 pés sem gastar velocidade. Você pode continuar com a velocidade restante. A distância gratuita sobe 5 pés a cada 4 níveis."
+      },
+      {
+        "name": "Knack",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You gain 1 Luck during a Breather and when you Crit, in addition to other Crit benefits. Further, when you Rest, you gain 1 extra Luck. This extra Luck gained from a Rest increases by 1 every 4 Levels hereafter.",
+        "title": "Talento natural",
+        "pt": "Ganhe 1 Sorte ao fazer uma Pausa ou obter um crítico, além dos benefícios do crítico. Ao Descansar, ganhe 1 Sorte extra, com mais 1 a cada 4 níveis."
+      },
+      {
+        "name": "Lethal Weapon",
+        "levels": [
+          6
+        ],
+        "en": "Your Sneak Attack dice can Explode.",
+        "title": "Arma letal",
+        "pt": "Os dados do Ataque furtivo podem explodir."
+      },
+      {
+        "name": "Waylay",
+        "levels": [
+          10
+        ],
+        "en": "When you kill an Enemy or use your Evasive Ability, you can spend 1 Luck to immediately take an Action. You can’t spend more than 1 Luck on this Ability at a time.",
+        "title": "Tocaia",
+        "pt": "Ao matar um inimigo ou usar Esquiva, gaste 1 Sorte para agir imediatamente. Você só pode gastar 1 Sorte por uso."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "sneakAttack": "1d4"
+      },
+      {
+        "level": 2,
+        "sneakAttack": "1d4"
+      },
+      {
+        "level": 3,
+        "sneakAttack": "1d4"
+      },
+      {
+        "level": 4,
+        "sneakAttack": "2d4"
+      },
+      {
+        "level": 5,
+        "sneakAttack": "2d4"
+      },
+      {
+        "level": 6,
+        "sneakAttack": "2d4"
+      },
+      {
+        "level": 7,
+        "sneakAttack": "3d4"
+      },
+      {
+        "level": 8,
+        "sneakAttack": "3d4"
+      },
+      {
+        "level": 9,
+        "sneakAttack": "3d4"
+      },
+      {
+        "level": 10,
+        "sneakAttack": "4d4"
+      }
+    ]
+  },
+  "sorcerer": {
+    "action": "Cast",
+    "move": "Backline",
+    "stats": [
+      "presence",
+      "might"
+    ],
+    "features": [
+      {
+        "name": "Glamour",
+        "levels": [
+          1
+        ],
+        "en": "You can Cast Spells using Influence. Spells: You learn 4 Spells. You learn 1 other Spell every 2 Levels hereafter. Mana: Your Max Mana is equal to (4 × your Level), and your Cast Max for Spells is equal to (2 + your Level)."
+      },
+      {
+        "name": "Tap",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Vehement Magic Perk (p. 73), and you can spend your HP as Mana, which also reduces your Max HP by the same amount until you Rest. If you die from this reduction, the Cast still resolves and your body is vaporized."
+      },
+      {
+        "name": "Quickening",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You can skip your Move to Cast a Spell. This Casting has a Cast Max of 0. The Cast Max increases by 1 every 4 Levels hereafter.",
+        "title": "Conjuração rápida",
+        "pt": "Abra mão do movimento para Conjurar. O limite de Mana desta conjuração começa em 0 e sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Spell-Slinger",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "The damage die of your Spells is one size larger. Further, the roll required for you to Crit on Cast Checks and Saves against Casts is reduced by 1, and is reduced by 1 more every 4 Levels hereafter.",
+        "title": "Atirador de feitiços",
+        "pt": "Os dados de dano dos seus feitiços aumentam um tamanho. Reduza em 1 o resultado necessário para obter crítico em testes de conjuração e em resistências contra conjurações. A redução aumenta em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Twinned Spell",
+        "levels": [
+          6
+        ],
+        "en": "If you Cast the same Spell twice on a turn, the second Cast Check is Favored.",
+        "title": "Feitiço gêmeo",
+        "pt": "Se conjurar o mesmo feitiço duas vezes no turno, o segundo teste tem Vantagem."
+      },
+      {
+        "name": "Overpowered",
+        "levels": [
+          10
+        ],
+        "en": "When you Cast, you can choose to gain 1 Fatigue. If you do, you regain Cd4! HP and Max HP at the start of your Turns and have a bonus to your Cast Max each Turn equal to the roll. If using an Ability would kill you during this countdown, including Fatigue gained from this Ability, you do not die until the countdown ends, after which your body is vaporized.",
+        "title": "Poder avassalador",
+        "pt": "Ao conjurar, você pode ganhar 1 Fadiga. Se fizer isso, recupere Cd4! PV e PV máximos no início dos seus turnos e some a rolagem à Mana Máx. por Feitiço do turno. Se uma habilidade fosse matar você durante a contagem, inclusive a Fadiga desta habilidade, você morre ao fim da contagem e seu corpo é vaporizado."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          4,
+          4,
+          3
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          4,
+          8,
+          4
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          5,
+          12,
+          5
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          5,
+          16,
+          6
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          6,
+          20,
+          7
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          6,
+          24,
+          8
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          7,
+          28,
+          9
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          7,
+          32,
+          10
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          8,
+          36,
+          11
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          8,
+          40,
+          12
+        ]
+      }
+    ]
+  },
+  "vanguard": {
+    "action": "Shove (Attack)",
+    "move": "Frontline",
+    "stats": [
+      "might"
+    ],
+    "features": [
+      {
+        "name": "Crowd Control",
+        "levels": [
+          1
+        ],
+        "en": "You can try to Shove a Close Target (no Action) when they Move Close to you, or when you roll a Defense Weapon’s damage die. Further, you can push Targets you Shove ahead of you while you Move during the same Turn. If you push it into an occupied space, it deals your Weapon’s damage to the Target and whatever occupied the space."
+      },
+      {
+        "name": "Stalwart",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Protector Perk (p. 71) and, when you take the Hold Action, you can use the held Action or Move as late as the end of your next Turn."
+      },
+      {
+        "name": "Wall",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "You are considered one size larger for Shoves and the damage dice of Defense Weapons are one size larger while you have them Equipped. Both of these sizes increase by another size every 4 Levels hereafter.",
+        "title": "Muralha",
+        "pt": "Conte como um tamanho maior ao Empurrar. Aumente um tamanho os dados de dano de armas de Defesa equipadas. Ambos aumentam mais um tamanho a cada 4 níveis."
+      },
+      {
+        "name": "Indestructible",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "If you aren’t Incapacitated and are wearing Armor, you have a +1 bonus to the damage die of Defense Weapons. This bonus increases by 1 every 4 Levels hereafter.",
+        "title": "Indestrutível",
+        "pt": "Se estiver com armadura e sem estar Incapacitado, some +1 ao dado de dano de armas de Defesa. O bônus sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Armored Titan",
+        "levels": [
+          6
+        ],
+        "en": "You gain a +1 bonus to Checks made to Shove a Target if you count as larger than them. This bonus increases by 1 for each size larger you are. Further, you can equip 2H Shields as 1H Shields, and Versatile Shields use the higher damage die when held as 1H.",
+        "title": "Titã blindado",
+        "pt": "Some +1 ao teste de Empurrar por categoria de tamanho que você tiver acima do alvo. Você pode equipar escudos de duas mãos com uma mão, e escudos versáteis usam o dado maior mesmo com uma mão."
+      },
+      {
+        "name": "Force Unrelenting",
+        "levels": [
+          10
+        ],
+        "en": "When you successfully Shove a Target, you cause them to be Dazed (Cd4) and can choose to launch them up to the distance you Moved during the Turn before the Shove.",
+        "title": "Força implacável",
+        "pt": "Ao Empurrar com sucesso, deixe o alvo Atordoado por Cd4 e, se quiser, arremesse-o até a distância que você percorreu antes do empurrão neste turno."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1
+      },
+      {
+        "level": 2
+      },
+      {
+        "level": 3
+      },
+      {
+        "level": 4
+      },
+      {
+        "level": 5
+      },
+      {
+        "level": 6
+      },
+      {
+        "level": 7
+      },
+      {
+        "level": 8
+      },
+      {
+        "level": 9
+      },
+      {
+        "level": 10
+      }
+    ]
+  },
+  "witch": {
+    "action": "Cast",
+    "move": "Backline",
+    "stats": [
+      "awareness"
+    ],
+    "features": [
+      {
+        "name": "Occultist",
+        "levels": [
+          1
+        ],
+        "en": "You gain a Perk with the Trained: Mysticism Prerequisite, and you can Cast Spells using Mysticism. Spells: You learn 4 Spells. You learn 1 other Spell every 2 Levels hereafter. Mana: Your Max Mana is equal to (4 × your Level), and your Cast Max for Spells is equal to (2 + your Level)."
+      },
+      {
+        "name": "Hex",
+        "levels": [
+          1
+        ],
+        "en": "When you affect Enemies with the effect of a Spell, you can hex one of the Targeted Enemies. Doing so causes the effect to be continual (p. 91) until you hex a new Target."
+      },
+      {
+        "name": "Widdershins",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "Your damage from Spell effects and your effective Level for the purpose of Spell effects are both increased by 1 against your hexed Target, and increased 1 more every 4 Levels hereafter.",
+        "title": "Contracorrente",
+        "pt": "Contra seu alvo amaldiçoado, some +1 ao dano e ao nível efetivo para os efeitos de feitiços. O bônus sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Grudge Bearer",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "The number of Spells you can cause to be continual on the Target with your Hex Feature increases by 1 now and every 4 Levels hereafter. Further, if you hex a new Target while you have an Enemy hexed, the new Target is affected by the previous Spells.",
+        "title": "Rancor",
+        "pt": "Aumente em 1 o número de feitiços contínuos que o Malefício permite manter no alvo, com mais 1 a cada 4 níveis. Ao amaldiçoar um novo alvo, transfira para ele os feitiços que estavam no anterior."
+      },
+      {
+        "name": "Soul Link",
+        "levels": [
+          6
+        ],
+        "en": "Once per Action when you deal damage to an Enemy within Far of your hexed Target, the hexed Target also takes the damage.",
+        "title": "Vínculo de almas",
+        "pt": "Uma vez por ação, quando causar dano a um inimigo à distância Distante do amaldiçoado, cause o mesmo dano ao amaldiçoado."
+      },
+      {
+        "name": "Misery Business",
+        "levels": [
+          10
+        ],
+        "en": "If you deal damage to your hexed Target, they are considered Weak to the damage.",
+        "title": "Crueldade",
+        "pt": "Seu alvo amaldiçoado tem Fraqueza ao dano que você causar a ele."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          4,
+          4,
+          3
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          4,
+          8,
+          4
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          5,
+          12,
+          5
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          5,
+          16,
+          6
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          6,
+          20,
+          7
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          6,
+          24,
+          8
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          7,
+          28,
+          9
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          7,
+          32,
+          10
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          8,
+          36,
+          11
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          8,
+          40,
+          12
+        ]
+      }
+    ]
+  },
+  "wizard": {
+    "action": "Cast",
+    "move": "Backline",
+    "stats": [
+      "reason"
+    ],
+    "features": [
+      {
+        "name": "Spellcaster",
+        "levels": [
+          1
+        ],
+        "en": "You can Cast Spells using Arcana. Spells: You learn 4 Spells, and 1 other Spell every 2 Levels hereafter. Mana: Your Max Mana is equal to (4 × your Level), and your Cast Max for Spells is equal to (2 + your Level)."
+      },
+      {
+        "name": "Page Master",
+        "levels": [
+          1
+        ],
+        "en": "You gain the Bookworm Perk (p. 67), and you can spend a Studied die to learn a Spell for the Shift."
+      },
+      {
+        "name": "Manifold Mind",
+        "levels": [
+          2,
+          6,
+          10
+        ],
+        "en": "The number of Spells you can Focus on at the same time increases by 1 now and every 4 Levels hereafter.",
+        "title": "Mente múltipla",
+        "pt": "Aumente em 1 o número de feitiços em que você pode manter Concentração ao mesmo tempo, com mais 1 a cada 4 níveis."
+      },
+      {
+        "name": "Sculpt Spell",
+        "levels": [
+          4,
+          8
+        ],
+        "en": "You pay 1 less Mana for Delivery upcasting. This discount is increased by 1 every 4 Levels hereafter.",
+        "title": "Esculpir feitiço",
+        "pt": "Pague 1 Mana a menos ao amplificar a Entrega. O desconto sobe em 1 a cada 4 níveis."
+      },
+      {
+        "name": "Extracurricular",
+        "levels": [
+          6
+        ],
+        "en": "When you successfully Cast a Spell, you can spend a Studied die to add the effect of another Spell you know to that Casting.",
+        "title": "Estudo extracurricular",
+        "pt": "Ao conjurar com sucesso, gaste um dado de Estudo para adicionar o efeito de outro feitiço conhecido à mesma conjuração."
+      },
+      {
+        "name": "Archwizard",
+        "levels": [
+          10
+        ],
+        "en": "You can Cast Spells you do not know, but you cannot spend Mana to upcast them.",
+        "title": "Arquimago",
+        "pt": "Você pode conjurar feitiços desconhecidos. Eles não podem ser amplificados com Mana."
+      }
+    ],
+    "progression": [
+      {
+        "level": 1,
+        "casting": [
+          4,
+          4,
+          3
+        ]
+      },
+      {
+        "level": 2,
+        "casting": [
+          4,
+          8,
+          4
+        ]
+      },
+      {
+        "level": 3,
+        "casting": [
+          5,
+          12,
+          5
+        ]
+      },
+      {
+        "level": 4,
+        "casting": [
+          5,
+          16,
+          6
+        ]
+      },
+      {
+        "level": 5,
+        "casting": [
+          6,
+          20,
+          7
+        ]
+      },
+      {
+        "level": 6,
+        "casting": [
+          6,
+          24,
+          8
+        ]
+      },
+      {
+        "level": 7,
+        "casting": [
+          7,
+          28,
+          9
+        ]
+      },
+      {
+        "level": 8,
+        "casting": [
+          7,
+          32,
+          10
+        ]
+      },
+      {
+        "level": 9,
+        "casting": [
+          8,
+          36,
+          11
+        ]
+      },
+      {
+        "level": 10,
+        "casting": [
+          8,
+          40,
+          12
+        ]
+      }
+    ]
+  }
+}
