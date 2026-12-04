@@ -32,6 +32,10 @@ npm run build
 npm run preview
 ```
 
-Sirva `dist/` em uma hospedagem estática privada. O jogador usa apenas o navegador. Os catálogos, as regras e a exportação rodam no aplicativo. A cópia do livro fica como referência privada fora do bundle.
+Sirva `dist/` em uma hospedagem estática. O jogador usa apenas o navegador. Os catálogos, as regras e a exportação rodam no aplicativo. A cópia do livro fica como referência privada fora do bundle.
+
+## Publicar no GitHub Pages
+
+O workflow `.github/workflows/deploy.yml` roda os testes, gera `dist/` e publica no GitHub Pages a cada push na `master`. Também pode ser disparado manualmente na aba **Actions**. No repositório, abra **Settings › Pages** e selecione **GitHub Actions** em **Source**.
 
 Consulte [as capturas do redesign](docs/redesign/README.md), [a auditoria de aceitação](docs/acceptance.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3 e Lucide acompanham o projeto em `public/licenses/`.
