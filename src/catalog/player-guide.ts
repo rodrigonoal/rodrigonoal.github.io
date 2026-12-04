@@ -47,7 +47,7 @@ export const playerGuide: Category[] = [
         'Força mede vigor e força física, Destreza mede agilidade, Percepção mede atenção e pontaria, Razão mede dedução e lógica, Presença mede carisma e Sorte rege a reserva que você pode gastar. Na ficha, os valores vão de 2 a 7.',
         'A classe dá treinamentos iniciais, e ancestralidades e talentos podem dar outros. Você tem um número adicional de treinamentos igual à metade da sua Razão, arredondada para cima. Treinar a mesma perícia novamente não dobra o benefício.',
       ]),
-      topic('pericias', 'As 14 perícias', [20, 21, 22], skillIds.map((id) => {
+      topic('pericias', 'Perícias', [20, 21, 22], skillIds.map((id) => {
         const skill = skills[id]
         return `${skill.name} (${terms.stats[skill.stat]}). ${skill.text}`
       })),

@@ -4,27 +4,26 @@ import Popover from '@mui/material/Popover'
 import { weaponProperties } from '../catalog/gear'
 import { weaponPropertiesEn } from '../catalog/gear-en'
 import { glossary } from '../catalog/glossary'
-import { englishCoreRules } from '../catalog/locale'
-import { englishCastingRules } from '../catalog/magic-en'
 import { playerGuide } from '../catalog/player-guide'
+import { englishPlayerGuide } from '../catalog/player-guide-en'
 import { statusRules } from '../catalog/status'
 import { useLanguage, useT } from './language'
 import { distanceText } from './distance'
 
-const topics = new Map(playerGuide.flatMap(({ topics }) => topics).map((topic) => [topic.id, topic]))
-const help = new Map<string, { topic: string; english?: string }>()
-const register = (words: string[], topic: string, english?: string) =>
-  words.forEach((word) => help.set(word.toLocaleLowerCase('pt-BR'), { topic, english }))
+const byId = (catalog: typeof playerGuide) => new Map(catalog.flatMap(({ topics }) => topics).map((topic) => [topic.id, topic]))
+const topics = { pt: byId(playerGuide), en: byId(englishPlayerGuide) }
+const help = new Map<string, string>()
+const register = (words: string[], topic: string) => words.forEach((word) => help.set(word.toLocaleLowerCase('pt-BR'), topic))
 
-register([glossary.rolls.favor, glossary.rolls.hinder, 'Favor', 'Hinder'], 'modificadores', englishCoreRules[1].text)
-register([glossary.casting.focus, 'Focus'], 'foco', englishCastingRules.slice(3, 6).join(' '))
-register([glossary.casting.delivery, 'Delivery', 'Deliveries'], 'entrega', englishCastingRules[0])
+register([glossary.rolls.favor, glossary.rolls.hinder, 'Favor', 'Hinder'], 'modificadores')
+register([glossary.casting.focus, 'Focus'], 'foco')
+register([glossary.casting.delivery, 'Delivery', 'Deliveries'], 'entrega')
 register(['dados explosivos', 'dado explosivo', 'Exploding dice', 'dado de contagem regressiva',
-  'dados de contagem regressiva', 'dado regressivo', 'Countdown die', 'Countdown dice'], 'dados', englishCoreRules[3].text)
-for (const [id, rule] of Object.entries(statusRules)) register([rule.pt.name, rule.en.name], `condicao-${id}`, rule.en.text)
+  'dados de contagem regressiva', 'dado regressivo', 'Countdown die', 'Countdown dice'], 'dados')
+for (const [id, rule] of Object.entries(statusRules)) register([rule.pt.name, rule.en.name], `condicao-${id}`)
 for (const [id, rule] of Object.entries(weaponProperties)) {
   const en = weaponPropertiesEn[id as keyof typeof weaponPropertiesEn]
-  register([rule.name, en.name], `propriedade-${id}`, en.description)
+  register([rule.name, en.name], `propriedade-${id}`)
 }
 
 const reserved = [...help.keys()].sort((a, b) => b.length - a.length)
@@ -38,8 +37,7 @@ export function MechanicalText({ text }: { text: string }) {
   const id = useId()
   const [active, setActive] = useState<{ word: string; anchor: HTMLButtonElement }>()
   const selected = active && help.get(active.word.toLocaleLowerCase('pt-BR'))
-  const topic = selected && topics.get(selected.topic)
-  const paragraphs = language === 'en' && selected?.english ? [selected.english] : topic?.text
+  const topic = selected ? topics[language].get(selected) : undefined
 
   return <>
     {distanceText(text, language === 'en').split(pattern).map((part, index) => {
@@ -55,10 +53,10 @@ export function MechanicalText({ text }: { text: string }) {
       anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}>
       <div className="mechanic-popover-title">
-        <h3>{language === 'pt' ? topic?.title ?? active.word : active.word}</h3>
+        <h3>{topic?.title ?? active.word}</h3>
         <Button size="small" onClick={() => setActive(undefined)} autoFocus>{t('Fechar', 'Close')}</Button>
       </div>
-      {paragraphs?.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
+      {topic?.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
     </Popover>}
   </>
 }

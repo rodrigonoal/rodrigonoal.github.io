@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { playerGuide } from '../src/catalog/player-guide'
+import { englishPlayerGuide } from '../src/catalog/player-guide-en'
 
 const topics = playerGuide.flatMap(({ topics }) => topics)
 const guideText = (id: string) => topics.find((topic) => topic.id === id)?.text.join(' ') ?? ''
 
 describe('Referência do jogador no Alpha 4', () => {
+  it('oferece as mesmas categorias, tópicos e parágrafos de regras em inglês', () => {
+    expect(englishPlayerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text?.length])])).toEqual(
+      playerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text.length])]),
+    )
+    for (const [index, category] of englishPlayerGuide.entries()) {
+      expect(category.title).toBeTruthy()
+      for (const [i, topic] of category.topics.entries()) {
+        expect(topic.title).toBeTruthy()
+        expect(topic.text).not.toEqual(playerGuide[index].topics[i].text)
+      }
+    }
+  })
   it('p. 22 distingue os gastos de Sorte e o gatilho da variante opcional', () => {
     const text = guideText('sorte')
     expect(text).toMatch(/gaste 1 ponto para dar Vantagem a uma rolagem de d20 ou para rolar novamente um dado seu que ainda não foi resolvido/i)

@@ -331,7 +331,8 @@ export default function App() {
   const editing = page === 'ficha'
   const t = translate(language)
   const english = language === 'en'
-  const title = guide ? 'Guia do Jogador' : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
+  const guideName = t('Guia do Jogador', 'Player Guide')
+  const title = guide ? guideName : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
   const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
   const { state, removed, undo } = editor
   const [pins, savePins] = usePinnedSkills()
@@ -417,7 +418,7 @@ export default function App() {
         <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
         <nav className="main-nav" aria-label={t('Navegação principal', 'Main navigation')}>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{t('Guia do Jogador', 'Guide (PT)')}</a>
+          <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
         </nav>
         <div className="header-actions">

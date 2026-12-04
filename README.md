@@ -1,6 +1,6 @@
 # Vagabond · Ficha de personagem
 
-Ficha interativa de nível 1 para o **Vagabond Core Rulebook v3 Alpha 4**. O idioma padrão é português brasileiro. O seletor **PT / EN** muda o idioma da ficha e da exportação sem perder escolhas. O **Guia do Jogador** reúne as regras de mesa em português, com busca e tópicos expansíveis.
+Ficha interativa de nível 1 para o **Vagabond Core Rulebook v3 Alpha 4**. O idioma padrão é português brasileiro. O seletor **PT / EN** muda o idioma da ficha, do **Guia do Jogador**, das referências e dos arquivos exportados. O Guia reúne as regras de mesa com busca e tópicos expansíveis.
 
 Use **Criar** para preencher a ficha e **Jogar** para consultar recursos, resistências, ataques e perícias do mesmo personagem. O navegador guarda até três perícias fixadas como preferências locais.
 
