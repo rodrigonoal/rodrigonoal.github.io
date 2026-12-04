@@ -15,7 +15,7 @@ npm ci
 npm start
 ```
 
-Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. O botão **Exportar** baixa a ficha em JSON quando as escolhas passam pela validação. A seta ao lado permite baixar a versão em Markdown. O JSON mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O rascunho fica na memória da aba e continua disponível quando você abre o Guia do Jogador.
+Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. Quando as escolhas passam pela validação, **Exportar** oferece PDF em formato A4, Markdown e JSON. O JSON mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O navegador salva o rascunho automaticamente e o recupera ao recarregar a página.
 
 Os botões de dado seguem as tabelas do Alpha 4. Use d66 para ancestralidade, classe ou pacote inicial, d8 para o conjunto de atributos e d20 para sortear a aparência de um Foco. Com classe selecionada, o botão d8 também distribui os valores. **Distribuir atributos** reaproveita o conjunto atual, prioriza os atributos-chave da classe e reserva o menor valor para um atributo secundário sugerido pelo aplicativo. **Preencher treinos livres** prioriza os requisitos ancestrais e depois as perícias disponíveis ligadas aos maiores atributos, com rolagens nos empates. O pacote sorteado é aplicado ao inventário.
 
@@ -38,4 +38,4 @@ Sirva `dist/` em uma hospedagem estática. O jogador usa apenas o navegador. Os 
 
 O workflow `.github/workflows/deploy.yml` roda os testes, gera `dist/` e publica no GitHub Pages a cada push na `master`. Também pode ser disparado manualmente na aba **Actions**. No repositório, abra **Settings › Pages** e selecione **GitHub Actions** em **Source**.
 
-Consulte [as capturas do redesign](docs/redesign/README.md), [a auditoria de aceitação](docs/acceptance.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3 e Lucide acompanham o projeto em `public/licenses/`.
+Consulte [as capturas do redesign](docs/redesign/README.md), [a auditoria de aceitação](docs/acceptance.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `public/licenses/`.

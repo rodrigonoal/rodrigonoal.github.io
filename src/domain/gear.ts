@@ -15,6 +15,18 @@ export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const rangeNames = glossary.ranges
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
+
+export function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
+  return [...options].sort((a, b) => {
+    const first = a.difficulty ?? Infinity
+    const second = b.difficulty ?? Infinity
+    return first === second ? priority(b) - priority(a) : first - second
+  })[0]
+}
+
+export function preferredAttackSkill<T extends { id: string; trained: boolean; difficulty: number | null }>(skills: readonly T[]) {
+  return lowestDifficulty(skills, ({ id, trained }) => id === 'melee' ? 2 : Number(trained))
+}
 export const attackCrit = {
   pt: 'Em um crítico, some o valor do atributo ao dano ou ganhe 1 Sorte. Escolha um único benefício de crítico.',
   en: 'On a Crit, add the Stat to damage or gain 1 Luck. Choose one Crit benefit.',

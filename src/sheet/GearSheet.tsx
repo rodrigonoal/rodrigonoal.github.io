@@ -6,7 +6,7 @@ import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, 
 import { alchemyItems, alchemyUseRules } from '../catalog/magic'
 import { englishAlchemyUseRules } from '../catalog/magic-en'
 import { elementName, traitText } from '../catalog/draconic'
-import { attackCrit, gripNames, itemById, itemCatalog, itemKey, metalById, outsideInventory, purchasePrice, rangeNames } from '../domain/gear'
+import { attackCrit, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
 import { CatalogPicker, Section, SelectField } from './controls'
@@ -261,14 +261,6 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
-  return [...options].sort((a, b) => {
-    const first = a.difficulty ?? Infinity
-    const second = b.difficulty ?? Infinity
-    return first === second ? priority(b) - priority(a) : first - second
-  })[0]
-}
-
 export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
   const language = useLanguage()
   const english = language === 'en'
@@ -372,7 +364,7 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
 function AttackChecks({ attack, compact = false }: { attack: SheetProps['sheet']['gear']['attacks'][number]; compact?: boolean }) {
   const language = useLanguage()
   const t = useT()
-  const best = lowestDifficulty(attack.skills, ({ id, trained }) => id === 'melee' ? 2 : Number(trained))
+  const best = preferredAttackSkill(attack.skills)
   if (!best) return '—'
   const maneuvers = { thrown: t('Arremesso', 'Throw'), grapple: t('Agarrar', 'Grapple'), defense: t('Defesa', 'Defense') }
   const extra = attack.properties.flatMap(({ id, active }) => active && id in maneuvers ? [maneuvers[id as keyof typeof maneuvers]] : [])

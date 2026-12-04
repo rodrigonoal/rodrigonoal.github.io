@@ -16,6 +16,7 @@ import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
 import type { Decisions, Issue, Skill } from './domain/choices'
 import { downloadSheet } from './export/sheet'
+import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
 import { FieldIssues, focusIssue, Section, SectionJump } from './sheet/controls'
 import { LanguageContext, displayName, translate, useLanguage, useT } from './sheet/language'
@@ -338,7 +339,7 @@ export default function App() {
   const [pins, savePins] = usePinnedSkills()
   const [saved, setSaved] = useState(true)
   const [resetOpen, setResetOpen] = useState(false)
-  const [downloadError, setDownloadError] = useState(false)
+  const [downloadError, setDownloadError] = useState<SheetFormat>()
   const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
   const lastDraft = useRef(state)
@@ -426,8 +427,9 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {editing && <ExportActions ready={sheet.ready} onExport={(format) => {
-            try { downloadSheet(state, english, format); setDownloadError(false) } catch { setDownloadError(true) }
+          {editing && <ExportActions ready={sheet.ready} onExport={async (format) => {
+            setDownloadError(undefined)
+            try { await downloadSheet(state, english, format) } catch { setDownloadError(format) }
           }} />}
         </div>
       </div>
@@ -453,7 +455,9 @@ export default function App() {
           <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
         }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
         {!saved && state !== initialDecisions && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
-        {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{t('O navegador não conseguiu baixar a ficha. Verifique as pendências e tente novamente.', 'The browser could not download the sheet. Check pending choices and try again.')}</Alert>}
+        {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError === 'pdf'
+          ? t('Não foi possível gerar o PDF. Tente novamente.', 'Could not generate the PDF. Try again.')
+          : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
         {mode === 'create' ? <div className="editor-grid">
           <div className="editor-first"><Identity {...props} selectClass={selectClass} /><Attributes {...props} /></div>
           <aside className="editor-aside" aria-label={t('Resumo da criação', 'Creation summary')}>
@@ -510,7 +514,7 @@ export default function App() {
         <Button onClick={() => {
           dispatch('reset')
           savePins([])
-          setDownloadError(false)
+          setDownloadError(undefined)
           setResetOpen(false)
           requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
         }}>{t('Criar novo personagem', 'Create new character')}</Button>

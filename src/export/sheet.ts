@@ -117,7 +117,7 @@ function sheetPayload(state: Decisions, english: boolean) {
 }
 
 export type SheetPayload = ReturnType<typeof sheetPayload>
-export type SheetFormat = 'json' | 'md'
+export type SheetFormat = 'json' | 'md' | 'pdf'
 
 export function serializeSheet(state: Decisions, english = false) {
   return `${JSON.stringify(sheetPayload(state, english), null, 2)}\n`
@@ -132,14 +132,21 @@ export function filename(name: string, format: SheetFormat = 'json') {
   return `${safe || 'personagem'}-vagabond.${format}`
 }
 
-export function downloadSheet(state: Decisions, english = false, format: SheetFormat = 'json') {
+export async function downloadSheet(state: Decisions, english = false, format: SheetFormat = 'json') {
+  const file = filename(state.name, format)
+  if (format === 'pdf') {
+    const sheet = sheetPayload(state, english)
+    const { downloadSheetPdf } = await import('./pdf')
+    await downloadSheetPdf(sheet, file)
+    return
+  }
   const markdown = format === 'md'
   const content = markdown ? serializeMarkdown(state, english) : serializeSheet(state, english)
   const type = markdown ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8'
   const url = URL.createObjectURL(new Blob([content], { type }))
   const link = document.createElement('a')
   link.href = url
-  link.download = filename(state.name, format)
+  link.download = file
   document.body.append(link)
   link.click()
   link.remove()
