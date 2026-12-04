@@ -1,0 +1,861 @@
+{
+  "schemaVersion": 1,
+  "rulesetVersion": "Vagabond Core Rulebook v3 Alpha 4",
+  "idioma": "pt-BR",
+  "escolhas": {
+    "ancestralidade": "dwarf",
+    "classe": "rogue",
+    "conjunto": 3,
+    "atributosBase": {
+      "might": 4,
+      "dexterity": 6,
+      "awareness": 6,
+      "reason": 3,
+      "presence": 3,
+      "luck": 4
+    },
+    "potencial": null,
+    "resistencia": null,
+    "treinoAncestral": null,
+    "treinos": {
+      "0": "detect",
+      "1": "survival"
+    },
+    "talentos": {
+      "initial": {
+        "id": "ambusher"
+      }
+    },
+    "feiticos": {},
+    "periciaElfica": null,
+    "formulas": [],
+    "pacote": null,
+    "compras": [
+      {
+        "id": "light-armor",
+        "quantity": 1
+      },
+      {
+        "id": "dagger",
+        "quantity": 1
+      },
+      {
+        "id": "shortbow",
+        "quantity": 1
+      },
+      {
+        "id": "quiver",
+        "quantity": 1
+      }
+    ],
+    "armaduraVestida": "light-armor",
+    "roupaVestida": "casual-clothes",
+    "mochilaVestida": null,
+    "armas": [
+      {
+        "item": "shortbow",
+        "copy": 1,
+        "grip": "2h"
+      }
+    ],
+    "foraDaCarga": {},
+    "regrasDaMesa": {}
+  },
+  "identidade": {
+    "nome": "Hazel",
+    "nivel": 1,
+    "xp": 0,
+    "ancestralidade": {
+      "id": "dwarf",
+      "nome": "Anão",
+      "tipo": "Humanoide",
+      "tamanho": "Médio"
+    },
+    "classe": {
+      "id": "rogue",
+      "nome": "Ladino"
+    },
+    "tamanhoEfetivo": null,
+    "notas": ""
+  },
+  "recursos": {
+    "pv": {
+      "atual": 5,
+      "maximo": 5
+    },
+    "armadura": 1,
+    "sorte": {
+      "atual": 4,
+      "atributo": 4
+    },
+    "mana": null,
+    "limiteDeConjuracao": null,
+    "fadiga": 0,
+    "condicoes": []
+  },
+  "movimento": {
+    "basePes": 35,
+    "bonusPes": 0,
+    "efetivoPes": 35,
+    "exploracaoPes": 105,
+    "viagemMilhasPorJornada": 7,
+    "modos": [
+      {
+        "name": "Caminhada",
+        "text": "Movimento terrestre em chão firme."
+      }
+    ]
+  },
+  "sentidos": [
+    {
+      "name": "Visão no escuro",
+      "text": "Você pode enxergar na escuridão."
+    }
+  ],
+  "resistencias": [],
+  "imunidades": [],
+  "fraquezas": [],
+  "atributos": [
+    {
+      "id": "might",
+      "name": "Força",
+      "base": 4,
+      "value": 4,
+      "bonuses": []
+    },
+    {
+      "id": "dexterity",
+      "name": "Destreza",
+      "base": 6,
+      "value": 6,
+      "bonuses": []
+    },
+    {
+      "id": "awareness",
+      "name": "Percepção",
+      "base": 6,
+      "value": 6,
+      "bonuses": []
+    },
+    {
+      "id": "reason",
+      "name": "Razão",
+      "base": 3,
+      "value": 3,
+      "bonuses": []
+    },
+    {
+      "id": "presence",
+      "name": "Presença",
+      "base": 3,
+      "value": 3,
+      "bonuses": []
+    },
+    {
+      "id": "luck",
+      "name": "Sorte",
+      "base": 4,
+      "value": 4,
+      "bonuses": []
+    }
+  ],
+  "pericias": [
+    {
+      "id": "melee",
+      "name": "Armas Brancas",
+      "stat": "might",
+      "text": "Atacar com armas brancas.",
+      "trained": false,
+      "base": 16,
+      "difficulty": 16,
+      "sources": []
+    },
+    {
+      "id": "brawl",
+      "name": "Briga",
+      "stat": "might",
+      "text": "Atacar com armas de briga, agarrar ou empurrar. Você pode tentar empurrar um alvo até uma categoria de tamanho maior que você. Se passar, empurre-o 5 pés ou derrube-o.",
+      "trained": false,
+      "base": 16,
+      "difficulty": 16,
+      "sources": []
+    },
+    {
+      "id": "finesse",
+      "name": "Finesse",
+      "stat": "dexterity",
+      "text": "Atacar com armas de Finesse, furtar itens de até 1 espaço e abrir fechaduras.",
+      "trained": true,
+      "base": 14,
+      "difficulty": 8,
+      "sources": [
+        "Ladino"
+      ]
+    },
+    {
+      "id": "sneak",
+      "name": "Furtividade",
+      "stat": "dexterity",
+      "text": "Aproxime-se sem ser percebido por um ser que você detectou. Estar iluminado impõe Desvantagem contra inimigos que enxergam.",
+      "trained": true,
+      "base": 14,
+      "difficulty": 8,
+      "sources": [
+        "Ladino"
+      ]
+    },
+    {
+      "id": "detect",
+      "name": "Detecção",
+      "stat": "awareness",
+      "text": "Perceber perigos e evitar ser surpreendido.",
+      "trained": true,
+      "base": 14,
+      "difficulty": 8,
+      "sources": [
+        "Razão"
+      ]
+    },
+    {
+      "id": "mysticism",
+      "name": "Misticismo",
+      "stat": "awareness",
+      "text": "Compreender o sobrenatural. Perícia de conjuração do Clérigo e da Bruxa.",
+      "trained": false,
+      "base": 14,
+      "difficulty": 14,
+      "sources": []
+    },
+    {
+      "id": "survival",
+      "name": "Sobrevivência",
+      "stat": "awareness",
+      "text": "Rastrear e reconhecer animais, plantas e outros aspectos da natureza. Perícia de conjuração do Druida.",
+      "trained": true,
+      "base": 14,
+      "difficulty": 8,
+      "sources": [
+        "Razão"
+      ]
+    },
+    {
+      "id": "ranged",
+      "name": "Pontaria",
+      "stat": "awareness",
+      "text": "Atacar com armas à distância. Testes de Pontaria contra alvos em alcance Imediato sofrem Desvantagem.",
+      "trained": true,
+      "base": 14,
+      "difficulty": 8,
+      "sources": [
+        "Ladino"
+      ]
+    },
+    {
+      "id": "arcana",
+      "name": "Arcanismo",
+      "stat": "reason",
+      "text": "Conhecer e aplicar magia. Perícia de conjuração do Cavaleiro Arcano e do Mago.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": []
+    },
+    {
+      "id": "craft",
+      "name": "Ofício",
+      "stat": "reason",
+      "text": "Avaliar e fabricar itens, e atacar com itens que não são armas convencionais. Sua dificuldade determina o valor que pode fabricar por Jornada.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": [],
+      "valorFabricacaoPorJornadaCobre": 100,
+      "requisitos": "Ferramentas ou ambiente adequado e materiais no valor de pelo menos metade do valor dos itens."
+    },
+    {
+      "id": "medicine",
+      "name": "Medicina",
+      "stat": "reason",
+      "text": "Conhecer e aplicar métodos de cura sem magia.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": []
+    },
+    {
+      "id": "influence",
+      "name": "Influência",
+      "stat": "presence",
+      "text": "Coagir, enganar, negociar ou convencer um inimigo a encerrar hostilidades. Perícia de conjuração do Feiticeiro.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": []
+    },
+    {
+      "id": "leadership",
+      "name": "Liderança",
+      "stat": "presence",
+      "text": "Motivar, exercer diplomacia e comandar quem o segue voluntariamente. Perícia de conjuração do Paladino.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": []
+    },
+    {
+      "id": "performance",
+      "name": "Atuação",
+      "stat": "presence",
+      "text": "Demonstrar talento artístico e inspirar admiração.",
+      "trained": false,
+      "base": 17,
+      "difficulty": 17,
+      "sources": []
+    }
+  ],
+  "salvaguardas": [
+    {
+      "id": "endure",
+      "name": "Fortitute",
+      "attributes": [
+        "Força"
+      ],
+      "base": 12,
+      "difficulty": 12,
+      "penalty": 0,
+      "text": "Resista a venenos, temperaturas extremas, contenções, petrificação e outros efeitos físicos.",
+      "modifiers": []
+    },
+    {
+      "id": "reflex",
+      "name": "Reflexos",
+      "attributes": [
+        "Destreza",
+        "Percepção"
+      ],
+      "base": 8,
+      "difficulty": 9,
+      "penalty": 1,
+      "text": "Evite ataques, explosões, armadilhas e efeitos súbitos.",
+      "modifiers": []
+    },
+    {
+      "id": "will",
+      "name": "Vontade",
+      "attributes": [
+        "Razão",
+        "Presença"
+      ],
+      "base": 14,
+      "difficulty": 14,
+      "penalty": 0,
+      "text": "Resista a encantamentos, medo, controle psíquico e outros efeitos mentais.",
+      "modifiers": []
+    }
+  ],
+  "modificadoresSituacionaisDeSalvaguarda": [
+    {
+      "id": "sturdy",
+      "text": "Vantagem em testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado."
+    }
+  ],
+  "combate": {
+    "ataques": [
+      {
+        "id": "unarmed",
+        "name": "Desarmado",
+        "damage": "1",
+        "alternativeDamage": null,
+        "range": "Imediato",
+        "rangeDoubled": false,
+        "grip": "Uma mão",
+        "rangeFeet": 5,
+        "closeHindered": false,
+        "critic": 20,
+        "criticEffect": "Em um crítico, some o valor do atributo ao dano ou ganhe 1 Sorte. Escolha um único benefício de crítico.",
+        "properties": [
+          {
+            "id": "grapple",
+            "name": "Agarrar",
+            "description": "Você pode agarrar com o teste de ataque, sem causar dano. O alvo deve estar ao alcance e ter no máximo um tamanho acima do seu. Ele fica Contido até sair do alcance. Você pode mover um alvo menor consigo. Para mover a si e um alvo do seu tamanho ou maior, gaste movimento em dobro. Um herói agarrado pode usar uma Ação para fazer um teste de resistência de Fortitute ou Reflexos. Se passar, escapa e recupera metade da velocidade. Um inimigo agarrado pode usar uma Ação para obrigar o herói a repetir o teste. Se o herói falhar, o inimigo escapa e recupera metade da velocidade.",
+            "active": true
+          }
+        ],
+        "skills": [
+          {
+            "id": "brawl",
+            "name": "Briga",
+            "trained": false,
+            "difficulty": 16
+          },
+          {
+            "id": "finesse",
+            "name": "Finesse",
+            "trained": true,
+            "difficulty": 8
+          }
+        ],
+        "notes": [
+          "O perfil desarmado usa uma mão. Libere uma mão antes de usá-lo."
+        ]
+      },
+      {
+        "id": "shortbow-1",
+        "name": "Arco curto",
+        "damage": "d6",
+        "alternativeDamage": null,
+        "range": "Distante",
+        "rangeDoubled": false,
+        "grip": "Duas mãos",
+        "rangeFeet": null,
+        "closeHindered": true,
+        "critic": 19,
+        "criticEffect": "Em um crítico, some o valor do atributo ao dano ou ganhe 1 Sorte. Escolha um único benefício de crítico.",
+        "properties": [
+          {
+            "id": "keen",
+            "name": "Afiada",
+            "description": "O teste de ataque obtém crítico com um resultado um ponto menor no dado.",
+            "active": true
+          }
+        ],
+        "skills": [
+          {
+            "id": "finesse",
+            "name": "Finesse",
+            "trained": true,
+            "difficulty": 8
+          },
+          {
+            "id": "ranged",
+            "name": "Pontaria",
+            "trained": true,
+            "difficulty": 8
+          }
+        ],
+        "ammunition": [
+          {
+            "name": "Aljava de flechas",
+            "quantity": 1,
+            "unlimitedTracking": true
+          }
+        ],
+        "notes": [
+          "Testes de Pontaria contra alvos em alcance Imediato têm Desvantagem."
+        ]
+      }
+    ],
+    "maosOcupadas": 2,
+    "espacosDeArmas": 2
+  },
+  "habilidades": {
+    "tracos": [
+      {
+        "id": "darksight",
+        "name": "Visão no escuro",
+        "text": "Você ganha o talento Infravisão."
+      },
+      {
+        "id": "sturdy",
+        "name": "Robusto",
+        "text": "Você tem Vantagem nos testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado."
+      },
+      {
+        "id": "dwarf-tough",
+        "name": "Resistente",
+        "text": "Você ganha o talento Resistente."
+      }
+    ],
+    "habilidadesDeClasse": [
+      {
+        "id": "sneak-attack",
+        "name": "Ataque furtivo",
+        "text": "A primeira vez em cada turno que acertar um ataque com Vantagem usando uma arma de Finesse, Afiada ou à distância, cause 1d4 de dano extra e ignore 1 de Armadura. A quantidade de d4 e de Armadura ignorada é seu nível dividido por 3, arredondado para cima."
+      },
+      {
+        "id": "infiltrator",
+        "name": "Infiltrador",
+        "text": "Você ganha o talento Engenhoso e tem Vantagem nos testes para preparar uma emboscada e contra armadilhas das quais tem conhecimento."
+      }
+    ],
+    "talentos": [
+      {
+        "id": "infravision",
+        "nome": "Infravisão",
+        "origem": "Anão",
+        "vaga": "ancestry-infravision",
+        "efeito": "Você ganha Visão no escuro e consegue enxergar na escuridão."
+      },
+      {
+        "id": "tough",
+        "nome": "Resistente",
+        "origem": "Anão",
+        "vaga": "ancestry-tough",
+        "efeito": "Seus PV máximos recebem bônus igual ao seu nível. Você pode pegar esse talento mais de uma vez."
+      },
+      {
+        "id": "resourceful",
+        "nome": "Engenhoso",
+        "origem": "Ladino",
+        "vaga": "class-resourceful",
+        "efeito": "Gaste 1 ponto de Sorte para lembrar que colocou no seu inventário um item de até 50 pratas. O item sempre esteve lá. Faça isso gastando sua ação ou abrindo mão do movimento."
+      },
+      {
+        "id": "ambusher",
+        "nome": "Emboscador",
+        "origem": "Talento inicial",
+        "vaga": "initial",
+        "efeito": "Você tem Vantagem nos ataques que iniciam o combate e nos ataques contra seres que ainda não agiram nesse combate."
+      }
+    ]
+  },
+  "magia": null,
+  "alquimia": null,
+  "inventario": {
+    "riqueza": {
+      "cobre": 19000,
+      "valor": "1 o 90 p"
+    },
+    "espacos": {
+      "ocupados": 6,
+      "maximo": 12,
+      "base": 12,
+      "bonus": 0
+    },
+    "correrBloqueadoPelaCarga": false,
+    "itens": [
+      {
+        "id": "casual-clothes",
+        "nome": "Roupas comuns",
+        "categoria": "Roupas, higiene e tecidos",
+        "chave": "casual-clothes",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Gratuito",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 0,
+        "valorUnitarioCobre": 5000,
+        "pagoCobre": 0,
+        "vestido": true,
+        "equipado": 0
+      },
+      {
+        "id": "dagger",
+        "nome": "Adaga",
+        "categoria": "Armas",
+        "chave": "dagger",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Compra avulsa",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 1,
+        "valorUnitarioCobre": 1000,
+        "pagoCobre": 1000,
+        "arma": {
+          "skills": [
+            "finesse",
+            "melee"
+          ],
+          "properties": [
+            "keen",
+            "thrown"
+          ],
+          "range": "close",
+          "grip": "1h",
+          "damage": 4,
+          "die": true
+        },
+        "vestido": false,
+        "equipado": 0
+      },
+      {
+        "id": "light-armor",
+        "nome": "Armadura leve",
+        "categoria": "Armaduras",
+        "chave": "light-armor",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Compra avulsa",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 1,
+        "valorUnitarioCobre": 5000,
+        "pagoCobre": 5000,
+        "armadura": {
+          "rating": 1,
+          "might": 2
+        },
+        "vestido": true,
+        "equipado": 0
+      },
+      {
+        "id": "pouch",
+        "nome": "Bolsa",
+        "categoria": "Ferragens",
+        "chave": "pouch",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Gratuito",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 1,
+        "valorUnitarioCobre": 100,
+        "pagoCobre": 0,
+        "vestido": false,
+        "equipado": 0
+      },
+      {
+        "id": "quiver",
+        "nome": "Aljava de flechas",
+        "categoria": "Munição",
+        "chave": "quiver",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Compra avulsa",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 1,
+        "valorUnitarioCobre": 1000,
+        "pagoCobre": 1000,
+        "uso": "Recipiente com munição mundana. Enquanto o tiver, você não precisa contar suas unidades.",
+        "municao": {
+          "kind": "arrows",
+          "container": true
+        },
+        "vestido": false,
+        "equipado": 0
+      },
+      {
+        "id": "shortbow",
+        "nome": "Arco curto",
+        "categoria": "Armas",
+        "chave": "shortbow",
+        "quantidade": 1,
+        "quantidadeCarregada": 1,
+        "origens": [
+          {
+            "name": "Compra avulsa",
+            "quantity": 1
+          }
+        ],
+        "espacosOcupados": 2,
+        "valorUnitarioCobre": 4000,
+        "pagoCobre": 4000,
+        "arma": {
+          "skills": [
+            "finesse",
+            "ranged"
+          ],
+          "properties": [
+            "keen"
+          ],
+          "range": "far",
+          "grip": "2h",
+          "damage": 6,
+          "die": true,
+          "ammo": "arrows"
+        },
+        "vestido": false,
+        "equipado": 1
+      }
+    ],
+    "regras": [
+      {
+        "name": "Inventário",
+        "description": "Você pode carregar até 8 + Força espaços. De 1 a 10 unidades do mesmo item de 0 espaços ocupam 1 espaço. Um objeto de 1 espaço cabe em uma mão. Um objeto de 2 ou 3 espaços exige as duas mãos para carregar, e o de 3 é pesado. Moedas não ocupam espaços. Um conjunto de roupas vestido ocupa 0 espaços. Armaduras ocupam seus espaços normalmente. Cada ponto de Fadiga ocupa 1 espaço. Se o inventário estiver cheio, você não pode usar a ação Correr. Com Fadiga 3 ou mais, você também não pode Correr. Com Fadiga 5, seus PV atuais e máximos ficam em 0."
+      },
+      {
+        "name": "Itens fora do catálogo",
+        "description": "Com aprovação do mestre, use o preço de um item real em dólares americanos e conte 1 prata por dólar."
+      },
+      {
+        "name": "Armaduras",
+        "description": "Só uma armadura vestida concede seu valor de Armadura. Seu valor de Armadura reduz o dano recebido, exceto dano de condições. Se sua Força estiver abaixo do requisito, você fica Contido. Sua velocidade fica em 0, seus ataques e testes de resistência contra ataques têm Desvantagem, e ataques contra você e testes de resistência contra seus ataques têm Vantagem. Vestir ou retirar uma armadura leva 1 Cena de 10 minutos. Some os espaços da armadura vestida à dificuldade de Reflexos."
+      },
+      {
+        "name": "Armas e empunhadura",
+        "description": "Empunhe até 3 espaços de armas equipadas. Troque as armas equipadas com uma Ação ou abrindo mão do seu Movimento. Armas de uma mão exigem uma mão e armas de duas mãos exigem duas. Armas versáteis usam uma mão, mas o dado de dano sobe um tamanho se você as empunhar com duas. Ao Atacar com duas armas equipadas, você pode fazer um ataque com a segunda até o fim do turno."
+      },
+      {
+        "name": "Ataques e críticos",
+        "description": "Ataque com uma perícia permitida pela arma. Se passar no teste, cause seu dano. Um teste de Pontaria sofre Desvantagem em alcance Imediato. Sem treinamento em uma das perícias permitidas, você não usa as propriedades da arma, salvo Arremessável. Em um 20 natural há crítico, exceto quando uma propriedade alterar esse limiar. Escolha um único benefício de crítico por rolagem. No ataque, você pode somar o atributo ao dano ou escolher ganhar 1 Sorte. Um aumento de dado acima de d12 dá +1. Um dado reduzido abaixo de d4 vale 1 e não explode."
+      },
+      {
+        "name": "Munição",
+        "description": "Se tiver um recipiente de munição mundana apropriado, você tem a munição e não precisa contar cada unidade. Unidades podem ser adquiridas separadamente."
+      },
+      {
+        "name": "Armas improvisadas",
+        "description": "Use o perfil de uma arma convencional comparável. Você pode usar Ofício para o teste de ataque. A arma improvisada quebra em uma rolagem de dano de 1."
+      },
+      {
+        "name": "Montarias",
+        "description": "Monte um ser disposto que seja pelo menos um tamanho maior, usando uma Ação ou abrindo mão do Movimento. Uma montaria inteligente age por si. Uma montaria controlada obedece a quem a cavalga, cuja velocidade é substituída pela dela. A montaria usa a perícia aplicável de quem a cavalga para os testes."
+      }
+    ]
+  },
+  "regras": [
+    {
+      "name": "Testes e críticos",
+      "text": "Role d20 e compare com a dificuldade. Passe se igualar ou superar a dificuldade. Um 20 natural é um crítico. Um crítico concede um único benefício: recuperar 1 Sorte em qualquer teste, somar o atributo ao dano ou aplicar o crítico do feitiço em um ataque ou conjuração, ou ignorar o efeito e usar uma Ação em um teste de resistência."
+    },
+    {
+      "name": "Vantagem, Desvantagem e Sorte",
+      "text": "Vantagem acrescenta d6 ao d20, Desvantagem subtrai d6. Eles se cancelam um a um e você só rola um d6. Gaste 1 Sorte para dar Vantagem a um d20 ou rolar novamente um dado seu que ainda não foi resolvido. Um Descanso restaura a Sorte ao valor do atributo. Quando houver dúvida sobre qual herói sofre um efeito, normalmente ele atinge quem tem menos Sorte no momento."
+    },
+    {
+      "name": "Descanso e Pausa",
+      "text": "Descanse e alimente-se durante uma Jornada (6 horas) para restaurar PV e Mana aos máximos e repor Sorte. Se os PV já estiverem no máximo, o Descanso remove 1 Fadiga. Uma vez por Jornada, coma uma ração e beba água durante uma Pausa para recuperar PV iguais à sua Força."
+    },
+    {
+      "name": "Dano e dados",
+      "text": "Subtraia o dano dos PV. Dano tem mínimo de 0. Faça uma única rolagem de dano para todos os alvos. Armadura reduz dano recebido, exceto de condições. Imunidade impede o dano correspondente. Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano. Um ser a 0 PV morre. Mortos não recuperam PV. Um dado marcado com ! explode no maior resultado. Some-o e role outro dado do mesmo tamanho. Repita se o novo dado também explodir. Habilidades podem mudar o resultado que faz explodir. Role um dado regressivo (Cd) a cada Rodada, salvo indicação específica. Um 1 reduz o dado um tamanho e termina a contagem se sair em um d4."
+    },
+    {
+      "name": "Testes sem perícia indicada",
+      "text": "Use uma perícia adequada quando a habilidade não indicar qual usar. Para ataques, Armas Brancas ou Briga costumam servir. Para conjuração, normalmente use Arcanismo."
+    },
+    {
+      "name": "Rituais e tempo",
+      "text": "Um Ritual dura 10 minutos (1 Cena) e pode exigir um item ou a presença de um ser. Uma Rodada equivale a cerca de 10 segundos; uma Cena, a 10 minutos; uma Jornada, a 6 horas. Um dia tem 4 Jornadas."
+    },
+    {
+      "name": "Estudar",
+      "text": "Use uma Jornada para ganhar um dado de Estudo (d6). No próximo dia, gaste-o para dar Vantagem a um d20 seu. Ao Estudar, você pode trocar uma escolha oferecida por uma habilidade, como um feitiço conhecido."
+    },
+    {
+      "name": "Concentração e duração contínua",
+      "text": "Um efeito que exige Concentração continua ativo até você abandoná-lo, sofrer pelo menos 5 de dano de uma única vez ou começar a manter Concentração em outro efeito. Um efeito contínuo termina quando é dispensado ou quando o ser que o causou morre."
+    },
+    {
+      "name": "Ações e Movimento",
+      "text": "Em seu turno, use sua ação e seu Movimento na ordem que quiser. Sua Velocidade se renova no início do turno. Você só pode abrir mão do Movimento para uma habilidade se puder se mover e ainda não tiver usado o Movimento. Abrir mão do Movimento não gasta Velocidade. Em terreno difícil, gaste 2 pés por pé percorrido e fique Vulnerável."
+    },
+    {
+      "name": "Preparar, Saltar e Correr",
+      "text": "Preparar permite usar uma ação ou Movimento no turno da oposição. Para Saltar, gaste metade da sua Velocidade e salte até essa distância na horizontal ou um quarto dela na vertical. Correr concede um Movimento extra no turno, igual à sua Velocidade."
+    },
+    {
+      "name": "Flanquear",
+      "text": "Se pelo menos dois aliados estiverem em alcance Imediato do mesmo inimigo e ele tiver no máximo um tamanho a mais do que eles, o inimigo fica Vulnerável e sofre 2 de dano a mais dos ataques."
+    },
+    {
+      "name": "Distâncias",
+      "text": "Use pés e milhas. Imediato: até 5 pés. Próximo: além de Imediato, até 30 pés. Distante: além de Próximo, à vista na cena."
+    },
+    {
+      "name": "Visão e alvos",
+      "text": "Se alguma parte de um ser estiver numa área que você pode atingir, ele é afetado. Na escuridão, quem não tem um sentido adequado age como Cego. Um ataque às cegas contra um alvo que você não consegue ver é feito como se você estivesse Vulnerável. Mesmo passando, você só acerta se o alvo estiver na área atingida."
+    },
+    {
+      "name": "Viagem e temperaturas extremas",
+      "text": "Após um Descanso, você pode viajar por duas Jornadas. Cada Jornada adicional de viagem antes de outro Descanso causa 1 Fadiga. A cada Jornada de frio intenso ou calor sufocante, faça um teste de resistência de Fortitute. Se falhar, ganhe 1 Fadiga. Imunidade ao frio ou ao fogo, respectivamente, garante sucesso. Em temperaturas extremas, a mesa pode exigir testes de resistência em intervalos menores."
+    }
+  ],
+  "condicoesDeJogo": [
+    {
+      "id": "berserk",
+      "name": "Em Fúria",
+      "text": "Você não pode conjurar, manter Concentração nem ficar Amedrontado e não faz testes de Moral."
+    },
+    {
+      "id": "blinded",
+      "name": "Cego",
+      "text": "Você não enxerga e fica Vulnerável."
+    },
+    {
+      "id": "burning",
+      "name": "Em Chamas",
+      "text": "No início dos seus turnos, sofra o dano indicado entre parênteses até que uma ação apropriada encerre as chamas. Chamas de fontes diferentes se acumulam, mas a mesma fonte não acumula."
+    },
+    {
+      "id": "charmed",
+      "name": "Enfeitiçado",
+      "text": "Você não pode atacar voluntariamente quem o Enfeitiçou."
+    },
+    {
+      "id": "confused",
+      "name": "Confuso",
+      "text": "Seus testes de perícia e de resistência têm Desvantagem. Testes de resistência contra as suas ações têm Vantagem."
+    },
+    {
+      "id": "dazed",
+      "name": "Atordoado",
+      "text": "Você não pode manter Concentração nem se mover sem gastar uma ação para isso."
+    },
+    {
+      "id": "fatigued",
+      "name": "Fadiga",
+      "text": "Fadiga vai de 0 a 5. Cada ponto ocupa um espaço de inventário. Com 3 ou mais, você não pode usar a ação Correr. Com 5, seus PV atuais e máximos ficam em 0."
+    },
+    {
+      "id": "frightened",
+      "name": "Amedrontado",
+      "text": "Aplique uma penalidade de −2 a cada dado de dano que você causa."
+    },
+    {
+      "id": "incapacitated",
+      "name": "Incapacitado",
+      "text": "Você não pode manter Concentração, agir nem se mover. Falha em todos os testes de Força e Destreza e em todos os testes de resistência de Reflexos. Fica Vulnerável."
+    },
+    {
+      "id": "invisible",
+      "name": "Invisível",
+      "text": "Sentidos comuns não veem você. Quem não consegue vê-lo age como se estivesse Cego em testes de perícia e de resistência que envolvam você."
+    },
+    {
+      "id": "paralyzed",
+      "name": "Paralisado",
+      "text": "Você fica Incapacitado e sua velocidade passa a 0."
+    },
+    {
+      "id": "prone",
+      "name": "Caído",
+      "text": "Gaste 10 pés de velocidade para se jogar no chão ou se levantar. Enquanto Caído, você só se move rastejando na proporção de 2 pés de velocidade por pé percorrido e não pode Correr. Fica Vulnerável para ataques de Armas Brancas e testes de resistência de Reflexos."
+    },
+    {
+      "id": "restrained",
+      "name": "Contido",
+      "text": "Você fica Vulnerável e sua velocidade passa a 0."
+    },
+    {
+      "id": "sickened",
+      "name": "Enjoado",
+      "text": "Aplique −2 a cada dado de cura que você recebe. A condição pode indicar efeitos adicionais entre parênteses que duram enquanto estiver Enjoado."
+    },
+    {
+      "id": "suffocating",
+      "name": "Sufocando",
+      "text": "Um ser começa a Sufocar depois de ficar 1 minuto sem respirar. A cada rodada, um herói rola d8 e ganha 1 Fadiga se igualar ou superar sua Força. Um inimigo ganha 1 Fadiga por rodada sem rolar."
+    },
+    {
+      "id": "unconscious",
+      "name": "Inconsciente",
+      "text": "Você fica Cego, Incapacitado e Caído. Ataques a alcance Imediato contra você sempre causam crítico."
+    },
+    {
+      "id": "vulnerable",
+      "name": "Vulnerável",
+      "text": "Seus ataques e seus testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem."
+    }
+  ],
+  "decisoesDaMesa": []
+}
+
