@@ -2,8 +2,7 @@ import { traitTitles } from './catalog/editorial-names'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
-import Button from '@mui/material/Button'
-import { Bookmark, Check, ClipboardList, Download, LibraryBig, ListChecks } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, LibraryBig, ListChecks } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
@@ -11,6 +10,7 @@ import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
 import type { Decisions } from './domain/choices'
 import { downloadSheet } from './export/sheet'
+import { ExportActions } from './sheet/ExportActions'
 import { FieldIssues, Section } from './sheet/controls'
 import { LanguageContext, displayName, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
@@ -387,9 +387,9 @@ export default function App() {
             <button type="button" lang="en" aria-label="English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
           <ThemeToggle />
-          {editing && <Button variant="contained" className="export-button" disabled={!sheet.ready} startIcon={<Download size={17} aria-hidden="true" />} onClick={() => {
-            try { downloadSheet(state, english); setDownloadError(false) } catch { setDownloadError(true) }
-          }} aria-label={t('Exportar ficha (.json)', 'Export sheet (.json)')}>{t('Exportar', 'Export')}</Button>}
+          {editing && <ExportActions ready={sheet.ready} onExport={(format) => {
+            try { downloadSheet(state, english, format); setDownloadError(false) } catch { setDownloadError(true) }
+          }} />}
         </div>
       </div>
     </header>

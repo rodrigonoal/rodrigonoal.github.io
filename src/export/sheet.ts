@@ -13,6 +13,7 @@ import { attackCrit } from '../domain/gear'
 import { beingTypes, money, skills, stats } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
 import { exportMagic } from './magic'
+import { formatSheetMarkdown } from './markdown'
 
 export const schemaVersion = 1
 export const rulesetVersion = 'Vagabond Core Rulebook v3 Alpha 4'
@@ -27,7 +28,7 @@ const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
   ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})` : source)
 
-export function serializeSheet(state: Decisions, english = false) {
+function sheetPayload(state: Decisions, english: boolean) {
   const sheet = deriveCharacter(state)
   if (!sheet.ready) throw new Error('Complete as pendências da ficha antes de exportar.')
   const { ancestry, heroClass, gear } = sheet
@@ -60,7 +61,7 @@ export function serializeSheet(state: Decisions, english = false) {
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
     armas: state.weapons, foraDaCarga: state.stored, regrasDaMesa: tableRulings,
   }
-  const payload = {
+  return {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
       nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: 1, xp: 0,
@@ -113,19 +114,32 @@ export function serializeSheet(state: Decisions, english = false) {
     condicoesDeJogo: Object.entries(statusRules).map(([id, rule]) => ({ id, ...(english ? rule.en : rule.pt) })),
     decisoesDaMesa: [...(english ? sheet.rulings.map(localizeRuling) : sheet.rulings), ...gear.metalConfirmations.map(({ pt, en }) => english ? en : pt), ...objectRulings],
   }
-  return `${JSON.stringify(payload, null, 2)}\n`
 }
 
-export function filename(name: string) {
+export type SheetPayload = ReturnType<typeof sheetPayload>
+export type SheetFormat = 'json' | 'md'
+
+export function serializeSheet(state: Decisions, english = false) {
+  return `${JSON.stringify(sheetPayload(state, english), null, 2)}\n`
+}
+
+export function serializeMarkdown(state: Decisions, english = false) {
+  return formatSheetMarkdown(sheetPayload(state, english))
+}
+
+export function filename(name: string, format: SheetFormat = 'json') {
   const safe = name.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
-  return `${safe || 'personagem'}-vagabond.json`
+  return `${safe || 'personagem'}-vagabond.${format}`
 }
 
-export function downloadSheet(state: Decisions, english = false) {
-  const url = URL.createObjectURL(new Blob([serializeSheet(state, english)], { type: 'application/json;charset=utf-8' }))
+export function downloadSheet(state: Decisions, english = false, format: SheetFormat = 'json') {
+  const markdown = format === 'md'
+  const content = markdown ? serializeMarkdown(state, english) : serializeSheet(state, english)
+  const type = markdown ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8'
+  const url = URL.createObjectURL(new Blob([content], { type }))
   const link = document.createElement('a')
   link.href = url
-  link.download = filename(state.name)
+  link.download = filename(state.name, format)
   document.body.append(link)
   link.click()
   link.remove()

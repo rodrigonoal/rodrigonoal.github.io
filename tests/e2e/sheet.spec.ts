@@ -130,6 +130,7 @@ test('Segredo arcano e concessão obrigatória preservam as duas formas de conju
 test('Hazel no desktop, compra pesquisável, armadura, armas e download', async ({ page }) => {
   await expect(page.getByPlaceholder('Novo personagem')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Formatos de exportação' })).toBeDisabled()
   await fit(page)
   await page.screenshot({ path: 'docs/desktop-initial.png' })
   await base(page, 'dwarf', 'rogue')

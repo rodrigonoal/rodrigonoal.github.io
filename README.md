@@ -15,7 +15,7 @@ npm ci
 npm start
 ```
 
-Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. O botão **Exportar** baixa a ficha em JSON quando as escolhas passam pela validação. O arquivo mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O rascunho fica na memória da aba e continua disponível quando você abre o Guia do Jogador.
+Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. O botão **Exportar** baixa a ficha em JSON quando as escolhas passam pela validação. A seta ao lado permite baixar a versão em Markdown. O JSON mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O rascunho fica na memória da aba e continua disponível quando você abre o Guia do Jogador.
 
 Os botões de dado seguem as tabelas do Alpha 4. Use d66 para ancestralidade, classe ou pacote inicial, d8 para o conjunto de atributos e d20 para sortear a aparência de um Foco. Com classe selecionada, o botão d8 também distribui os valores. **Distribuir atributos** reaproveita o conjunto atual, prioriza os atributos-chave da classe e reserva o menor valor para um atributo secundário sugerido pelo aplicativo. **Preencher treinos livres** prioriza os requisitos ancestrais e depois as perícias disponíveis ligadas aos maiores atributos, com rolagens nos empates. O pacote sorteado é aplicado ao inventário.
 

@@ -43,6 +43,8 @@
 .masthead .export-button { color: var(--paper); background: var(--ink); }
 .masthead .export-button:hover:not(:disabled) { color: var(--paper); background: var(--ink); filter: none; }
 .masthead .export-button:disabled { color: var(--muted); background: var(--panel); }
+.masthead .export-formats { min-width: 2rem; padding-inline: .4rem; }
+.masthead .export-button.MuiButtonGroup-firstButton { border-color: var(--border); }
 
 .character-sheet { width: min(78rem, calc(100% - 3rem)); margin: 1rem auto 3rem; }
 .character-sheet:focus, .library-page:focus { outline: none; }
@@ -474,7 +476,7 @@
   .masthead .header-actions { gap: .4rem; }
 }
 
-@media (42rem < width <= 47rem) {
+@media (42rem < width <= 49rem) {
   .masthead-inner { flex-wrap: wrap; gap: .15rem .5rem; padding-block: .4rem; }
   .masthead-inner .main-nav { order: 2; width: 100%; }
 }
