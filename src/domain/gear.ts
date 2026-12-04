@@ -51,6 +51,7 @@ type Line = {
   materialsRemaining?: number
   carriedMaterials?: number
   startingQuantity: number
+  remembered?: number
   quantity: number
   carried: number
   spent: number
@@ -79,6 +80,71 @@ export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = 
 }
 
 export const outsideInventory = (item: GearItem) => item.service || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
+
+export const resourcefulLimit = 50 * coinValues.silver
+export type ResourcefulItem = Omit<Purchase, 'quantity'>
+
+export function resourcefulValue({ id, metal, materialValue }: ResourcefulItem) {
+  const item = itemById.get(id)
+  if (!item || outsideInventory(item)) return null
+  if (materialValue !== undefined) {
+    return id === 'materials' && metal === undefined && Number.isSafeInteger(materialValue) &&
+      materialValue > 0 && materialValue <= resourcefulLimit ? materialValue : null
+  }
+  const variant = metal === undefined ? undefined : metalById.get(metal)
+  if (item.price === null || metal !== undefined && (!item.metal || !variant)) return null
+  const price = item.price * (variant?.multiplier ?? 1)
+  return price <= resourcefulLimit ? price : null
+}
+
+export function needsSlotRuling(item: GearItem, materialValue?: number) {
+  return item.slots === null || item.ruling === 'sack' ||
+    (item.id === 'materials' && materialValue !== undefined && materialValue !== coinValues.gold)
+}
+
+function stackSlots(slots: number, quantity: number) {
+  return slots === 0 ? Math.ceil(quantity / inventoryRules.zeroSlotGroup) : slots * quantity
+}
+
+function carryingSlots(item: GearItem, ruling: string | undefined, knifeJuggler: boolean, materialValue?: number) {
+  let slots = item.slots
+  if (needsSlotRuling(item, materialValue)) {
+    if (ruling === undefined || !/^[0-9]+$/.test(ruling) || !Number.isSafeInteger(Number(ruling)) ||
+      item.ruling === 'sack' && ruling !== '0' && ruling !== '1') return null
+    slots = Number(ruling)
+  }
+  return knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown') ? 0 : slots
+}
+
+type Gear = ReturnType<typeof deriveGear>
+
+function addedSlots(gear: Gear, line: Line | undefined, slots: number, quantity: number) {
+  const worn = Number(!!line && (line === gear.wornClothing || line === gear.wornBackpack))
+  const carried = (line?.carried ?? 0) - worn
+  return stackSlots(slots, carried + quantity) - stackSlots(slots, carried)
+}
+
+export function exceedsCarryingCapacity(gear: Gear, line: Line, quantity: number, rulings: Decisions['rulings'], knifeJuggler: boolean) {
+  const slots = carryingSlots(line.item, rulings[`slots-${line.key}`], knifeJuggler, line.materialValue)
+  return gear.capacity !== null && gear.occupied !== null && slots !== null &&
+    gear.occupied + addedSlots(gear, line, slots, quantity) > gear.capacity
+}
+
+export function rememberedItemPreview(gear: Gear, choice: ResourcefulItem, rulings: Decisions['rulings'], knifeJuggler: boolean) {
+  const item = itemById.get(choice.id)
+  if (!item || resourcefulValue(choice) === null) return { error: 'item' } as const
+  const purchase = { ...choice, quantity: 1 }
+  const price = choice.materialValue ?? purchasePrice(purchase, rulings)
+  if (price === null) return { error: 'price' } as const
+  const key = itemKey(purchase)
+  const slots = carryingSlots(item, rulings[`slots-${key}`], knifeJuggler, choice.materialValue)
+  if (slots === null) return { error: 'item-slots', price } as const
+  if (gear.capacity === null || gear.occupied === null) return { error: 'load-unknown', price } as const
+  const line = gear.lines.find((entry) => entry.key === key)
+  const after = gear.occupied + addedSlots(gear, line, slots, 1)
+  if (after > gear.capacity) return { error: 'capacity', price, after } as const
+  return { price, after, quantity: line?.quantity ?? 0 } as const
+}
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter) {
   const vanguard = abilities.heroClass?.id === 'vanguard'
@@ -140,17 +206,23 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   if (balance < 0) issue('equipamento', 'balance', 'As compras ultrapassaram a riqueza disponível.', 'error')
   for (const line of lines.values()) line.startingQuantity = line.quantity
-  for (const [id, stock] of Object.entries(state.play?.supplies ?? {})) {
+  for (const [key, stock] of Object.entries(state.play?.supplies ?? {})) {
     const crafted = stock.crafted ?? 0
-    const sources = [{ name: 'Recebido em jogo', quantity: stock.received - crafted }, { name: 'Fabricado em jogo', quantity: crafted }]
+    const remembered = stock.remembered ?? 0
+    const sources = [
+      { name: 'Recebido em jogo', quantity: stock.received - crafted - remembered },
+      { name: 'Fabricado em jogo', quantity: crafted },
+      { name: 'Lembrado com Sempre preparado', quantity: remembered },
+    ]
     for (const source of sources) {
       if (!source.quantity) continue
-      const line = lines.get(id)
+      const line = lines.get(key)
       if (line) line.sources.push(source)
-      else add({ id, quantity: source.quantity }, source.name)
+      else add({ ...(stock.item ?? { id: key }), quantity: source.quantity }, source.name)
     }
-    const line = lines.get(id)
+    const line = lines.get(key)
     if (!line) continue
+    if (remembered) line.remembered = remembered
     const usedStarting = Math.min(line.startingQuantity, stock.usedStarting)
     line.spent = usedStarting + stock.usedReceived
     line.quantity = line.startingQuantity - usedStarting + (stock.received - stock.usedReceived)
@@ -185,6 +257,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const wornBackpack = getWorn(state.backpack, 'backpack')
   const wornClothing = getWorn(state.clothing, 'clothing')
 
+  const knifeJuggler = abilities.countPerk('knife-juggler') > 0
   let total = (state.play?.fatigue ?? 0) + (state.play?.alchemy?.mixtures?.length ?? 0)
   let unknownOccupancy = false
   for (const line of lines.values()) {
@@ -193,21 +266,14 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       line.occupancy = 0
       continue
     }
-    let slots = item.slots
-    const ruling = state.rulings[`slots-${line.key}`]
-    const fractionalMaterials = item.id === 'materials' && line.materialValue !== undefined && line.materialValue !== 10_000
-    if (slots === null || fractionalMaterials || item.ruling === 'sack') {
-      if (ruling === undefined || !/^[0-9]+$/.test(ruling) || !Number.isSafeInteger(Number(ruling)) || (item.ruling === 'sack' && ruling !== '0' && ruling !== '1')) {
-        issue('equipamento', `slots-${line.key}`, `${item.name}: informe quantos espaços cada unidade ocupa segundo a mesa.`)
-        unknownOccupancy = true
-        continue
-      }
-      slots = Number(ruling)
+    const slots = carryingSlots(item, state.rulings[`slots-${line.key}`], knifeJuggler, line.materialValue)
+    if (slots === null) {
+      issue('equipamento', `slots-${line.key}`, `${item.name}: informe quantos espaços cada unidade ocupa segundo a mesa.`)
+      unknownOccupancy = true
+      continue
     }
-    if (item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown') && abilities.countPerk('knife-juggler')) slots = 0
     const worn = Number(line === wornClothing || line === wornBackpack)
-    const carried = line.carried - worn
-    line.occupancy = slots === 0 ? Math.ceil(carried / inventoryRules.zeroSlotGroup) : slots * carried
+    line.occupancy = stackSlots(slots, line.carried - worn)
     if (line === wornArmor && line.equippedSlots !== null) line.occupancy += line.equippedSlots - slots
     total += line.occupancy
   }
@@ -276,13 +342,14 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const value = state.rulings[`slots-${key}`]
     return value !== undefined ? [`${item.name}: ${value} espaço(s) por unidade, conforme a mesa.`] : []
   })
-  if (state.purchases.some(({ id }) => itemById.get(id)?.ruling === 'bucket') && state.rulings['bucket-price']) {
-    rulingNotes.push(`Preço do balde pela mesa: ${state.rulings['bucket-price'] === 'five-copper' ? '5 cobres' : '5 pratas'}.`)
+  const bucketPrice = state.rulings['bucket-price']
+  if (lines.has('bucket') && (bucketPrice === 'five-copper' || bucketPrice === 'five-silver')) {
+    rulingNotes.push(`Preço do balde pela mesa: ${bucketPrice === 'five-copper' ? '5 cobres' : '5 pratas'}.`)
   }
   if (pack?.id === 'noble' && state.rulings['noble-ammo']) {
     rulingNotes.push(`Munição do Nobre pela mesa: ${state.rulings['noble-ammo'] === 'container' ? 'uma caixa de balas' : `${state.rulings['noble-ammo-quantity']} balas avulsas`}.`)
   }
-  const metalConfirmations = [...lines.values()].flatMap(({ item, metal, key }) => metal && item.metal === 'table' ? [{
+  const metalConfirmations = [...lines.values()].flatMap(({ item, metal, key }) => metal && item.metal === 'table' && state.rulings[`metal-${key}`] === 'confirmed' ? [{
     id: key, pt: `A mesa confirmou a variante de ${item.name} em ${metal.name.toLocaleLowerCase('pt-BR')}.`,
     en: `The GM confirmed the ${metal.original.toLowerCase()} variant of ${item.original}.`,
   }] : [])
@@ -373,10 +440,11 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
 }
 
 export function attackInPlay({ rageDamage, rageAlternative, defenseDie, rageDefenseDie: _rageDefenseDie, indestructible, ...attack }: ReturnType<typeof describeAttack>,
-  berserk: boolean, { incapacitated = false, deadeye = 0 } = {}) {
+  berserk: boolean, { incapacitated = false, deadeye = 0, ignoreRestraint = false } = {}) {
   const damage = incapacitated && defenseDie && indestructible ? weaponDieText({ ...defenseDie, bonus: defenseDie.bonus - indestructible }) : attack.damage
   return { ...attack, damage: (berserk ? rageDamage : undefined) ?? damage,
     critic: attack.critic - (attack.skills.some(({ id }) => id === 'ranged') ? deadeye : 0),
+    notes: ignoreRestraint ? attack.notes.filter(({ id }) => id !== 'restrained') : attack.notes,
     alternativeDamage: (berserk ? rageAlternative : undefined) ?? attack.alternativeDamage }
 }
 

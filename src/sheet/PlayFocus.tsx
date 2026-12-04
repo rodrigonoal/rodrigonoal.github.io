@@ -54,14 +54,14 @@ export function PlayFocus({ sheet, current, act }: {
     </ul>}
     <SelectField id="play-focus" label={selectingCurrent ? t('Feitiço em Concentração', 'Focused spell')
       : singleFocus ? t('Trocar Concentração', 'Replace Focus') : t('Iniciar Concentração', 'Start Focus')}
-      value={selectingCurrent ? focusIds[0] ?? '' : ''} disabled={!enabled || !singleFocus && focusUsed >= focusLimit}
+      value={selectingCurrent ? focusIds[0] ?? '' : ''} disabled={!enabled || current.gaseous || !singleFocus && focusUsed >= focusLimit}
       blank={selectingCurrent ? t('Nenhum', 'None') : t('Selecione', 'Select')} options={eligible.map((spell) => ({
         id: spell.id, name: displayName(language, spell),
       }))} onChange={(spell) => {
         act({ type: 'focus', spell: spell || undefined, usesAction })
         setUsesAction(false)
       }} />
-    {singleFocus && focusNeedsAction && focuses[0] && <button className="text-button play-focus-release" type="button"
+    {singleFocus && (focusNeedsAction || current.gaseous) && focuses[0] && <button className="text-button play-focus-release" type="button"
       onClick={() => act({ type: 'release-focus', spell: focuses[0].id })}>{t('Encerrar Concentração', 'End Focus')}</button>}
     {selfPolymorph && <p className="quiet">{t('Sua Metamorfose mantém a Concentração sem gastar Mana.',
       'Your own Polymorph maintains Focus without spending Mana.')}</p>}

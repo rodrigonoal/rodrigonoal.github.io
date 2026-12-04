@@ -58,6 +58,12 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.efeitosDeClasse) resources.push([t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')])
   if (recursos.resistenciasTemporarias?.length) resources.push([t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
     .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
+  if (recursos.pocoesAtivas?.length) resources.push([t('Poções ativas', 'Active potions'), recursos.pocoesAtivas
+    .map(({ nome, efeito, rodadasRestantes }) => `${nome} · ${efeito} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
+  if (recursos.recargaDeInvulnerabilidade) {
+    const remaining = recursos.recargaDeInvulnerabilidade.rodadasRestantes
+    resources.push([t('Recarga de Invulnerabilidade', 'Invulnerability cooldown'), `${remaining} ${remaining === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`])
+  }
   if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
   if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
     .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
@@ -67,7 +73,8 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.protecao) resources.push([t('Proteção', 'Ward'), recursos.protecao
     .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')])
   if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])
-  if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar])
+  if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'),
+    `${recursos.rodadasSemRespirar} / ${recursos.limiteSemArEmRodadas}`])
   if (recursos.dadosDeRegeneracao) resources.push([t('Regeneração', 'Regeneration'),
     (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')])
   if (recursos.dadosDeEstudo) resources.push([t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`])
@@ -75,6 +82,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   section(t('Recursos', 'Resources'), facts(resources))
   section(t('Velocidades', 'Speed'), facts([
     [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
+    ...(movimento.vooPesPorTurno !== undefined ? [[t('Voo por turno', 'Fly per turn'), distance(movimento.vooPesPorTurno)]] satisfies [string, Cell][] : []),
     [t('Exploração por cena', 'Crawl per scene'), distance(movimento.exploracaoPes)],
     [t('Viagem por jornada', 'Travel per shift'), movimento.viagemMilhasPorJornada === null ? '—' : `${movimento.viagemMilhasPorJornada} mi`],
   ]))

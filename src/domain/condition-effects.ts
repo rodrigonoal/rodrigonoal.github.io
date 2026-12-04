@@ -11,7 +11,7 @@ export const trackedCondition = (value: unknown): value is TrackedCondition => t
 export const countdownSizes = [4, 6, 8, 10, 12] as const
 export type CountdownDie = typeof countdownSizes[number]
 export const roundsWithoutAir = 6
-export const roundsPer = { round: 1, minute: 6, scene: 60, hour: 360, shift: 2160 } as const
+export const roundsPer = { round: 1, minute: 6, scene: 60, hour: 360, shift: 2160, day: 8640 } as const
 
 export type EffectDuration = { kind: 'rounds'; remaining: number } | { kind: 'countdown'; sides: CountdownDie }
 export type ConditionEffect = {
@@ -23,6 +23,20 @@ export type ConditionEffect = {
   detail?: string
 }
 export type EffectResult = { key: string; roll?: number; damage?: number; weakDie?: number }
+
+export const timedPassiveEffect = (effect: ConditionEffect) => effect.duration?.kind === 'rounds' && effect.damage === undefined
+
+function elapseFixedEffect(effect: ConditionEffect, elapsed: number) {
+  const duration = effect.duration
+  if (duration?.kind !== 'rounds') return effect
+  return duration.remaining > elapsed ? { ...effect, duration: { ...duration, remaining: duration.remaining - elapsed } } : undefined
+}
+
+export function elapsePassiveEffects(effects: ConditionEffect[] | undefined, elapsed: number) {
+  if (!elapsed || !effects?.some(timedPassiveEffect)) return effects
+  const remaining = effects.flatMap((effect) => (timedPassiveEffect(effect) ? elapseFixedEffect(effect, elapsed) : effect) ?? [])
+  return remaining.length ? remaining : undefined
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 export const natural = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
@@ -86,7 +100,8 @@ export function resolveEffects(
     const { duration } = effect
     if (!duration) return [effect]
     if (duration.kind === 'rounds') {
-      return duration.remaining > elapsed ? [{ ...effect, duration: { ...duration, remaining: duration.remaining - elapsed } }] : []
+      const current = elapseFixedEffect(effect, elapsed)
+      return current ? [current] : []
     }
     if (reported.get(effectKey(effect))?.roll !== 1) return [effect]
     const smaller = nextCountdown(duration.sides, 1)

@@ -7,7 +7,7 @@ import { alchemyItems, alchemyUseRules } from '../catalog/magic'
 import { englishAlchemyUseRules } from '../catalog/magic-en'
 import { elementName, traitText } from '../catalog/draconic'
 import { spellById } from '../domain/abilities'
-import { attackCrit, attackInPlay, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
+import { attackCrit, attackInPlay, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
 import type { PreparedSpell } from '../domain/prepared-spells'
@@ -135,7 +135,8 @@ export function Gear({ state, sheet, change }: SheetProps) {
       </details>}
     </div>
     <Shop state={state} sheet={sheet} change={change} />
-    <EquippedGear state={state} sheet={sheet} change={change} />
+    {state.play?.utilityPotions?.gaseous ? <p className="quiet">{t('Equipar está indisponível em Forma Gasosa.', 'Equipping is unavailable in Gaseous Form.')}</p>
+      : <EquippedGear state={state} sheet={sheet} change={change} />}
     {state.pack === 'noble' && <div className="field-grid wearing">
       <SelectField id="noble-ammo" label={t('Munição do Nobre · decisão da mesa', 'Noble ammunition · GM ruling')}
         value={state.rulings['noble-ammo'] ?? ''} options={[{ id: 'container', name: t('Caixa de balas', 'Box of bullets') }, { id: 'loose', name: t('Balas avulsas', 'Loose bullets') }]}
@@ -147,8 +148,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
     <div className="inventory-list text-blocks">{gear.lines.map((line) => {
       const { item } = line
       const bought = state.purchases.find((entry) => itemKey(entry) === line.key)
-      const needsSlots = line.carried > 0 && !outsideInventory(item) && (item.slots === null
-        || item.id === 'materials' && line.materialValue !== undefined && line.materialValue !== 10_000 || item.ruling === 'sack')
+      const needsSlots = line.carried > 0 && !outsideInventory(item) && needsSlotRuling(item, line.materialValue)
       const worn = [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key)
       const equipped = gear.equipped.filter((weapon) => weapon.line.key === line.key)
       return <details key={line.key} id={pendingKeys.has(line.key) ? undefined : `buy-${line.key}`}>
@@ -198,7 +198,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
   </Section>
 }
 
-function EquippedGear({ state, sheet, change }: SheetProps) {
+export function EquippedGear({ state, sheet, change, play = false }: SheetProps & { play?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const { gear } = sheet
@@ -211,8 +211,13 @@ function EquippedGear({ state, sheet, change }: SheetProps) {
   ] as const
   const itemName = ({ item, metal }: Pick<SheetProps['sheet']['gear']['lines'][number], 'item' | 'metal'>) =>
     `${displayName(language, item)}${metal ? ` · ${displayName(language, metal)}` : ''}`
-  return <section className="equipped-gear" aria-labelledby="equipped-gear-heading">
-    <h3 id="equipped-gear-heading">{t('Equipado', 'Equipped')}</h3>
+  return <section className="equipped-gear" aria-label={play ? t('Equipado', 'Equipped') : undefined}
+    aria-labelledby={play ? undefined : 'equipped-gear-heading'}>
+    {!play && <h3 id="equipped-gear-heading">{t('Equipado', 'Equipped')}</h3>}
+    {play && <p className="mechanics"><MechanicalText text={t(
+      'Trocar armas equipadas exige uma Ação ou abrir mão do Movimento. Vestir ou tirar armadura leva 1 Cena (10 minutos).',
+      'Changing equipped weapons takes an Action or skipping your Move. Donning or removing armor takes 1 Scene (10 minutes).',
+    )} /></p>}
     <div className="field-grid" id="wielding">
       {handIds.map((hand) => {
         const choices = handChoices(gear, loadout, hand)
@@ -273,20 +278,24 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false, berserk = false, incapacitated = false, deadeye = 0, preparations = [], spendAmmo }: Pick<SheetProps, 'sheet'> & {
+export function Combat({ sheet, play = false, berserk = false, incapacitated = false, gaseous = false, ignoreRestraint = false, deadeye = 0, preparations = [], spendAmmo, attemptHarm }: Pick<SheetProps, 'sheet'> & {
   preparations?: PreparedSpell[]
-  play?: boolean; berserk?: boolean; incapacitated?: boolean; deadeye?: number; spendAmmo?: (id: string) => void
+  play?: boolean; berserk?: boolean; incapacitated?: boolean; gaseous?: boolean; ignoreRestraint?: boolean; deadeye?: number
+  spendAmmo?: (id: string) => void; attemptHarm?: () => void
 }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
+  if (gaseous) return <Section id="combate" title={t('Ataques', 'Attacks')}>
+    <p className="quiet">{t('Ataques indisponíveis em Forma Gasosa.', 'Attacks are unavailable in Gaseous Form.')}</p>
+  </Section>
   const breathRange = t(`Cone de ${formatDistance(15, false)}`, '15 ft cone')
   const breathSave = sheet.natural && lowestDifficulty(sheet.saves.filter(({ id }) => id === 'endure' || id === 'will'))
   const breathCheck = breathSave && breathSave.difficulty !== null
     ? <>{t(breathSave.name, breathSave.id === 'endure' ? 'Endure' : 'Will')} <strong>{breathSave.difficulty}</strong></>
     : '—'
   const { gear } = sheet
-  const attacks = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye }))
+  const attacks = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye, ignoreRestraint }))
     .sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
   const gunslinger = play && sheet.heroClass?.id === 'gunslinger'
   const badMedicine = gunslinger ? Math.floor((sheet.level + 2) / 4) : 0
@@ -304,6 +313,9 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
   const magicCheck = casting && <>{language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
+    {attemptHarm && <div className="play-tracker-buttons"><button className="text-button" type="button" onClick={attemptHarm}>
+      {t('Registrar tentativa de ferir · encerra a poção de Invisibilidade', 'Record attempt to harm · ends the Invisibility potion')}
+    </button></div>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
       {attacks.map((attack) => <li key={attack.id}>
         <div className="play-attack-profile">

@@ -77,10 +77,11 @@ export function ActiveBeastForm({ current, state, level, act }: {
     <summary>{t('Forma de fera', 'Beast form')} · {language === 'en' ? beast.original : beast.name}</summary>
     <div className="play-tracker-body">
       <p className="quiet">{duration}</p>
-      <p className="mechanics"><MechanicalText text={t(
+      {current.gaseous ? <p className="quiet">{t('Forma Gasosa impede os Ataques da fera.', 'Gaseous Form prevents the Beast’s Attacks.')}</p>
+        : <p className="mechanics"><MechanicalText text={t(
         `Use sua perícia de Conjuração para as ações da fera.${bonus ? ` Selvageria soma ${bonus} ao dano dos seus ataques de fera.` : ''}${level >= 6 ? ' Seus ataques de fera ignoram imunidade a dano de fontes que não sejam relíquias.' : ''}`,
         `Use your Cast Skill for the Beast’s Actions.${bonus ? ` Savagery adds ${bonus} to damage from your Beast attacks.` : ''}${level >= 6 ? ' Your Beast attacks ignore immunity to damage from non-Relics.' : ''}`,
-      )} /></p>
+      )} /></p>}
       <BeastReference beast={beast} inPlay />
       <div className="play-tracker-buttons"><button className="button" type="button" onClick={() => act({ type: 'end-form' })}>
         {t('Encerrar forma de fera', 'End Beast form')}</button></div>

@@ -50,7 +50,7 @@ export function PlayClassActions(props: Props) {
 function BarbarianRage({ sheet, state, current, act }: Props) {
   const t = useT()
   const rage = current.rage
-  const ableToAttack = !current.dead && !current.conditions.has('incapacitated')
+  const ableToAttack = current.canAttack
   const armor = sheet.gear.wornArmor?.item.id
   const reduction = Number(!armor || armor === 'light-armor') + Number(sheet.level >= 10)
 

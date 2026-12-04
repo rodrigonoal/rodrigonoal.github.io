@@ -345,6 +345,7 @@
 .play-speed { margin-top: .45rem; }
 .play-speed > summary { align-items: center; min-height: 2.75rem; padding-block: .42rem; }
 .play-speed > summary strong { color: var(--ink); font-size: 1rem; text-align: end; }
+.play-speed-extra { display: block; color: var(--muted); font-size: .79rem; }
 .play-speed .movement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 .72rem .72rem; }
 .play-saves .sheet-section { padding-bottom: .65rem; margin-bottom: .75rem; }
 .play-saves .save-grid { margin-top: 0; }

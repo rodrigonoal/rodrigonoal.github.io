@@ -3,6 +3,7 @@ import type { PerkSlot } from './abilities'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
 import type { Decisions, Issue, PerkDecision } from './choices'
+import { roundsPer } from './condition-effects'
 import { featureKey, isPerkLocation, sameFeatureValue } from './feature-revision'
 import type { FeatureLocation, FeatureRevision, FeatureValue, ResearchMethod } from './feature-revision'
 import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './play'
@@ -135,7 +136,7 @@ export function canResearch(state: Decisions, action: ResearchAction, sheet = de
   const play = state.play ?? initialPlay
   const current = playResources(play, sheet)
   if (current.dead || current.conditions.has('incapacitated')) return false
-  if (action.method === 'study') return true
+  if (action.method === 'study') return current.breathing.safeElapsed >= roundsPer.shift
   return sheet.countPerk('esoteric-recall') > 0
     && !!play.recallUsed === action.payFatigue
     && (action.movement === 'action' || action.movement === 'move' && !!current.speed && !current.conditions.has('dazed'))

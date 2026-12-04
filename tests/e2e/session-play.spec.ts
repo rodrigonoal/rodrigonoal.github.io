@@ -6,6 +6,84 @@ import { readFile } from 'node:fs/promises'
 
 test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
 
+test('registra Sempre preparado sem digitação e equipa o item na ficha de jogo a 320 px', async ({ page }) => {
+  const rogue = { ...buyer, heroClass: 'rogue', perks: { initial: { id: 'knife-juggler' } } }
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, { ...rogue, purchases: [{ id: 'rope', quantity: 10 }] })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await play.tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  const luck = tracker.locator('.metric-luck dd')
+  const inventory = page.locator('#equipamento-jogo')
+  await inventory.locator(':scope > summary').tap()
+  await inventory.getByText('Sempre preparado', { exact: true }).tap()
+  const packed = inventory.getByRole('combobox', { name: 'Item guardado' })
+  const record = inventory.getByRole('button', { name: 'Registrar item · 1 Sorte' })
+  await expect(luck).toHaveText('4')
+  await expect(packed.locator('option[value="potion-healing-i"]')).toHaveCount(0)
+  await packed.selectOption('pottery-tools')
+  await expect(inventory.getByText('O item ultrapassa sua capacidade de carga.')).toBeVisible()
+  await expect(record).toBeDisabled()
+  await packed.selectOption('club')
+  await inventory.getByRole('combobox', { name: 'Metal' }).selectOption('silver')
+  await expect(record).toBeDisabled()
+  await inventory.getByRole('combobox', { name: 'Variante · decisão da mesa' }).selectOption('confirmed')
+  await expect(inventory.getByText('12/12', { exact: true })).toBeVisible()
+  await expect(inventory.locator('input:visible')).toHaveCount(0)
+  await record.tap()
+  await expect(inventory.getByText('Item registrado · Clava · Prata. 1 Sorte gasta.')).toBeVisible()
+  await expect(luck).toHaveText('3')
+  await inventory.getByText('Equipar e vestir', { exact: true }).tap()
+  const left = inventory.getByRole('combobox', { name: 'Mão esquerda' })
+  await left.selectOption('weapon:club@silver|1|1h')
+  await expect(page.getByRole('list', { name: 'Ataques disponíveis' }).getByText(/Clava/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await inventory.getByText('Movimentar itens', { exact: true }).tap()
+  const activity = inventory.getByRole('combobox', { name: 'Movimentação' })
+  const supplies = inventory.getByRole('combobox', { name: 'Item', exact: true })
+  const move = inventory.getByRole('button', { name: 'Confirmar movimentação' })
+  await activity.selectOption('store')
+  await supplies.selectOption('club@silver')
+  await move.tap()
+  await expect(left).toHaveValue('')
+  await expect(inventory.getByText('0 na carga', { exact: true })).toBeVisible()
+  await packed.selectOption('sack')
+  await expect(record).toBeDisabled()
+  await inventory.getByRole('combobox', { name: 'Espaços · Saco (decisão da mesa)' }).selectOption('0')
+  await record.tap()
+  await expect(luck).toHaveText('2')
+  await activity.selectOption('carry')
+  await supplies.selectOption('club@silver')
+  await expect(move).toBeDisabled()
+  await expect(inventory.getByText('Essa quantidade ultrapassa sua capacidade de carga.')).toBeVisible()
+  await activity.selectOption('store')
+  await supplies.selectOption('sack')
+  await move.tap()
+  await activity.selectOption('carry')
+  await supplies.selectOption('club@silver')
+  await move.tap()
+  await left.selectOption('weapon:club@silver|1|1h')
+
+  await page.reload()
+  await play.tap()
+  await expect(luck).toHaveText('2')
+  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await inventory.locator(':scope > summary').tap()
+  await expect(inventory.getByText('1 × Club · Silver')).toBeVisible()
+  await expect(inventory.locator('.play-inventory').getByText('Equipped')).toBeVisible()
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(data.inventario.itens.find(({ chave }: { chave: string }) => chave === 'club@silver')).toMatchObject({
+    quantidadeCarregada: 1, equipado: 1, pagoCobre: 0, valorUnitarioCobre: 2000,
+    origens: [{ name: 'Recalled with Resourceful', quantity: 1 }],
+  })
+})
+
 test('registra Colheita sombria para vários abates em Conjurar feitiço a 320 px', async ({ page }) => {
   const caster = advancedPlayClass('sorcerer', 10)
   await page.addInitScript((fixture) => {
@@ -369,6 +447,152 @@ test('consome uma poção de resistência e calcula dano de fogo antes e após a
   await tracker.getByRole('button', { name: 'Record round' }).tap()
   await expect(tracker.locator('.metric-hp dd')).toHaveText('2 / 4')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('registra Liberdade, Velocidade e a recarga de Invulnerabilidade no celular', async ({ page }) => {
+  const dose = { received: 1, usedReceived: 0, usedStarting: 0 }
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, { ...buyer, armor: 'heavy-armor', purchases: [{ id: 'heavy-armor', quantity: 1 }],
+    play: { hp: 4, fatigue: 0, conditions: ['paralyzed'], breatherUsed: false,
+      supplies: { 'potion-freedom': dose, 'potion-speed-ii': dose, 'potion-invulnerability-ii': { ...dose, received: 2 } } } })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await play.tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  const armor = tracker.locator('.metric-armor dd')
+  const active = tracker.getByRole('list', { name: 'Efeitos ativos' })
+  const speed = page.locator('.play-speed summary strong')
+  const reflex = page.locator('#recursos .save-grid .tip-trigger').filter({ hasText: 'Reflexos' }).locator('strong')
+  const baseReflex = Number(await reflex.textContent())
+  await expect(speed).toHaveText('0 m por turno')
+  await expect(armor).toHaveText('4')
+  await expect(active).toContainText('Paralisado')
+  await tracker.getByText('Pausa e Descanso', { exact: true }).tap()
+  const potions = tracker.locator('.play-recovery-source').filter({ has: page.getByText('Poções de combate e movimento', { exact: true }) })
+  await potions.locator(':scope > summary').tap()
+  const select = potions.getByRole('combobox', { name: 'Poção consumida' })
+  const source = potions.getByRole('combobox', { name: 'Origem desta dose' })
+  const record = potions.getByRole('button', { name: 'Registrar dose' })
+  for (const id of ['potion-freedom', 'potion-speed-ii', 'potion-invulnerability-ii']) {
+    await select.selectOption(id)
+    await expect(source).toHaveValue('carried')
+    await expect(potions.locator('input:visible')).toHaveCount(0)
+    await record.tap()
+  }
+  await expect(active).toContainText('Liberdade')
+  await expect(active).not.toContainText('Paralisado')
+  await expect(speed).toHaveText('14 m por turno')
+  await expect(armor).toHaveText('6')
+  await expect(reflex).toHaveText(String(baseReflex - 2))
+  await select.selectOption('potion-invulnerability-ii')
+  await expect(record).toBeDisabled()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await tracker.getByText('Condições e Concentração', { exact: true }).tap()
+  await tracker.getByText('Rodada e respiração', { exact: true }).tap()
+  const elapsed = tracker.getByRole('combobox', { name: 'Tempo transcorrido' })
+  await elapsed.selectOption('6')
+  await tracker.getByRole('button', { name: 'Registrar tempo' }).tap()
+  await expect(potions.getByText('Recarga de Invulnerabilidade · 8.640 rodadas restantes')).toBeVisible()
+  await expect(armor).toHaveText('4')
+  await expect(reflex).toHaveText(String(baseReflex))
+  await expect(speed).toHaveText('14 m por turno')
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(data.recursos).toMatchObject({ recargaDeInvulnerabilidade: { rodadasRestantes: 8640 }, pocoesAtivas: [
+    { id: 'speed', rodadasRestantes: 354, bonusDeVelocidadePes: 10 }, { id: 'freedom', rodadasRestantes: 354 },
+  ] })
+  expect(data.inventario.itens.find(({ id }: { id: string }) => id === 'potion-invulnerability-ii'))
+    .toMatchObject({ quantidade: 1, quantidadeGasta: 1 })
+
+  await page.reload()
+  await play.tap()
+  await page.getByRole('button', { name: 'EN — English' }).tap()
+  const english = page.getByRole('region', { name: 'Track the session' })
+  await expect(english.getByRole('list', { name: 'Active effects' })).toContainText('Speed · +10 ft')
+  await english.getByText('Statuses and Focus', { exact: true }).tap()
+  await english.getByText('Round and breathing', { exact: true }).tap()
+  await english.getByRole('combobox', { name: 'Elapsed time' }).selectOption('8640')
+  await english.getByRole('button', { name: 'Record elapsed time' }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toContainText('Paralyzed')
+  await english.getByText('Breather and Rest', { exact: true }).tap()
+  await english.getByText('Combat and movement potions', { exact: true }).tap()
+  await english.getByRole('combobox', { name: 'Potion consumed' }).selectOption('potion-invulnerability-ii')
+  await expect(english.getByRole('button', { name: 'Record dose' })).toBeEnabled()
+})
+
+test('registra Fúria em Cd e encerra Invisibilidade ao tentar ferir em Jogar a 320 px', async ({ page }) => {
+  const wizard = advancedPlayClass('wizard', 4)
+  const stock = { received: 1, usedReceived: 0, usedStarting: 0 }
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, { ...wizard, play: { ...wizard.play, mana: 4, focuses: ['ward'],
+    supplies: { 'potion-anger-ii': stock, 'potion-invisibility': { ...stock, received: 2 } } } })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await play.tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  const active = tracker.getByRole('list', { name: 'Efeitos ativos' })
+  await expect(active).toContainText('Concentração')
+  await tracker.getByText('Pausa e Descanso', { exact: true }).tap()
+  await tracker.getByText('Poções de combate e movimento', { exact: true }).tap()
+  const potion = tracker.getByRole('combobox', { name: 'Poção consumida' })
+  await potion.selectOption('potion-anger-ii')
+  const duration = tracker.getByRole('combobox', { name: 'Duração da Fúria da poção' })
+  await expect(duration.locator('option:checked')).toHaveText('Cd6 por rodada')
+  await expect(duration.locator('option')).toHaveCount(7)
+  await expect(tracker.getByRole('combobox', { name: 'Origem desta dose' })).toHaveValue('carried')
+  await tracker.getByRole('button', { name: 'Registrar dose' }).tap()
+  await expect(active).toContainText('Em Fúria')
+  await expect(active).not.toContainText('Concentração')
+  await tracker.getByText('Condições e Concentração', { exact: true }).tap()
+  await tracker.getByText('Rodada e respiração', { exact: true }).tap()
+  const round = tracker.getByRole('button', { name: 'Registrar rodada' })
+  await expect(round).toBeDisabled()
+  await tracker.getByRole('group', { name: 'Em Fúria · Poção de Fúria II' })
+    .getByRole('combobox', { name: 'Resultado do Cd6' }).selectOption('1')
+  await round.tap()
+  await expect(tracker.getByRole('combobox', { name: 'Resultado do Cd4' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.reload()
+  await play.tap()
+  await page.getByRole('button', { name: 'EN — English' }).tap()
+  const english = page.getByRole('region', { name: 'Track the session' })
+  await english.getByText('Statuses and Focus', { exact: true }).tap()
+  await english.getByText('Round and breathing', { exact: true }).tap()
+  await english.getByRole('group', { name: 'Berserk · Potion, Anger II' }).getByRole('combobox', { name: 'Cd4 result' }).selectOption('1')
+  await english.getByRole('button', { name: 'Record round' }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toHaveCount(0)
+  await english.getByText('Breather and Rest', { exact: true }).tap()
+  await english.getByText('Combat and movement potions', { exact: true }).tap()
+  const englishPotion = english.getByRole('combobox', { name: 'Potion consumed' })
+  const recordPotion = english.getByRole('button', { name: 'Record dose' })
+  await englishPotion.selectOption('potion-invisibility')
+  await recordPotion.tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toContainText('Invisible')
+  await english.getByText('Wizard casting', { exact: true }).tap()
+  await english.getByRole('combobox', { name: 'Spell', exact: true }).selectOption('burn')
+  await english.getByRole('combobox', { name: 'Delivery', exact: true }).selectOption('cube')
+  await english.getByRole('combobox', { name: 'Table result' }).selectOption('failed')
+  await english.getByRole('checkbox', { name: 'I tried to harm another Being with this spell' }).check()
+  await english.getByRole('button', { name: 'Record Wizard casting' }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toHaveCount(0)
+  await englishPotion.selectOption('potion-invisibility')
+  await recordPotion.tap()
+  await page.getByRole('button', { name: /Record attempt to harm/ }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toHaveCount(0)
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(data.inventario.itens).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'potion-anger-ii', quantidadeGasta: 1 }),
+    expect.objectContaining({ id: 'potion-invisibility', quantidadeGasta: 2 }),
+  ]))
 })
 
 test('mantém Proteção por alvo e registra uma reação no celular', async ({ page }) => {
@@ -902,6 +1126,32 @@ test('estuda, fabrica e usa uma mistura alquímica na ficha de jogo do celular',
   }
 })
 
+test('aplica a parte disponível da Mistura quando a Invulnerabilidade está em recarga', async ({ page }) => {
+  const alchemist = advancedPlayClass('alchemist', 6)
+  const dose = { received: 1, usedReceived: 0, usedStarting: 0 }
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, { ...alchemist, play: { ...alchemist.play, studyDice: [1, 0, 0, 0],
+    utilityPotions: { invulnerability: { rank: 1, remaining: 8640 } },
+    supplies: { 'potion-invulnerability-ii': dose, 'potion-speed-ii': dose } } })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Jogar', exact: true }).tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  await tracker.getByText('Ajustar recursos', { exact: true }).tap()
+  await tracker.locator('summary').getByText('Mistura', { exact: true }).tap()
+  await tracker.getByRole('combobox', { name: 'Primeiro item' }).selectOption('potion-invulnerability-ii')
+  await tracker.getByRole('combobox', { name: 'Segundo item' }).selectOption('potion-speed-ii')
+  await tracker.getByRole('button', { name: 'Preparar mistura' }).tap()
+  await tracker.getByRole('combobox', { name: 'Aplicação da mistura' }).selectOption('self')
+  await expect(tracker.getByText('Efeitos previstos · Poção de Velocidade II · Poção de Invulnerabilidade II (em recarga)')).toBeVisible()
+  await tracker.getByRole('button', { name: 'Usar mistura' }).tap()
+  await expect(tracker.getByText('Efeitos da mistura · Poção de Velocidade II · Poção de Invulnerabilidade II (em recarga)')).toBeVisible()
+  await expect(tracker.getByRole('list', { name: 'Efeitos ativos' })).toContainText('Velocidade · +3 m')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('usa uma poção potente com Cura excedente e Cura de aflições na mesma ação', async ({ page }) => {
   await page.addInitScript((fixture) => {
     const key = 'vagabond-character-draft'
@@ -1405,6 +1655,78 @@ test('mantém dois feitiços do Mago no celular e resolve uma falha sem perder o
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
+test('registra fôlego, Nadador e Fadiga a 320 px com os preparados da carga', async ({ page }) => {
+  const hero = advancedPlayClass('vanguard', 3)
+  const stock = { received: 1, usedReceived: 0, usedStarting: 0 }
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, { ...hero, perks: { initial: { id: 'swimmer' } }, progress: { ...hero.progress, advances: [
+    hero.progress!.advances[0], { method: 'quick', choices: { perk: { id: 'swimmer' } } },
+  ] }, play: { ...hero.play, supplies: { clearbreath: stock, longbreath: stock } } })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await play.tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  const active = tracker.getByRole('list', { name: 'Efeitos ativos' })
+  await tracker.getByText('Condições e Concentração', { exact: true }).tap()
+  await tracker.getByText('Rodada e respiração', { exact: true }).tap()
+  await tracker.getByRole('button', { name: 'Registrar falta de ar' }).tap()
+  const elapsed = tracker.getByRole('combobox', { name: 'Tempo transcorrido' })
+  await expect(tracker.getByText('Sem respirar · 0 / 60 rodadas')).toBeVisible()
+  await elapsed.selectOption('6')
+  await tracker.getByRole('button', { name: 'Registrar tempo' }).tap()
+  await expect(tracker.getByText('Sem respirar · 6 / 60 rodadas')).toBeVisible()
+  await tracker.getByText('Preparados respiratórios', { exact: true }).tap()
+  const preparations = tracker.locator('.play-recovery-source').filter({ has: page.getByText('Preparados respiratórios', { exact: true }) }).last()
+  for (const id of ['clearbreath', 'longbreath']) {
+    await preparations.getByRole('combobox', { name: 'Preparado inalado' }).selectOption(id)
+    await expect(preparations.getByRole('combobox', { name: 'Origem desta dose' })).toHaveValue('carried')
+    await expect(preparations.locator('input:visible')).toHaveCount(0)
+    await preparations.getByRole('button', { name: 'Registrar dose' }).tap()
+  }
+  await expect(page.locator('#recursos')).toContainText('Vantagem em testes de resistência contra odores nocivos e gases')
+  await expect(active).toContainText('Fôlego Longo')
+  await tracker.getByRole('combobox', { name: 'Condição a aplicar' }).selectOption('paralyzed')
+  await tracker.getByRole('button', { name: 'Aplicar condição' }).tap()
+  await expect(tracker.getByText('Fôlego Longo · proteção suspensa enquanto Incapacitado.')).toBeVisible()
+  await tracker.getByRole('button', { name: 'Registrar rodada' }).tap()
+  await expect(tracker.getByText('Sem respirar · 7 / 60 rodadas')).toBeVisible()
+  await tracker.getByRole('button', { name: 'Remover Paralisado' }).tap()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.reload()
+  await play.tap()
+  await page.getByRole('button', { name: 'EN — English' }).tap()
+  const english = page.getByRole('region', { name: 'Track the session' })
+  await english.getByText('Statuses and Focus', { exact: true }).tap()
+  await english.getByText('Round and breathing', { exact: true }).tap()
+  await expect(english.getByText('Longbreath · time without air is paused.')).toBeVisible()
+  const timePassed = english.getByRole('combobox', { name: 'Elapsed time' })
+  await timePassed.selectOption('359')
+  await english.getByRole('button', { name: 'Record elapsed time' }).tap()
+  await expect(english.getByText('Without air · 7 / 60 rounds')).toBeVisible()
+  await expect(page.locator('#recursos')).not.toContainText('foul smells and gases')
+  await timePassed.selectOption('53')
+  await english.getByRole('button', { name: 'Record elapsed time' }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toContainText('Suffocating')
+  const recordRound = english.getByRole('button', { name: 'Record round' })
+  await expect(recordRound).toBeDisabled()
+  await english.getByRole('combobox', { name: 'Suffocation d8 result' }).selectOption('5')
+  await recordRound.tap()
+  await expect(english.locator('.metric-fatigue dd')).toHaveText('1 / 5')
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(data.recursos).toMatchObject({ rodadasSemRespirar: 60, limiteSemArEmRodadas: 60, fadiga: 1 })
+  expect(data.inventario.itens).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'longbreath', quantidadeGasta: 1 }),
+    expect.objectContaining({ id: 'clearbreath', quantidadeGasta: 1 }),
+  ]))
+  await english.getByRole('button', { name: 'Resume breathing' }).tap()
+  await expect(english.getByRole('list', { name: 'Active effects' })).toHaveCount(0)
+})
+
 test('registra duas fontes de Em Chamas, um dado regressivo e duração no celular', async ({ page }) => {
   await page.addInitScript((fixture) => {
     const key = 'vagabond-character-draft'
@@ -1529,9 +1851,9 @@ test('consome suprimentos da carga, recompõe o estoque e exporta o gasto sem al
   await tracker.getByRole('button', { name: 'Registrar rodada' }).tap()
   await expect(tracker.locator('.metric-hp dd')).toHaveText('9 / 10')
 
-  await inventory.getByText('Movimentar suprimentos', { exact: true }).tap()
+  await inventory.getByText('Movimentar itens', { exact: true }).tap()
   const movement = inventory.getByRole('combobox', { name: 'Movimentação' })
-  const supplies = inventory.getByRole('combobox', { name: 'Suprimento' })
+  const supplies = inventory.getByRole('combobox', { name: 'Item', exact: true })
   const confirm = inventory.getByRole('button', { name: 'Confirmar movimentação' })
   await supplies.selectOption('rations')
   await confirm.press('Enter')
@@ -1554,7 +1876,7 @@ test('consome suprimentos da carga, recompõe o estoque e exporta o gasto sem al
   await expect(inventory.getByText('1 na carga', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.getByRole('button', { name: 'EN — English' }).tap()
-  await expect(inventory.getByText('Manage supplies', { exact: true })).toBeVisible()
+  await expect(inventory.getByText('Manage items', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Roll d|Rolar d/ })).toHaveCount(0)
 })
 
@@ -1575,9 +1897,9 @@ test('desconta flechas pelo cartão do ataque e usa a aljava quando volta para a
   await expect(attack.getByRole('status')).toContainText('1 ×')
   const inventory = page.locator('#equipamento-jogo')
   await inventory.locator(':scope > summary').tap()
-  await inventory.getByText('Movimentar suprimentos', { exact: true }).tap()
+  await inventory.getByText('Movimentar itens', { exact: true }).tap()
   await inventory.getByRole('combobox', { name: 'Movimentação' }).selectOption('carry')
-  await inventory.getByRole('combobox', { name: 'Suprimento' }).selectOption('quiver')
+  await inventory.getByRole('combobox', { name: 'Item', exact: true }).selectOption('quiver')
   await inventory.getByRole('button', { name: 'Confirmar movimentação' }).tap()
   await expect(attack.getByRole('status')).toContainText('Munição sem contagem')
   await expect(spend).toHaveCount(0)
@@ -1641,6 +1963,65 @@ test('registra PV como Mana e persiste uma morte adiada pelo Poder avassalador',
   await page.getByRole('button', { name: 'EN — English' }).tap()
   await expect(page.getByText('Body vaporized.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Roll d|Rolar d/ })).toHaveCount(0)
+})
+
+test('registra Voo, Levitação e Forma Gasosa a 320 px e recolhe a arma após a transformação', async ({ page }) => {
+  const hero = advancedPlayClass('vanguard', 3)
+  await page.addInitScript((fixture) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices: fixture }))
+  }, {
+    ...hero, purchases: [{ id: 'shortsword', quantity: 1 }],
+    weapons: [{ item: 'shortsword', copy: 1, grip: '1h' }],
+  })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await play.tap()
+  const tracker = page.getByRole('region', { name: 'Acompanhar a sessão' })
+  await tracker.getByText('Pausa e Descanso', { exact: true }).tap()
+  await tracker.getByText('Poções de combate e movimento', { exact: true }).tap()
+  const potion = tracker.getByRole('combobox', { name: 'Poção consumida' })
+  const record = tracker.getByRole('button', { name: 'Registrar dose' })
+  for (const id of ['potion-flying', 'potion-levitation', 'potion-gaseous-form']) {
+    await potion.selectOption(id)
+    if (id === 'potion-gaseous-form') {
+      await expect(tracker.getByText('Estes itens caem e ficam fora da carga até serem recolhidos.')).toBeVisible()
+    }
+    await record.tap()
+  }
+  await expect(page.locator('.play-speed summary')).toContainText('Voo · 37 m')
+  await expect(page.locator('.play-speed summary')).toContainText('Levitação')
+  await expect(page.locator('#combate')).toContainText('Ataques indisponíveis em Forma Gasosa.')
+  await tracker.getByText('Ajustar recursos', { exact: true }).tap()
+  await tracker.getByText('Calcular dano recebido', { exact: true }).tap()
+  await tracker.getByRole('spinbutton', { name: 'Dano rolado na mesa' }).fill('3')
+  await expect(tracker.getByText('Dano final · 0 PV')).toBeVisible()
+  await tracker.getByRole('checkbox', { name: 'O dano vem de uma Relíquia' }).check()
+  await expect(tracker.getByText('Dano final · 2 PV')).toBeVisible()
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+  expect(data.movimento.vooPesPorTurno).toBe(120)
+  expect(data.combate.ataques).toEqual([])
+  expect(data.inventario.itens.find(({ id }: { id: string }) => id === 'shortsword')).toMatchObject({ quantidade: 1, quantidadeCarregada: 0 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.reload()
+  await play.tap()
+  await expect(page.locator('#combate')).toContainText('Ataques indisponíveis em Forma Gasosa.')
+  await tracker.getByText('Condições e Concentração', { exact: true }).tap()
+  await tracker.getByText('Rodada e respiração', { exact: true }).tap()
+  await tracker.getByRole('combobox', { name: 'Tempo transcorrido' }).selectOption('360')
+  await tracker.getByRole('button', { name: 'Registrar tempo' }).tap()
+  await expect(page.locator('#combate')).not.toContainText('Ataques indisponíveis em Forma Gasosa.')
+  await expect(page.locator('.play-speed summary')).not.toContainText('Voo')
+  const inventory = page.locator('#equipamento-jogo')
+  await inventory.locator(':scope > summary').tap()
+  await inventory.getByText('Movimentar itens', { exact: true }).tap()
+  await inventory.getByRole('combobox', { name: 'Movimentação' }).selectOption('carry')
+  await inventory.getByRole('combobox', { name: 'Item', exact: true }).selectOption('shortsword')
+  await inventory.getByRole('button', { name: 'Confirmar movimentação' }).tap()
+  await expect(inventory.getByText('Equipar e vestir', { exact: true })).toBeVisible()
 })
 
 test('gasta Mana no Paladino, calcula a cura e deixa visíveis as imunidades', async ({ page }) => {

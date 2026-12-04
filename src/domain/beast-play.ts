@@ -39,6 +39,12 @@ export function beastMovement(beast: typeof beasts[number]) {
   return Number.parseInt(beast.stats.Speed, 10)
 }
 
+export function beastFlySpeed(beast: Beast | undefined) {
+  const speed = beast?.stats.Speed
+  const fly = speed?.match(/\bFly (\d+)'/)
+  return fly ? Number(fly[1]) : /\bFly\b/.test(speed ?? '') && beast ? beastMovement(beast) : 0
+}
+
 export function beastArmor(beast: typeof beasts[number]) {
   return Number.parseInt(beast.stats.Armor, 10)
 }

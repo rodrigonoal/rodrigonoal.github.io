@@ -161,7 +161,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   if (recursos.protecao) resources.stack.push(factRows([[t('Proteção', 'Ward'), recursos.protecao
     .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')]]))
   if (recursos.limitesDeRecuperacao) resources.stack.push(factRows([[t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')]]))
-  if (recursos.rodadasSemRespirar !== undefined) resources.stack.push(factRows([[t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar]]))
+  if (recursos.rodadasSemRespirar !== undefined) resources.stack.push(factRows([[t('Rodadas sem respirar', 'Rounds without air'),
+    `${recursos.rodadasSemRespirar} / ${recursos.limiteSemArEmRodadas}`]]))
   if (recursos.dadosDeRegeneracao) resources.stack.push(factRows([[t('Regeneração', 'Regeneration'),
     (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')]]))
   if (recursos.dadosDeEstudo) resources.stack.push(factRows([[t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`]]))
@@ -171,10 +172,17 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   if (recursos.efeitosDeClasse) resources.stack.push(factRows([[t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')]]))
   if (recursos.resistenciasTemporarias?.length) resources.stack.push(factRows([[t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
     .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')]]))
+  if (recursos.pocoesAtivas?.length) resources.stack.push(factRows([[t('Poções ativas', 'Active potions'), recursos.pocoesAtivas
+    .map(({ nome, efeito, rodadasRestantes }) => `${nome} · ${efeito} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')]]))
+  if (recursos.recargaDeInvulnerabilidade) {
+    const remaining = recursos.recargaDeInvulnerabilidade.rodadasRestantes
+    resources.stack.push(factRows([[t('Recarga de Invulnerabilidade', 'Invulnerability cooldown'), `${remaining} ${remaining === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`]]))
+  }
   if (sheet.imunidades.length) resources.stack.push(factRows([[t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')]]))
   const movement: Content = {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([
       [t('Combate', 'Combat'), distance(movimento.efetivoPes)],
+      ...(movimento.vooPesPorTurno !== undefined ? [[t('Voo', 'Fly'), distance(movimento.vooPesPorTurno)]] satisfies [string, Value][] : []),
       [t('Exploração', 'Crawl'), distance(movimento.exploracaoPes)],
       [t('Viagem', 'Travel'), movimento.viagemMilhasPorJornada === null ? null : `${movimento.viagemMilhasPorJornada} mi`],
     ])],

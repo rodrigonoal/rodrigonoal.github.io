@@ -6,6 +6,7 @@ import type { DamageKind } from '../domain/choices'
 import { countdownSizes, effectKey, isConditionEffect, roundsPer, trackedCondition, trackedConditions } from '../domain/condition-effects'
 import type { ConditionEffect, CountdownDie, TrackedCondition } from '../domain/condition-effects'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { potionStatusSource } from '../domain/utility-potions'
 import { QuantityField, SelectField } from './controls'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
@@ -36,10 +37,12 @@ export function PlayConditions({ sheet, state, current, act }: Props) {
             <strong>{name}</strong>
             <p><MechanicalText text={current.conditions.has(id) ? text : current.formImmune.includes(id)
               ? t('Efeito suspenso durante a forma de fera.', 'Effect suppressed during the Beast form.')
+              : current.potions.freedomRounds && (id === 'restrained' || id === 'paralyzed')
+                ? t('Efeito suspenso pela Poção de Liberdade.', 'Effect suppressed by the Freedom potion.')
               : t('Efeito suspenso enquanto estiver Em Fúria.', 'Effect suppressed while Berserk.')} /></p>
             {effects.map((effect) => <div className="play-condition-source" key={effectKey(effect)}>
               <div>
-                <b>{effect.source}</b>
+                <b>{potionStatusSource(effect.source, language === 'en')}</b>
                 {effect.duration?.kind === 'countdown' && <p className="quiet">Cd{effect.duration.sides}</p>}
                 {effect.duration?.kind === 'rounds' && <p className="quiet">
                   {effect.duration.remaining === 1 ? t('1 rodada restante', '1 round left')
@@ -48,7 +51,7 @@ export function PlayConditions({ sheet, state, current, act }: Props) {
                 {effect.detail && <p>{effect.detail}</p>}
               </div>
               <button className="text-button play-focus-release" type="button"
-                aria-label={t(`Encerrar ${name} · ${effect.source}`, `End ${name} · ${effect.source}`)}
+                aria-label={`${t('Encerrar', 'End')} ${name} · ${potionStatusSource(effect.source, language === 'en')}`}
                 onClick={() => act({ type: 'remove-effect', key: effectKey(effect) })}>{t('Encerrar', 'End')}</button>
             </div>)}
             {state.conditions.includes(id) && <button className="text-button play-focus-release" type="button"

@@ -36,13 +36,14 @@ export type IncomingDamage = {
   moxieRoll?: number
 }
 
-type DamageDefense = { armor: number; beast?: Beast; berserk: boolean; resistance?: ResistanceEffects; weapon?: number; irons?: number }
+type DamageDefense = { armor: number; beast?: Beast; berserk: boolean; resistance?: ResistanceEffects; weapon?: number; irons?: number; gaseous?: boolean }
 type Reduction = { id: 'armor' | 'rage' | 'rip-and-tear' | 'tempest' | 'mithridatism' | 'potion' | 'draconic' | 'defense' | 'shooting-irons'; amount: number }
 
-export function damageAffinity(hit: Pick<IncomingDamage, 'kind' | 'relic' | 'affinity'>, beast?: Beast) {
+export function damageAffinity(hit: Pick<IncomingDamage, 'kind' | 'relic' | 'affinity'> & Partial<Pick<IncomingDamage, 'source'>>, beast?: Beast, gaseous = false) {
   const weak = hit.affinity === 'weak' || beast?.stats.Weak === 'Fire' && hit.kind === 'fire'
   const immune = !weak && (hit.affinity === 'immune' || beast?.stats.Immune === 'Cold' && hit.kind === 'cold'
-    || beast?.stats.Immune === 'Blunt from non-Relics' && hit.kind === 'blunt' && !hit.relic)
+    || beast?.stats.Immune === 'Blunt from non-Relics' && hit.kind === 'blunt' && !hit.relic
+    || gaseous && hit.source === 'attack' && !hit.relic)
   return { weak, immune }
 }
 
@@ -50,7 +51,7 @@ export function calculateDamage(hit: IncomingDamage, sheet: Character, defense: 
   if (!damageSources.includes(hit.source) || !isDamageKind(hit.kind) || !natural(hit.total) || !natural(hit.dice)
     || hit.affinity !== undefined && hit.affinity !== 'weak' && hit.affinity !== 'immune'
     || hit.ignoresArmor !== undefined && !natural(hit.ignoresArmor)) return
-  const { weak, immune } = damageAffinity(hit, defense.beast)
+  const { weak, immune } = damageAffinity(hit, defense.beast, defense.gaseous)
   if (weak ? !between(hit.weakDie, 1, Number.MAX_SAFE_INTEGER - hit.total) : hit.weakDie !== undefined) return
   const extra = hit.weakDie ?? 0
   const dice = hit.dice + Number(weak)

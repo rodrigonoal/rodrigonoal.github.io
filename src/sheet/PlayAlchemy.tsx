@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { englishAlchemyItems } from '../catalog/magic-en'
-import { alchemicalItems, carriedMaterials, craftableAlchemy, formulaMaterialCost, hasMixtureRecovery, mixturePotion, primaMateriaLimit } from '../domain/alchemy-play'
+import { alchemicalItems, carriedMaterials, craftableAlchemy, formulaMaterialCost, hasMixtureEffect, mixturePotion, primaMateriaLimit } from '../domain/alchemy-play'
 import type { AlchemyCraft, Mixture, MixtureRolls } from '../domain/alchemy-play'
 import type { Character } from '../domain/character'
 import { money } from '../domain/choices'
@@ -8,6 +8,7 @@ import { alchemyCraftReady, canUseAlchemy, mixturePreview } from '../domain/play
 import type { PlayAction, PlayState, playResources } from '../domain/play'
 import { regenerationNotation } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
+import { angerDie, utilityPotionByItem } from '../domain/utility-potions'
 import { FilterableSelectField, integerOptions, QuantityField, SelectField } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
@@ -103,7 +104,7 @@ function Mixing({ sheet, state, current, act }: Props) {
   const possible = canUseAlchemy(current) && count > 0 && choices().some(({ id }) => id === first)
     && choices(first).some(({ id }) => id === second)
   const mixtureName = (items: [string, string]) => items.map((id) => displayName(language, alchemicalItems.get(id)!)).join(' + ')
-  const manual = used?.items.filter((id) => !used.recovery || !hasMixtureRecovery(id))
+  const manual = used?.items.filter((id) => !used.recovery || !hasMixtureEffect(id))
 
   return <details className="reference play-recovery-source">
     <summary>{t('Mistura', 'Mix')}{state.alchemy?.mixtures?.length ? ` · ${state.alchemy.mixtures.length}` : ''}</summary>
@@ -126,7 +127,7 @@ function Mixing({ sheet, state, current, act }: Props) {
       {state.alchemy?.mixtures?.map((mixture) => <PendingMixture key={mixture.id} {...{ sheet, state, current, act }}
         mixture={mixture} name={mixtureName(mixture.items)} onUsed={(recovery) => setUsed({ items: mixture.items, recovery })} />)}
       {used && <div role="status">
-        {used.recovery && <p>{t('Recuperações aplicadas', 'Recoveries applied')} · {recoverySummary(used.recovery, t)}</p>}
+        {used.recovery && <p>{mixtureResult(used.recovery, language, t, false)}</p>}
         {!!manual?.length && <><strong>{t('Resolva estes efeitos em conjunto', 'Resolve these effects together')}</strong>
         <ul>{manual.map((id, index) => <li key={index}><MechanicalText text={language === 'en'
           ? englishAlchemyItems[id] ?? alchemicalItems.get(id)!.description : alchemicalItems.get(id)!.description} /></li>)}</ul>
@@ -136,28 +137,37 @@ function Mixing({ sheet, state, current, act }: Props) {
   </details>
 }
 
-function recoverySummary(recovery: NonNullable<ReturnType<typeof mixturePreview>>, t: ReturnType<typeof useT>) {
+function mixtureResult(recovery: NonNullable<ReturnType<typeof mixturePreview>>, language: ReturnType<typeof useLanguage>, t: ReturnType<typeof useT>, preview: boolean) {
+  const utility = recovery.appliedPotions.length > 0 || recovery.blockedPotions.length > 0
+  const label = preview ? utility ? t('Efeitos previstos', 'Expected effects') : t('Recuperação prevista', 'Expected recovery')
+    : utility ? t('Efeitos da mistura', 'Mixture effects') : t('Recuperações aplicadas', 'Recoveries applied')
+  const potionName = (id: string) => displayName(language, alchemicalItems.get(id)!)
   const results = [
     recovery.healing > 0 && t(`${recovery.healing} PV`, `${recovery.healing} HP`),
     recovery.mana > 0 && `${recovery.mana} Mana`,
     recovery.antitoxin && t('Antitoxina', 'Antitoxin'),
     ...recovery.regeneration.map(regenerationNotation),
+    ...recovery.appliedPotions.map(potionName),
+    ...recovery.blockedPotions.map((id) => `${potionName(id)} (${t('em recarga', 'on cooldown')})`),
   ].filter(Boolean)
-  return results.length ? results.join(' · ') : t('Nenhuma recuperação disponível', 'No recovery available')
+  return [label, ...(results.length ? results : [t('Nenhuma recuperação disponível', 'No recovery available')])].join(' · ')
 }
 
 function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: Props & {
   mixture: Mixture; name: string; onUsed: (recovery?: ReturnType<typeof mixturePreview>) => void
 }) {
   const t = useT()
+  const language = useLanguage()
   const [target, setTarget] = useState('table')
   const [totals, setTotals] = useState<Record<number, string>>({})
   const [dice, setDice] = useState<Record<number, string>>({})
-  const recoverable = mixture.items.some(hasMixtureRecovery)
-  const self = target === 'self' && recoverable
+  const canApplyOnSheet = mixture.items.some(hasMixtureEffect)
+  const self = target === 'self' && canApplyOnSheet
   const potency = mixture.potency ?? 0
   const roll = (index: number) => {
-    const potion = mixturePotion(mixture.items[index])
+    const item = mixture.items[index]
+    const potion = mixturePotion(item)
+    if (utilityPotionByItem(item)?.family === 'anger') return totals[index] ? { total: Number(totals[index]) } : undefined
     if (!potion || potion.family === 'regeneration') return
     const total = totals[index] ? Number(totals[index]) : -1
     return { total, ...(potion.family === 'healing' && potency > 0 && { dice: Number(dice[index] || potion.rank) }) }
@@ -166,19 +176,26 @@ function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: P
   const recovery = self ? mixturePreview(state, sheet, mixture.id, rolls, current) : undefined
   return <fieldset className="play-round-effect">
     <legend>{name}</legend>
-    {recoverable && <SelectField id={`play-mixture-${mixture.id}-target`} label={t('Aplicação da mistura', 'Apply mixture')} value={target}
+    {canApplyOnSheet && <SelectField id={`play-mixture-${mixture.id}-target`} label={t('Aplicação da mistura', 'Apply mixture')} value={target}
       options={[
         { id: 'table', name: t('Na mesa', 'At the table') },
         { id: 'self', name: t('Na minha ficha', 'On my sheet') },
       ]} onChange={(value) => { if (value) setTarget(value) }} />}
     {self && mixture.items.map((id, index) => {
+      const idPrefix = `play-mixture-${mixture.id}-${index}`
+      const save = (value: string) => setTotals((prior) => ({ ...prior, [index]: value }))
+      const utility = utilityPotionByItem(id)
+      if (utility?.family === 'anger') {
+        const sides = angerDie(utility.rank)
+        return <SelectField key={idPrefix} id={`${idPrefix}-anger`} label={t(`Duração da Fúria da poção · ${index + 1}`, `Anger potion duration · ${index + 1}`)}
+          value={totals[index] ?? ''} blank={t(`Cd${sides} por rodada`, `Cd${sides} each Round`)}
+          options={integerOptions(1, sides)} onChange={save} />
+      }
       const potion = mixturePotion(id)
       if (!potion || potion.family === 'regeneration') return null
-      const idPrefix = `play-mixture-${mixture.id}-${index}`
       const rolledLabel = potion.family === 'mana' ? t('Soma dos d6 de Mana', 'Sum of Mana d6 rolls')
         : t('Soma dos d6 de cura', 'Sum of healing d6 rolls')
       const name = `${rolledLabel} · ${index + 1}`
-      const save = (value: string) => setTotals((prior) => ({ ...prior, [index]: value }))
       return potion.family === 'healing' && potency > 0 ? <div className="play-healing-costs" key={idPrefix}>
         <QuantityField id={`${idPrefix}-dice`} label={t(`Dados de cura rolados · ${index + 1}`, `Healing dice rolled · ${index + 1}`)}
           value={dice[index] ?? String(potion.rank)} min={potion.rank} onChange={(value) => setDice((prior) => ({ ...prior, [index]: value }))} />
@@ -186,7 +203,7 @@ function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: P
       </div> : <SelectField key={idPrefix} id={`${idPrefix}-total`} label={name}
         value={totals[index] ?? ''} options={integerOptions(potion.rank, potion.rank * 6)} onChange={save} />
     })}
-    {recovery && <p className="quiet">{t('Recuperação prevista', 'Expected recovery')} · {recoverySummary(recovery, t)}</p>}
+    {recovery && <p className="quiet">{mixtureResult(recovery, language, t, true)}</p>}
     <div className="play-tracker-buttons"><button className="button" type="button" disabled={!canUseAlchemy(current) || self && !recovery} onClick={() => {
       act({ type: 'use-mixture', id: mixture.id, self: self ? rolls : undefined })
       onUsed(recovery)

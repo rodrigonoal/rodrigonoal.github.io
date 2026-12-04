@@ -14,8 +14,9 @@ import { confirmAdvance } from './domain/advance'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
 import { classSkillPins } from './domain/creation-suggestions'
-import { defaultWearables } from './domain/gear-actions'
-import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './domain/play'
+import { defaultWearables, unequippedGear } from './domain/gear-actions'
+import { exceedsCarryingCapacity } from './domain/gear'
+import { applyCharacterPlay, initialPlay, playResources, reconcilePlay } from './domain/play'
 import { resistanceElements } from './domain/damage-play'
 import type { PlayAction } from './domain/play'
 import { moveSupplies, supplyCatalog } from './domain/supplies'
@@ -69,9 +70,8 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
   if (action === 'undo') return editor.undo ? { state: editor.undo.state, removed: [] } : editor
   if ('play' in action) {
-    const previous = editor.state.play ?? initialPlay
-    const play = applyPlayAction(previous, deriveCharacter(editor.state), action.play)
-    return play === previous ? editor : { state: { ...editor.state, play }, removed: [] }
+    const state = applyCharacterPlay(editor.state, action.play)
+    return state === editor.state ? editor : { state, removed: [] }
   }
   if ('progress' in action) {
     const previous = editor.state.progress ?? initialProgress
@@ -88,9 +88,12 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   }
   if ('moveSupply' in action) {
     const { id, quantity, destination } = action.moveSupply
-    const line = deriveCharacter(editor.state).gear.lines.find(({ key }) => key === id)
+    const sheet = deriveCharacter(editor.state)
+    const line = sheet.gear.lines.find(({ key }) => key === id)
     const stored = moveSupplies(editor.state.stored, line, quantity, destination)
-    return stored ? { state: { ...editor.state, stored }, removed: [] } : editor
+    if (stored && line && destination === 'carry' &&
+      exceedsCarryingCapacity(sheet.gear, line, quantity, editor.state.rulings, sheet.countPerk('knife-juggler') > 0)) return editor
+    return stored ? editCharacter(editor, { patch: { stored } }) : editor
   }
   const updated = revise(editor, action.patch)
   if (updated.state.play) updated.state.play = reconcilePlay(updated.state.play, deriveCharacter(updated.state))
@@ -100,6 +103,8 @@ function editCharacter(editor: Editor, action: Edit): Editor {
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const previous = editor.state
   const state = { ...previous, ...patch }
+  const gaseous = !!previous.play?.utilityPotions?.gaseous
+  if (gaseous) Object.assign(state, unequippedGear)
   const removed: Editor['removed'] = []
   const mention = (pt: string, en: string) => removed.push({ pt, en })
   if (state.array !== previous.array) {
@@ -230,7 +235,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         if (quantity === undefined) return []
         return [[id, patch.stored === undefined && supplyCatalog.has(id) ? Math.min(amount, quantity) : amount]]
       }))
-      if (previous.pack !== state.pack || patch.purchases !== undefined) Object.assign(state, defaultWearables(previous, state, current.gear))
+      if (!gaseous && (previous.pack !== state.pack || patch.purchases !== undefined)) Object.assign(state, defaultWearables(previous, state, current.gear))
     }
     if (state.heldFocus && !current.gear.heldFocus) {
       delete state.heldFocus
@@ -257,16 +262,25 @@ function Resources({ sheet, play = false, compact = false, current }: Pick<Sheet
   const distance = (feet: number | null) => feet === null || language === 'en' ? feet : feetToMeters(feet)
   const distancePerTurn = t('metros por turno', 'feet per turn')
   const speed = current ? current.speed : sheet.speed
+  const flySpeed = current?.flySpeed ?? null
+  const levitating = !!current?.potions.levitationRounds
   const beast = current?.beast
   const speedNote = (current ? current.conditions.has('restrained') : sheet.gear.restrained)
     ? t('Contido. Sua velocidade é 0.', 'Restrained. Your speed is 0.')
     : speed === 0 ? t('Sua velocidade atual é 0.', 'Your current Speed is 0.')
+    : current?.potions.speedBonus ? t(
+      `Inclui ${formatDistance(current.potions.speedBonus, false, true)} das poções de Velocidade.`,
+      `Includes ${formatDistance(current.potions.speedBonus, true, true)} from Speed potions.`,
+    )
     : beast ? beastStatText(beast.stats.Speed, language === 'en')
     : sheet.speedBase !== null && sheet.speedBonus > 0
       ? t('Inclui os bônus de velocidade do personagem.', `${sheet.speedBase} base + ${sheet.speedBonus} bonus.`)
       : t('Distância que você pode andar no turno.', 'Distance you can walk on your turn.')
   const movementItems = [
     movement('speed', t('Combate', 'Combat'), distance(speed), distancePerTurn, speedNote),
+    ...(flySpeed !== null ? [movement('fly', t('Voo', 'Fly'), distance(flySpeed), distancePerTurn,
+      flySpeed === 0 ? t('Você está sem deslocamento.', 'Your movement is stopped.')
+        : t('Distância que você pode voar no turno.', 'Distance you can fly on your turn.'))] : []),
     movement('crawl', t('Exploração', 'Crawl'), distance(sheet.crawl), t('metros por cena', 'feet per scene'),
       t('Distância de exploração por cena. Até 3 × a velocidade base determinada pela Destreza.', 'Exploration distance per scene. Up to 3 × base speed, which is determined by Dexterity.')),
     movement('travel', t('Viagem', 'Travel'), speed === null ? null : speed / 5, t('milhas por jornada', 'miles per shift'),
@@ -282,12 +296,14 @@ function Resources({ sheet, play = false, compact = false, current }: Pick<Sheet
     </>}
   </>
   return <Section id="recursos" title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
-    {play && <SaveTooltips saves={sheet.saves} />}
+    {play && <SaveTooltips saves={current?.saves ?? sheet.saves} bonus={current?.potions.armorAndSaveBonus} />}
     {play && sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="mechanics">
       {t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)} {t(holyDiverSaves.exalt.pt, holyDiverSaves.exalt.en)}</p>}
     {compact ? <details className="reference play-speed">
       <summary><span>{t('Velocidade', 'Speed')}</span>
-        <strong>{speed === null ? '—' : `${formatDistance(speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
+        <strong>{speed === null ? '—' : `${formatDistance(speed, language === 'en', true)} ${t('por turno', 'per turn')}`}
+          {flySpeed !== null && <small className="play-speed-extra">{t('Voo', 'Fly')} · {formatDistance(flySpeed, language === 'en', true)}</small>}
+          {levitating && <small className="play-speed-extra">{t('Levitação', 'Levitation')}</small>}</strong>
       </summary>
       <p>{speedNote}</p>
       <TooltipGroup className="movement-grid" items={movementItems.slice(1)} />
@@ -295,23 +311,29 @@ function Resources({ sheet, play = false, compact = false, current }: Pick<Sheet
       <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
       <TooltipGroup className="movement-grid" items={movementItems} />
     </>}
+    {levitating && <p className="quiet play-tracker-note">{t('Levitação · voe na vertical. Na horizontal, você precisa de impulso.',
+      'Levitation · fly vertically. Horizontal movement requires momentum.')}</p>}
     {play && hasResourceNotes && <details className="play-movement">
       <summary>{t('Traços e modificadores', 'Traits and modifiers')}</summary>
       <div className="secondary-facts">{resourceNotes}</div>
     </details>}
     {!play && <SaveTooltips saves={sheet.saves} />}
     <div className="text-blocks secondary-facts">
-      {play && sheet.conditions.length > 0 && <p className="warning">{t('Contido: velocidade 0 e Vulnerável. Seus ataques e testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem.', 'Restrained: Speed 0 and Vulnerable. Your attacks and saves against attacks are hindered. Attacks against you and saves against your attacks are favored.')}</p>}
+      {play && current?.conditions.has('restrained') && <p className="warning">{t('Contido: velocidade 0 e Vulnerável. Seus ataques e testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem.', 'Restrained: Speed 0 and Vulnerable. Your attacks and saves against attacks are hindered. Attacks against you and saves against your attacks are favored.')}</p>}
       {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
       {play && resistanceElements.filter((element) => current?.resistanceEffects?.[element]).map((element) => <p key={element}>
         {t('Poção de resistência', 'Resistance potion')} · {elementName(element, language === 'en')} · {t('+2 em Resistências contra ataques e feitiços do elemento.', '+2 to Saves against attacks and magic of this element.')}</p>)}
+      {play && !!current?.potions.clearbreathRounds && <p className="mechanics">{t(
+        'Respiração Limpa · Vantagem em testes de resistência contra odores nocivos e gases.',
+        'Clearbreath · Favor on Saves against foul smells and gases.',
+      )}</p>}
       {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
       {!play && resourceNotes}
     </div>
   </Section>
 }
 
-function SaveTooltips({ saves }: { saves: SheetProps['sheet']['saves'] }) {
+function SaveTooltips({ saves, bonus = 0 }: { saves: SheetProps['sheet']['saves']; bonus?: number }) {
   const t = useT()
   return <TooltipGroup className="save-grid" items={saves.map(({ id, name, difficulty, base, penalty, text, modifiers }) => {
     const englishName = { endure: 'Endure', reflex: 'Reflex', will: 'Will' }[id] ?? name
@@ -320,7 +342,8 @@ function SaveTooltips({ saves }: { saves: SheetProps['sheet']['saves'] }) {
       content: <><span className="save-label">{t(name, englishName)}</span><strong>{difficulty ?? '—'}</strong></>,
       help: <>
         <p>{t(text, id === 'endure' ? 'Withstand poisons, extreme temperatures and other physical harm.' : id === 'reflex' ? 'Evade attacks, explosions and sudden traps.' : 'Resist charms, terror and mental control.')}</p>
-        <p>{t('Dificuldade base', 'Base difficulty')} {base ?? '—'}{penalty ? ` + ${penalty} ${t('de armadura', 'from armor')}` : ''}</p>
+        <p>{t('Dificuldade base', 'Base difficulty')} {base ?? '—'}{penalty ? ` + ${penalty} ${t('de armadura', 'from armor')}` : ''}
+          {bonus > 0 && ` − ${bonus} ${t('da Poção de Invulnerabilidade', 'from the Invulnerability potion')}`}</p>
         {modifiers.map((modifier) => <p key={modifier}>{t(modifier, translateModifier(modifier))}</p>)}
       </>,
     }
@@ -572,6 +595,10 @@ export default function App() {
             {narrowPlay && playSaves}
             <div className="play-primary">
               <Combat {...props} play berserk={currentPlay.conditions.has('berserk')} incapacitated={currentPlay.conditions.has('incapacitated')}
+                gaseous={currentPlay.gaseous}
+                ignoreRestraint={!currentPlay.conditions.has('restrained')}
+                attemptHarm={currentPlay.invisibleByPotion && currentPlay.canAttack
+                  ? () => dispatch({ play: { type: 'attempt-harm' } }) : undefined}
                 deadeye={sheet.heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined}
                 preparations={currentPlay.preparations}
                 spendAmmo={(id) => dispatch({ play: { type: 'spend-supply', id, quantity: 1 } })} />
@@ -582,7 +609,7 @@ export default function App() {
               {narrowPlay && <PlayMagic sheet={sheet} />}
               {!narrowPlay && playSaves}
             </div>
-            <PlayDetails sheet={sheet} act={(action) => dispatch({ play: action })} move={(moveSupply) => dispatch({ moveSupply })} />
+            <PlayDetails {...props} current={currentPlay} act={(action) => dispatch({ play: action })} move={(moveSupply) => dispatch({ moveSupply })} />
           </div>
         </>}
         <footer>{[

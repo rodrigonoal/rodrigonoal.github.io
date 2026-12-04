@@ -58,7 +58,7 @@ export function useIncomingDefenses(sheet: Character, state: PlayState, current:
   const [ironsOutcome, setIronsOutcome] = useState<ShootingIrons['outcome']>()
   const [ironsDamage, setIronsDamage] = useState('')
   const [ironsLuck, setIronsLuck] = useState(false)
-  const able = !current.dead && !current.beast && !current.conditions.has('incapacitated')
+  const able = current.canAttack && !current.beast
   const defenses = able && (source === 'attack' || source === 'spell') ? attackDefenseOptions(sheet, current.conditions.has('berserk')) : []
   const attack = defenses.find(({ attack }) => attack.id === picked)?.attack ?? (defenses.length === 1 ? defenses[0].attack : undefined)
   const chosenSkill = attack?.skills.find(({ id }) => id === skill)?.id ?? (attack?.skills.length === 1 ? attack.skills[0].id : undefined)
@@ -161,10 +161,11 @@ export function PlayGunslinger({ sheet, state, current, act }: Props) {
   const [choice, setChoice] = useState<RangedChoice>(emptyChoice)
   const [outcome, setOutcome] = useState<RangedShot['outcome']>()
   const [criticalLuck, setCriticalLuck] = useState(false)
+  const [attemptHarm, setAttemptHarm] = useState(false)
   const [condition, setCondition] = useState('')
   const options = rangedWeaponOptions(sheet)
   const { chosen, ammo } = rangedSelection(options, choice)
-  const ready = !current.dead && !current.beast && !current.conditions.has('incapacitated')
+  const ready = current.canAttack && !current.beast
   const deadeye = state.gunslinger?.deadeye ?? 0
   const cost = gritCost(sheet.level)
   const curable = gritConditions.filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id))
@@ -174,7 +175,8 @@ export function PlayGunslinger({ sheet, state, current, act }: Props) {
     <summary>{t(classFeatureTitles.deadeye, 'Deadeye')} · {deadeye}/3</summary>
     <div className="play-tracker-body">
       {options.length > 0 && <>
-        <RangedWeaponFields sheet={sheet} prefix="play-deadeye" options={options} choice={choice} onChange={setChoice} deadeye={deadeye} />
+        <RangedWeaponFields sheet={sheet} prefix="play-deadeye" options={options} choice={choice}
+          onChange={(value) => { setChoice(value); setAttemptHarm(false) }} deadeye={deadeye} />
         <SelectField id="play-deadeye-result" label={t('Resultado do ataque à distância', 'Ranged attack result')} value={outcome ?? ''}
           options={[
             { id: 'hit', name: t('Acerto', 'Hit') }, { id: 'miss', name: t('Erro', 'Miss') },
@@ -185,12 +187,19 @@ export function PlayGunslinger({ sheet, state, current, act }: Props) {
           }} />
         {outcome && outcome !== 'miss' && <label className="check-field"><input type="checkbox" checked={criticalLuck}
           onChange={(event) => setCriticalLuck(event.target.checked)} />{t('O crítico do ataque concedeu 1 Sorte', 'The attack’s critical granted 1 Luck')}</label>}
+        {outcome && outcome !== 'kill' && current.invisibleByPotion && <label className="check-field"><input type="checkbox"
+          checked={attemptHarm} onChange={(event) => setAttemptHarm(event.target.checked)} />
+          {t('Tentei ferir outro ser com este ataque', 'I tried to harm another Being with this attack')}</label>}
         <div className="play-tracker-buttons"><button type="button" className="button" disabled={!ready || !outcome || !chosen || chosen.ammoRequired && !ammo}
           onClick={() => {
             if (!chosen || !outcome) return
-            act({ type: 'gunslinger-shot', weapon: chosen.attack.id, ammo, outcome, ...(outcome !== 'miss' && criticalLuck && { criticalLuck: true }) })
+            act({ type: 'gunslinger-shot', weapon: chosen.attack.id, ammo, outcome,
+              ...(outcome !== 'miss' && criticalLuck && { criticalLuck: true }),
+              ...(current.invisibleByPotion && attemptHarm && { attemptHarm: true }),
+            })
             setOutcome(undefined)
             setCriticalLuck(false)
+            setAttemptHarm(false)
           }}>{t('Registrar ataque à distância', 'Record ranged attack')}</button></div>
       </>}
       {cost !== undefined && curable.length > 0 && <fieldset className="play-round-effect">

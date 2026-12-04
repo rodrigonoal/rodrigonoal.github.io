@@ -8,9 +8,11 @@ import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { PlayPotion } from './PlayPotion'
 import { PlayResistance } from './PlayResistance'
+import { PlayUtilityPotions } from './PlayUtilityPotions'
 import { PlayStudy } from './PlayStudy'
 import type { ResearchAccess } from './PlayResearch'
 import { studiedCount } from '../domain/study-play'
+import { roundsPer, timedPassiveEffect } from '../domain/condition-effects'
 
 export function PlayRecovery({ sheet, state, current, act, research }: {
   sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void; research: ResearchAccess
@@ -29,14 +31,17 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
   const [medicStatus, setMedicStatus] = useState('')
   const rations = sheet.gear.lines.find(({ key }) => key === 'rations')?.carried ?? 0
   const antitoxins = sheet.gear.lines.find(({ key }) => key === 'antitoxin')?.carried ?? 0
+  const timedStatus = state.effects?.some(timedPassiveEffect)
+  const canAdvanceShift = current.breathing.safeElapsed >= roundsPer.shift
   const canBreather = !current.dead && !current.moxie && (!food || !carriedFood || rations > 0)
-    && (options.breatherLuck || food && options.breatherFood || stamina && options.stamina)
+    && current.breathing.safeElapsed >= roundsPer.scene
+    && (options.breatherLuck || food && options.breatherFood || stamina && options.stamina || !!state.utilityPotions || state.breath !== undefined || timedStatus)
   const shiftUses = state.breatherUsed || state.secondWindUsed || state.medicUsed || state.forceUsed
     || current.beast && state.beastForm?.duration === 'round' || state.healing?.life || state.healing?.bonusUsed
     || state.healing?.overflowUsed || state.healing?.revived?.pending || studiedCount(state.studyDice) > 0
     || state.diplomatUsed || !!state.alchemy?.mixtures?.length || !!state.wizard?.learned?.length || state.wizard?.attunedUsed || state.attunedUsed
     || current.wards.length > 0 || current.rage || state.barbarianHurt || state.resistanceEffects || state.momentum || state.gunslinger
-    || state.turnCasts || state.sacrificeUsed
+    || state.turnCasts || state.sacrificeUsed || state.utilityPotions || timedStatus
     || state.paragonUsed || state.rallyUsed || state.guardianUsed || current.preparations.some(({ duration }) => duration === 'round')
   const dailyRecovery = sheet.countPerk('endless-stamina') > 0 || sheet.heroClass?.id === 'luminary' && sheet.level >= 6
   const medicHealing = Number(medicHp)
@@ -67,6 +72,10 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
         'Resolve the Overpowered countdown before Resting.')}</p>}
       {current.moxie && <p className="quiet">{t('Resolva Coragem rodada a rodada antes de concluir uma Pausa ou Jornada.',
         'Resolve Moxie one Round at a time before finishing a Breather or Shift.')}</p>}
+      {!canAdvanceShift && <p className="quiet">{t(
+        'Resolva a falta de ar em Rodada e respiração antes de concluir uma Jornada.',
+        'Resolve time without air in Round and breathing before finishing a Shift.',
+      )}</p>}
       {(rations > 0 || restRation) && <label className="check-field"><input type="checkbox" checked={restRation}
         onChange={(event) => setRestRation(event.target.checked)} />{t('Usar 1 ração da carga no Descanso', 'Use 1 carried ration for Rest')}</label>}
       <div className="play-tracker-buttons">
@@ -87,7 +96,7 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
           { id: 'travel', name: t('Viajar · +1 Sorte', 'Travel · +1 Luck') },
         ]} onChange={setActivity} />}
       <div className="play-tracker-buttons">
-        <button className="text-button" type="button" disabled={!!current.moxie || !shiftUses && !activity} onClick={() => {
+        <button className="text-button" type="button" disabled={!!current.moxie || !canAdvanceShift || !shiftUses && !activity} onClick={() => {
           act({ type: 'next-shift', activity: activity === 'craft' || activity === 'travel' ? activity : undefined })
           setActivity('')
         }}>{t('Concluir Jornada', 'Finish Shift')}</button>
@@ -138,6 +147,7 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
         enabled={!current.dead && (current.hp !== current.maxHp || sheet.heroClass?.id === 'luminary' && sheet.level >= 2 && !state.healing?.overflowUsed)} act={act} />}
       {current.hp !== null && <PlayPotion family="regeneration" sheet={sheet} state={state} current={current} enabled={!current.dead} act={act} />}
       {current.hp !== null && <PlayResistance sheet={sheet} state={state} current={current} act={act} />}
+      {current.hp !== null && <PlayUtilityPotions sheet={sheet} current={current} act={act} />}
       {!current.dead && antitoxins > 0 && removable.some(({ id }) => id === 'sickened') && <div className="play-tracker-buttons">
         <button className="button" type="button" onClick={() => act({ type: 'antitoxin', carried: true })}>
           {t(`Usar Antitoxina da carga · ${antitoxins}`, `Use carried Antitoxin · ${antitoxins}`)}

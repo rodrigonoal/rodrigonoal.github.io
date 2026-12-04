@@ -41,11 +41,14 @@ export function PlayDamage({ sheet, state, current, act }: {
   const [passedSave, setPassedSave] = useState(false)
   const [moxie, setMoxie] = useState('')
   const [last, setLast] = useState<{ damage: number; ally: boolean }>()
-  const { weak, immune } = damageAffinity({ kind, relic, affinity }, current.beast)
   const canBeOwnAbility = !!state.sorcery?.powers.length
   const canProtect = sheet.countPerk('protector') > 0
   const protector = canProtect && target === 'close-ally'
   const incomingSource = protector ? 'attack' : source
+  const gaseous = current.gaseous && !protector && incomingSource === 'attack'
+  const { weak, immune } = damageAffinity({ kind, relic, affinity, source: incomingSource }, current.beast, gaseous)
+  const relicField = <label className="check-field"><input type="checkbox" checked={relic} onChange={(event) => setRelic(event.target.checked)} />
+    {t('O dano vem de uma Relíquia', 'Damage comes from a Relic')}</label>
   const reactions = useIncomingDefenses(sheet, state, current, incomingSource, protector)
   const fighter = !protector && sheet.heroClass?.id === 'fighter' && source === 'attack'
   const action: IncomingDamage = { type: 'receive-damage', target: protector ? 'close-ally' : 'self', source: incomingSource,
@@ -89,13 +92,13 @@ export function PlayDamage({ sheet, state, current, act }: {
         : t('Dano rolado na mesa', 'Damage rolled at the table')} min={0} value={total} onChange={setTotal} />
       {!protector && <>
         <QuantityField id="play-damage-dice" label={t('Quantidade de dados de dano', 'Number of damage dice')} min={0} value={dice} onChange={setDice} />
+        {gaseous && relicField}
         <details className="reference play-recovery-source">
           <summary>{t('Ajustes da fonte', 'Source adjustments')}</summary>
           <div className="play-tracker-body">
             {source !== 'status' && !weak && <QuantityField id="play-damage-penetration" label={t('Armadura ignorada pela fonte', 'Armor ignored by the source')}
               min={0} max={current.armor} value={penetration} onChange={setPenetration} />}
-            <label className="check-field"><input type="checkbox" checked={relic} onChange={(event) => setRelic(event.target.checked)} />
-              {t('O dano vem de uma Relíquia', 'Damage comes from a Relic')}</label>
+            {!gaseous && relicField}
             <SelectField id="play-damage-affinity" label={t('Defesa confirmada pela mesa', 'Defense confirmed by the table')} value={affinity ?? ''}
               blank={t('Usar as defesas da ficha', 'Use the sheet’s defenses')} options={[
                 { id: 'weak', name: t('Fraqueza a esta fonte', 'Weak to this source') }, { id: 'immune', name: t('Imune a esta fonte', 'Immune to this source') },

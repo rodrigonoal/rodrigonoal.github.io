@@ -25,6 +25,8 @@ import type { ResearchAccess } from './PlayResearch'
 import { MoxieRollField } from './MoxieRollField'
 import { PlayAllySupport } from './PlayAllySupport'
 import { PlayHarvest } from './PlayHarvest'
+import { PotionStatusChips } from './PlayUtilityPotions'
+import { potionAnger, potionInvisibility } from '../domain/utility-potions'
 
 export function PlayResources({ sheet, state, act, children, research }: {
   sheet: Character; state: PlayState; act: (action: PlayAction) => void; children?: ReactNode; research: ResearchAccess
@@ -80,13 +82,23 @@ export function PlayResources({ sheet, state, act, children, research }: {
     {state.healing?.revived?.pending && <p className="quiet play-tracker-note" role="status">
       {t('Reviver · reanimação no início do próximo turno', 'Life · revival at the start of your next Turn')}</p>}
     {rushBlocked && <p className="quiet play-tracker-note">{t('Correr indisponível.', 'Rush unavailable.')}</p>}
+    {current.gaseous && <p className="mechanics play-tracker-note" role="status"><strong>{t('Forma Gasosa', 'Gaseous Form')}</strong>
+      {' · '}{t('Atravesse frestas. Equipar, Atacar e Conjurar estão indisponíveis.', 'Pass through tiny gaps. You cannot Equip, Attack, or Cast.')}</p>}
     {(visibleStatuses.length > 0 || focuses.length > 0 || !!state.regenerations?.length || powers > 0 || !!state.sorcery?.spentHp
-      || studied > 0 || !!state.alchemy?.mixtures?.length || attuned || preparations > 0 || current.wards.length > 0 || resistances.length > 0 || momentum || deadeye > 0 || state.paragonUsed)
+      || studied > 0 || !!state.alchemy?.mixtures?.length || attuned || preparations > 0 || current.wards.length > 0 || resistances.length > 0
+      || current.potions.armoredRounds > 0 || current.potions.speedBonus > 0 || current.potions.freedomRounds > 0
+      || current.potions.clearbreathRounds > 0 || current.potions.longbreathRounds > 0 || current.potions.flyingRounds > 0
+      || current.potions.levitationRounds > 0 || current.gaseous || momentum || deadeye > 0 || state.paragonUsed)
       && <ul className="play-status-summary" aria-label={t('Efeitos ativos', 'Active effects')}>
       {visibleStatuses.map((id) => {
-        const sources = (state.effects?.filter((effect) => effect.id === id).length ?? 0) + Number(state.conditions.includes(id))
+        const effects = state.effects?.filter((effect) => effect.id === id) ?? []
+        const classRage = id === 'berserk' ? current.rage : undefined
+        const sources = effects.length + Number(state.conditions.includes(id)) + Number(!!classRage)
+        const potion = sources === 1 ? effects.find((effect) => potionAnger(effect) || potionInvisibility(effect))?.duration : undefined
+        const rounds = classRage?.remaining ?? (potion?.kind === 'rounds' ? potion.remaining : undefined)
         return <li key={id}>{statusRules[id][language].name}{sources > 1 && ` · ${sources}`}
-          {id === 'berserk' && current.rage && ` · ${current.rage.remaining} ${t(current.rage.remaining === 1 ? 'rodada' : 'rodadas', current.rage.remaining === 1 ? 'round' : 'rounds')}`}</li>
+          {potion?.kind === 'countdown' && ` · Cd${potion.sides}`}
+          {rounds && ` · ${rounds} ${t(rounds === 1 ? 'rodada' : 'rodadas', rounds === 1 ? 'round' : 'rounds')}`}</li>
       })}
       {focuses.map((spell) => <li key={spell.id}>{t('Concentração', 'Focus')} · {displayName(language, spell)}
         {spell.additionalEffect && ` + ${displayName(language, spell.additionalEffect)}`}</li>)}
@@ -96,6 +108,7 @@ export function PlayResources({ sheet, state, act, children, research }: {
       {momentum && <li>{t('Ímpeto · Vantagem no próximo ataque', 'Momentum · Favor on next attack')}</li>}
       {deadeye > 0 && <li>{t('Mira letal', 'Deadeye')} · {deadeye}/3</li>}
       {resistances.map((element) => <li key={element}>{t('Poção de resistência', 'Resistance potion')} · {elementName(element, language === 'en')}</li>)}
+      <PotionStatusChips effects={current.potions} />
       {preparations > 0 && <li>{t('Preparos de feitiço', 'Spell preparations')} · {preparations}</li>}
       {state.paragonUsed && <li>{t('Aura exemplar usada nesta rodada', 'Paragon’s Aura used this Round')}</li>}
       {current.wards.some(({ self }) => self) && <li>{t('Proteção · +1 Armadura', 'Ward · +1 Armor')}</li>}

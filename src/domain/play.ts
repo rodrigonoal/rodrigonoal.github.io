@@ -1,22 +1,33 @@
+import { deriveCharacter } from './character'
 import type { Character } from './character'
-import { between, effectKey, isConditionEffect, isConditionEffectList, natural, resolveEffects, roundInputs, roundsPer, roundsWithoutAir, trackedCondition } from './condition-effects'
+import { between, effectKey, elapsePassiveEffects, isConditionEffect, isConditionEffectList, natural, resolveEffects, roundInputs, roundsPer, timedPassiveEffect, trackedCondition } from './condition-effects'
 import type { ConditionEffect, EffectResult, TrackedCondition } from './condition-effects'
-import { carriesAmmoContainer, consumableSupply, isSupplyStock, potionRanks, potionSupply, receiveSupply, spendSupply } from './supplies'
+import { advanceBreath, breathing, breathLimit } from './breathing'
+import { carriesAmmoContainer, consumableSupply, isSupplyStock, potionRanks, potionSupply, receiveSupply, rememberSupply, spendSupply } from './supplies'
 import type { PotionRank, SupplyStock } from './supplies'
+import { rememberedItemPreview } from './gear'
+import type { ResourcefulItem } from './gear'
+import { dropEquippedItems } from './gear-actions'
 import { initialSorcery, isRage, isSorcery, layingOnHands, murderMode, overtunedLuck, quickeningLimit, resolveOverpower, revelations } from './class-play'
 import type { OverpowerRoll, Rage, Sorcery } from './class-play'
-import { beastArmor, beastMovement, eligibleBeast, isBeastForm, isFormDuration } from './beast-play'
+import { beastArmor, beastFlySpeed, beastMovement, eligibleBeast, isBeastForm, isFormDuration } from './beast-play'
 import type { BeastForm, FormDuration } from './beast-play'
 import { cureLimit, isCurableCondition, isHealingPlay, isLifeRoll, lifeReturn, nextHealingAction, nextHealingTurn } from './healing-play'
 import type { HealingAction, HealingChoices, HealingPlay, LifeRevivalAction, ReceiveLifeAction } from './healing-play'
 import { alchemicalPotency, healingPotionHp, isRegeneration, potionPotency, resolveRegeneration, startRegeneration } from './potion-play'
 import type { PotionPotency, Regeneration, RegenerationRoll } from './potion-play'
+import {
+  addPotionStatus, elapseUtilityPotions, freedomImmunities, isStatusPotion, isUtilityPotion, isUtilityPotions,
+  potionEffects, potionFlySpeed, potionInvisibility, potionStatus, startUtilityPotion, utilityPotionItem,
+} from './utility-potions'
+import type { UtilityPotion, UtilityPotions } from './utility-potions'
 import { addStudy, ageStudy, eurekaMargin, isStudyDice, spendStudy, studiedCount } from './study-play'
 import type { StudyDice } from './study-play'
 import { alchemicalItems, carriedMaterials, craftableAlchemy, expireMixtures, formulaMaterialCost, isAlchemyPlay, mixtureRecovery, spendMaterials } from './alchemy-play'
 import type { AlchemyAction, AlchemyCraft, AlchemyPlay, MixtureRolls } from './alchemy-play'
 import { spellById } from './abilities'
 import { check, skills } from './choices'
+import type { Decisions } from './choices'
 import { isWizardPlay } from './wizard-play'
 import type { WizardPlay } from './wizard-play'
 import { isTurnCasts, spellCastCost, spellDeliveryDiscounts, spellManaRefund } from './spell-casting'
@@ -52,6 +63,7 @@ export type PlayState = {
   moxie?: Moxie
   barbarianHurt?: true
   resistanceEffects?: ResistanceEffects
+  utilityPotions?: UtilityPotions
   breath?: number
   rounds?: number
   supplies?: SupplyStock
@@ -95,8 +107,8 @@ export type PlayAction =
   | IncomingDamage
   | { type: 'barbarian-rage'; trigger: 'attack' | 'damage' }
   | { type: 'end-barbarian-turn' }
-  | { type: 'end-combat-turn' | 'fighter-save' | 'use-momentum' | 'gunslinger-kill' }
-  | ({ type: 'gunslinger-shot' } & RangedShot)
+  | { type: 'end-combat-turn' | 'fighter-save' | 'use-momentum' | 'gunslinger-kill' | 'attempt-harm' }
+  | ({ type: 'gunslinger-shot'; attemptHarm?: true } & RangedShot)
   | { type: 'gunslinger-grit'; id: TrackedCondition }
   | { type: 'luck'; delta: -1 | 1 }
   | { type: 'fatigue'; delta: -1 | 1; fromAbility?: boolean }
@@ -130,6 +142,7 @@ export type PlayAction =
   | { type: 'healing-potion'; rank: PotionRank; roll: number; dice?: number; potency?: PotionPotency; cleric?: HealingChoices; carried?: boolean }
   | { type: 'regeneration-potion'; rank: PotionRank; potency?: PotionPotency; carried?: boolean }
   | { type: 'resistance-potion'; element: ResistanceElement; carried?: boolean }
+  | { type: 'utility-potion'; potion: UtilityPotion; carried?: boolean; durationRoll?: number }
   | { type: 'antitoxin'; carried?: boolean }
   | { type: 'sorcery-cast'; mana: number; hp: number; quicken?: boolean; empower?: boolean }
   | { type: 'lay-on-hands'; roll: number; target: 'self' | 'ally' }
@@ -141,6 +154,7 @@ export type PlayAction =
   | HealingAction | LifeRevivalAction | ReceiveLifeAction | AlchemyAction
   | { type: 'next-healing-action' | 'next-other-turn' }
   | { type: 'receive-supply' | 'spend-supply'; id: string; quantity: number }
+  | { type: 'remember-item'; item: ResourcefulItem }
   | { type: 'next-day' | 'plot-armor' | 'accept-death' }
 
 export function isPlayState(value: unknown): value is PlayState {
@@ -148,7 +162,7 @@ export function isPlayState(value: unknown): value is PlayState {
   const { hp, mana, luck, fatigue, conditions, effects, breath, rounds, supplies, regenerations, sorcery, focus, focuses, breatherUsed, staminaUsed, secondWindUsed, medicUsed, manaPotionUsed,
     plotArmor, plotArmorPending, beastForm, forceUsed, forcePending, revivifyUsed, healing, deathCause, studyDice, diplomatUsed, recallUsed,
     alchemy, wizard, attunedUsed, preparedSpells, focusFromPreparation, wards, rage, barbarianHurt, resistanceEffects,
-    momentum, gunslinger, turnCasts, sacrificeUsed, moxie, paragonUsed, rallyUsed, guardianUsed } = value as Record<string, unknown>
+    momentum, gunslinger, turnCasts, sacrificeUsed, moxie, paragonUsed, rallyUsed, guardianUsed, utilityPotions } = value as Record<string, unknown>
   return [hp, mana, luck].every((amount) => amount === undefined || natural(amount))
     && natural(fatigue) && fatigue <= 5 && Array.isArray(conditions) && conditions.every(trackedCondition)
     && new Set(conditions).size === conditions.length && (focus === undefined || typeof focus === 'string')
@@ -161,6 +175,7 @@ export function isPlayState(value: unknown): value is PlayState {
     && (guardianUsed === undefined || guardianUsed === true)
     && (moxie === undefined || hp === 0 && deathCause === undefined && !forcePending && isMoxie(moxie))
     && (resistanceEffects === undefined || isResistanceEffects(resistanceEffects))
+    && (utilityPotions === undefined || isUtilityPotions(utilityPotions))
     && (supplies === undefined || isSupplyStock(supplies))
     && (studyDice === undefined || isStudyDice(studyDice))
     && (wizard === undefined || isWizardPlay(wizard) && (wizard.focused ?? []).every(({ spell }) =>
@@ -180,7 +195,7 @@ export function isPlayState(value: unknown): value is PlayState {
     ))
     && (beastForm === undefined || isBeastForm(beastForm))
     && (regenerations === undefined || Array.isArray(regenerations) && regenerations.every(isRegeneration))
-    && (breath === undefined || between(breath, 0, roundsWithoutAir)) && (rounds === undefined || natural(rounds))
+    && (breath === undefined || between(breath, 0, roundsPer.scene)) && (rounds === undefined || natural(rounds))
     && (focuses === undefined || Array.isArray(focuses) && focuses.every((id) => typeof id === 'string') && new Set(focuses).size === focuses.length)
     && typeof breatherUsed === 'boolean'
     && [staminaUsed, secondWindUsed, medicUsed, manaPotionUsed, plotArmor, plotArmorPending, forceUsed, forcePending, revivifyUsed, diplomatUsed, recallUsed, attunedUsed]
@@ -210,7 +225,8 @@ export function recoveryOptions(state: PlayState, sheet: Character, current = pl
   const restLuck = merchant ? 1 + Math.floor((sheet.level - 2) / 4) : rogue ? 1 + Math.floor((sheet.level - 4) / 4) : 0
   const canHeal = !dead && hp !== null && hp !== maxHp
   return {
-    merchant, rogue, breatherLuck: merchant || rogue, restLuck, canRest: !dead && hp !== null && !state.sorcery?.doomed && !current.moxie,
+    merchant, rogue, breatherLuck: merchant || rogue, restLuck,
+    canRest: !dead && hp !== null && !state.sorcery?.doomed && !current.moxie && current.breathing.safeElapsed >= roundsPer.shift,
     breatherFood: canHeal && !current.moxie && !state.breatherUsed && sheet.attributes.might !== undefined,
     stamina: !dead && !current.moxie && !state.staminaUsed && state.fatigue > 0 && sheet.countPerk('endless-stamina') > 0,
     secondWind: canHeal && !conditions.has('incapacitated') && !state.secondWindUsed
@@ -229,24 +245,28 @@ function clearAttunement(state: PlayState): PlayState {
   }
 }
 
-function nextShift(state: PlayState, sheet: Character, age = 1): PlayState {
+function nextShift(state: PlayState, sheet: Character, current: ReturnType<typeof playResources>, age = 1): PlayState {
   const roundForm = state.beastForm?.duration === 'round'
   const healing = nextHealingTurn(state.healing, true)
   const studyDice = ageStudy(state.studyDice, age)
   const alchemy = expireMixtures(state.alchemy)
   const preparedSpells = keepPreparations(state.preparedSpells, ({ duration }) => duration !== 'round')
   const expired = clearAttunement(endWizardShift(advanceWards(state, sheet, []), sheet))
+  const elapsed = age * roundsPer.shift
+  const utilityPotions = elapseUtilityPotions(state.utilityPotions, elapsed)
+  const effects = elapsePassiveEffects(state.effects, elapsed)
+  const breath = advanceBreath(state.breath, elapsed, current.breathing.covered)
   if (!state.breatherUsed && !state.secondWindUsed && !state.medicUsed && !state.forceUsed && !state.forcePending
     && !state.diplomatUsed && !roundForm && !state.rage && !state.barbarianHurt && !state.resistanceEffects && !state.momentum && !state.gunslinger
     && !state.turnCasts && !state.sacrificeUsed && !state.paragonUsed && !state.rallyUsed && !state.guardianUsed && preparedSpells === state.preparedSpells
     && healing === state.healing && studyDice === state.studyDice && alchemy === state.alchemy
-    && expired === state) return state
+    && expired === state && utilityPotions === state.utilityPotions && effects === state.effects && breath === state.breath) return state
   return {
     ...expired, breatherUsed: false, secondWindUsed: undefined, medicUsed: undefined, forceUsed: undefined, forcePending: undefined,
     beastForm: roundForm ? undefined : state.beastForm,
     healing, studyDice, diplomatUsed: undefined, alchemy, rage: undefined, barbarianHurt: undefined, resistanceEffects: undefined,
     momentum: undefined, gunslinger: undefined, turnCasts: undefined, sacrificeUsed: undefined, paragonUsed: undefined, rallyUsed: undefined,
-    guardianUsed: undefined, preparedSpells,
+    guardianUsed: undefined, preparedSpells, utilityPotions, effects, breath,
   }
 }
 
@@ -335,10 +355,14 @@ export function playResources(state: PlayState, sheet: Character) {
   const rage = barbarian && !dead ? state.rage : undefined
   const classImmune = barbarian && sheet.level >= 4 ? murderMode : revelations(sheet.heroClass?.id, sheet.level)
   const formImmune: TrackedCondition[] = beast?.stats['Status Immunities'] === 'Sickened' ? ['sickened'] : []
-  const immune = [...classImmune, ...formImmune]
+  const potions = potionEffects(state.utilityPotions)
+  const passiveImmunities = [...classImmune, ...formImmune]
+  const immune = [...new Set([...passiveImmunities, ...(potions.freedomRounds ? freedomImmunities : [])])]
   const conditions = new Set([...state.conditions, ...state.effects?.map(({ id }) => id) ?? []])
   if (rage) conditions.add('berserk')
-  if (state.breath === roundsWithoutAir) conditions.add('suffocating')
+  if (conditions.has('berserk') && !immune.includes('berserk') && !immune.includes('frightened')) immune.push('frightened')
+  const air = breathing(state, state.breath, breathLimit(sheet, beast), potions.longbreathRounds, potions.freedomRounds, passiveImmunities)
+  if (air.suffocating) conditions.add('suffocating')
   if (!beast && sheet.gear.restrained) conditions.add('restrained')
   if (conditions.has('unconscious')) {
     if (!immune.includes('blinded')) conditions.add('blinded')
@@ -347,14 +371,22 @@ export function playResources(state: PlayState, sheet: Character) {
   for (const id of immune) conditions.delete(id)
   if (conditions.has('unconscious') || conditions.has('paralyzed')) conditions.add('incapacitated')
   if (conditions.has('blinded') || conditions.has('incapacitated') || conditions.has('restrained')) conditions.add('vulnerable')
-  if (conditions.has('berserk')) conditions.delete('frightened')
   const canFocus = !dead && !conditions.has('berserk') && !conditions.has('incapacitated')
+  const gaseous = !!potions.gaseousRounds
+  const canAttack = !dead && !conditions.has('incapacitated') && !gaseous
+  const safeElapsed = conditions.has('suffocating') ? 0 : air.untilSuffocation ?? Number.MAX_SAFE_INTEGER
   const focusNeedsAction = canFocus && conditions.has('dazed')
   const focusLimit = sheet.heroClass?.id === 'wizard' ? 1 + Math.floor((sheet.level + 2) / 4) : 1
   const rushBlocked = dead || conditions.has('restrained') || conditions.has('incapacitated') || conditions.has('prone')
     || !beast && sheet.gear.rushBlockedByLoad || (state.fatigue >= 3 && !sheet.countPerk('endless-stamina'))
-  const speed = dead || conditions.has('restrained') || conditions.has('incapacitated') ? 0 : beast ? beastMovement(beast) : sheet.speed
-  const canCast = canFocus && sheet.gear.castingEquipment?.ready !== false
+  const unrestrainedSpeed = potions.freedomRounds && sheet.gear.restrained !== false && sheet.speedBase !== null
+    ? sheet.speedBase + sheet.speedBonus : sheet.speed
+  const baseSpeed = beast ? beastMovement(beast) : unrestrainedSpeed
+  const movementStopped = dead || conditions.has('restrained') || conditions.has('incapacitated')
+  const speed = movementStopped ? 0 : baseSpeed === null ? null : baseSpeed + potions.speedBonus
+  const flyBase = Math.max(beastFlySpeed(beast), potions.flyingRounds ? potionFlySpeed : 0)
+  const flySpeed = flyBase ? movementStopped ? 0 : flyBase + potions.speedBonus : null
+  const canCast = canFocus && !gaseous && sheet.gear.castingEquipment?.ready !== false
   const burst = sheet.heroClass?.id === 'sorcerer' ? sorcery?.burst ?? 0 : 0
   const castMax = sheet.castMax === null ? null : Math.min(Number.MAX_SAFE_INTEGER, sheet.castMax + burst)
   const quickening = sheet.heroClass?.id === 'sorcerer' ? quickeningLimit(sheet.level) : null
@@ -377,10 +409,14 @@ export function playResources(state: PlayState, sheet: Character) {
   const preparations = usablePreparations.filter((entry) => entry.duration !== 'focus' || preparedFocuses.includes(entry))
   const focusUsed = focuses.length + preparedFocuses.length
   const wards = state.wards?.entries.filter(({ focus }) => !focus || focuses.some(({ id }) => id === focus)) ?? []
-  const armor = (beast ? beastArmor(beast) : sheet.gear.armorRating) + Number(wards.some(({ self }) => self))
+  const armor = (beast ? beastArmor(beast) : sheet.gear.armorRating) + Number(wards.some(({ self }) => self)) + potions.armorAndSaveBonus
+  const saves = potions.armorAndSaveBonus ? sheet.saves.map((save) => ({
+    ...save, difficulty: save.difficulty === null ? null : save.difficulty - potions.armorAndSaveBonus,
+  })) : sheet.saves
   return { maxHp, hp, mana, luck, dead, conditions, immune, classImmune, formImmune, armor, speed, beast,
-    canFocus, canCast, castMax, fastCastMax, focusNeedsAction, rushBlocked, focuses, focusLimit, wards, rage,
-    resistanceEffects: state.resistanceEffects, moxie, preparations, preparedFocuses, focusUsed }
+    canFocus, canCast, canAttack, gaseous, flySpeed, castMax, fastCastMax, focusNeedsAction, rushBlocked, focuses, focusLimit, wards, rage, potions, saves,
+    resistanceEffects: state.resistanceEffects, moxie, preparations, preparedFocuses, focusUsed,
+    invisibleByPotion: !!state.effects?.some(potionInvisibility), breathing: { ...air, safeElapsed } }
 }
 
 export function incomingDamagePreview(state: PlayState, sheet: Character, action: IncomingDamage, current = playResources(state, sheet)) {
@@ -391,11 +427,11 @@ export function incomingDamagePreview(state: PlayState, sheet: Character, action
   if (protector && (!sheet.countPerk('protector') || !weaponDefense || shootingIrons || passedSave)) return
   if ((enemyAttack || passedSave) && action.source !== 'attack' || passedSave && (weaponDefense || current.conditions.has('incapacitated'))) return
   const berserk = current.conditions.has('berserk')
-  if (weaponDefense && (current.beast || current.conditions.has('incapacitated') || action.source !== 'attack' && action.source !== 'spell')) return
+  if (weaponDefense && (!current.canAttack || current.beast || action.source !== 'attack' && action.source !== 'spell')) return
   const weapon = weaponDefense ? weaponDefenseResult(sheet, weaponDefense, berserk) : undefined
   if (weaponDefense && !weapon) return
   if (shootingIrons && (sheet.heroClass?.id !== 'gunslinger' || state.gunslinger?.ironsUsed || current.beast
-    || current.conditions.has('incapacitated') || action.source !== 'attack' || action.total === 0 || !rangedShotWeapon(sheet, shootingIrons)
+    || !current.canAttack || action.source !== 'attack' || action.total === 0 || !rangedShotWeapon(sheet, shootingIrons)
     || (shootingIrons.outcome === 'miss' ? shootingIrons.damage !== undefined || shootingIrons.criticalLuck
       : shootingIrons.outcome !== 'hit' || !natural(shootingIrons.damage)))) return
   if (protector) {
@@ -404,7 +440,7 @@ export function incomingDamagePreview(state: PlayState, sheet: Character, action
     return { damage: action.total - reduction, reductions: reduction ? [{ id: 'defense' as const, amount: reduction }] : [],
       defenseLuck: weapon?.luck, momentum: false }
   }
-  const damage = calculateDamage(action, sheet, { armor: current.armor, beast: current.beast, berserk,
+  const damage = calculateDamage(action, sheet, { armor: current.armor, beast: current.beast, berserk, gaseous: current.gaseous,
     resistance: state.resistanceEffects, weapon: weapon?.reduction, irons: shootingIrons?.damage })
   if (!damage) return
   return { ...damage, defenseLuck: weapon?.luck, momentum: sheet.heroClass?.id === 'fighter' && enemyAttack && (passedSave || damage.damage === 0) }
@@ -415,7 +451,7 @@ export function canSacrifice(state: PlayState, sheet: Character, current = playR
 }
 
 export function guardianAttackPreview(state: PlayState, sheet: Character, action: GuardianAttack, current = playResources(state, sheet)) {
-  if (current.dead || current.conditions.has('incapacitated') || !current.luck || state.guardianUsed || !sheet.countPerk('guardian-angel')) return
+  if (!current.canAttack || !current.luck || state.guardianUsed || !sheet.countPerk('guardian-angel')) return
   if (action.outcome !== 'hit' && action.outcome !== 'miss' && action.outcome !== 'kill'
     || action.critical !== undefined && (action.outcome === 'miss' || action.critical !== 'luck' && action.critical !== 'damage')) return
   const attack = guardianAttacks(sheet, current.beast).find(({ id }) => id === action.weapon)
@@ -426,8 +462,7 @@ export function guardianAttackPreview(state: PlayState, sheet: Character, action
 const hasTwinnedSpell = (sheet: Character) => sheet.heroClass?.id === 'sorcerer' && sheet.level >= 6
 
 export function paragonDamage(state: PlayState, sheet: Character, id: number, current = playResources(state, sheet)) {
-  if (sheet.heroClass?.id !== 'revelator' || sheet.level < 4 || state.paragonUsed || current.dead
-    || current.beast || current.conditions.has('incapacitated')) return
+  if (sheet.heroClass?.id !== 'revelator' || sheet.level < 4 || state.paragonUsed || !current.canAttack || current.beast) return
   const prepared = current.preparations.find((entry) => entry.id === id && entry.delivery === 'imbue')
   return prepared ? imbuedAttack(sheet, prepared)?.damage : undefined
 }
@@ -449,7 +484,7 @@ export function spellCastPreview(state: PlayState, sheet: Character, action: Spe
   const triggering = action.phase === 'trigger'
   const storedPreparation = triggering ? chosenPreparation(state.preparedSpells, action.preparation) : undefined
   const preparation = storedPreparation && current.preparations.includes(storedPreparation) ? storedPreparation : undefined
-  if (triggering ? !current.canFocus || !preparation || preparation.spell !== action.spell || preparation.delivery !== action.delivery : !current.canCast) return
+  if (triggering ? !current.canFocus || current.gaseous || !preparation || preparation.spell !== action.spell || preparation.delivery !== action.delivery : !current.canCast) return
   const wizard = sheet.heroClass?.id === 'wizard'
   const knownSpell = sheet.spells.find(({ entry, temporary }) => entry.id === action.spell
     && (!temporary || state.wizard?.learned?.includes(entry.id)))
@@ -526,7 +561,7 @@ export function roundRequirements(state: PlayState, current: ReturnType<typeof p
   const wardUpkeep = current.wards.filter(({ focus }) => !!focus)
   const maxElapsed = current.moxie || effects.length || regenerations.length || powers || suffocating || roundForm || state.healing?.revived?.pending
     || state.alchemy?.mixtures?.length || wardUpkeep.length ? 1
-    : state.breath === undefined ? Number.MAX_SAFE_INTEGER : roundsWithoutAir - state.breath
+    : current.breathing.safeElapsed
   return { effects, regenerations, powers, suffocating, maxElapsed, wardUpkeep }
 }
 
@@ -610,7 +645,7 @@ export const canUseAlchemy = ({ dead, conditions }: ReturnType<typeof playResour
   !dead && !conditions.has('incapacitated')
 
 export function alchemyCraftReady(state: PlayState, sheet: Character, action: AlchemyCraft, current = playResources(state, sheet)) {
-  if (!canUseAlchemy(current) || !craftableAlchemy(sheet, action.method).some(({ id }) => id === action.item)) return false
+  if (!canUseAlchemy(current) || current.gaseous || !craftableAlchemy(sheet, action.method).some(({ id }) => id === action.item)) return false
   if (action.tools !== 'provided' && (action.tools !== 'carried'
     || !sheet.gear.lines.some(({ item, carried }) => item.id === 'alchemy-tools' && carried > 0))) return false
   return action.method === 'prima-materia' ? studiedCount(state.studyDice) > 0
@@ -622,7 +657,7 @@ export function mixturePreview(state: PlayState, sheet: Character, id: number, r
   if (!mixture || !canUseAlchemy(current)) return
   return mixtureRecovery(mixture, rolls, {
     hp: current.hp, maxHp: current.maxHp, mana: current.mana, maxMana: sheet.mana,
-    sickened: current.conditions.has('sickened'), manaPotionUsed: !!state.manaPotionUsed,
+    sickened: current.conditions.has('sickened'), manaPotionUsed: !!state.manaPotionUsed, utilityPotions: state.utilityPotions,
   })
 }
 
@@ -751,17 +786,39 @@ export function incomingLife(state: PlayState, sheet: Character, action: Receive
   return playResources({ ...state, fatigue: revived.fatigue }, sheet).maxHp ? revived : { ...revived, hp: 0 }
 }
 
-export function applyPlayAction(state: PlayState, sheet: Character, action: PlayAction): PlayState {
-  const next = reducePlayAction(state, sheet, action)
+export function applyPlayAction(state: PlayState, sheet: Character, action: PlayAction, rulings: Decisions['rulings'] = {}): PlayState {
+  let next = reducePlayAction(state, sheet, action, rulings)
+  if (next !== state && (action.type === 'gunslinger-shot' && (action.attemptHarm || action.outcome === 'kill') || action.type === 'guardian-angel' ||
+    action.type === 'paragon-hit' || action.type === 'barbarian-rage' && action.trigger === 'attack' ||
+    action.type === 'waylay' && action.trigger === 'kill' || action.type === 'cast-spell' && (action.attemptHarm || action.harvest?.length))) {
+    next = revealFromPotion(next)
+  }
   return next.moxie && (next.hp ?? 0) > 0 ? { ...next, moxie: undefined, plotArmorPending: false } : next
 }
 
-function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction): PlayState {
+export function applyCharacterPlay(state: Decisions, action: PlayAction): Decisions {
+  const sheet = deriveCharacter(state)
+  const previous = state.play ?? initialPlay
+  const play = applyPlayAction(previous, sheet, action, state.rulings)
+  if (play === previous) return state
+  const updated = { ...state, play }
+  return play.utilityPotions?.gaseous && !previous.utilityPotions?.gaseous ? dropEquippedItems(updated, sheet.gear) : updated
+}
+
+function revealFromPotion(state: PlayState): PlayState {
+  if (!state.effects?.some(potionInvisibility)) return state
+  const effects = state.effects.filter((effect) => !potionInvisibility(effect))
+  return { ...state, effects: effects.length ? effects : undefined }
+}
+
+function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction, rulings: Decisions['rulings']): PlayState {
   const current = playResources(state, sheet)
   const { hp, maxHp, mana, luck, dead } = current
   if ('amount' in action && (!natural(action.amount) || action.amount === 0)) return state
 
   switch (action.type) {
+    case 'attempt-harm':
+      return current.canAttack ? revealFromPotion(state) : state
     case 'damage': {
       if (hp === null || dead) return state
       if (!validMoxieRoll(moxieDamageDie(current, action.amount), action.moxieRoll)) return state
@@ -815,8 +872,9 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
       return next
     }
     case 'gunslinger-shot': {
-      if (sheet.heroClass?.id !== 'gunslinger' || dead || current.beast || current.conditions.has('incapacitated')
+      if (sheet.heroClass?.id !== 'gunslinger' || !current.canAttack || current.beast
         || action.outcome !== 'hit' && action.outcome !== 'miss' && action.outcome !== 'kill' || action.outcome === 'miss' && action.criticalLuck
+        || action.attemptHarm !== undefined && action.attemptHarm !== true
         || !rangedShotWeapon(sheet, action)) return state
       const next = action.ammo ? useCarriedSupply(state, sheet, action.ammo) : state
       return next ? { ...next, gunslinger: { ...afterRangedShot(next.gunslinger, action.outcome, sheet.level), gritUsed: true },
@@ -834,7 +892,7 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
     }
     case 'barbarian-rage': {
       if (sheet.heroClass?.id !== 'barbarian' || dead || (action.trigger === 'attack'
-        ? current.conditions.has('incapacitated') : action.trigger !== 'damage' || !state.barbarianHurt)) return state
+        ? !current.canAttack : action.trigger !== 'damage' || !state.barbarianHurt)) return state
       const rage = state.rage ? { ...state.rage, exerted: true } : { remaining: roundsPer.minute, exerted: true }
       return loseFocus({ ...state, rage, barbarianHurt: undefined })
     }
@@ -874,18 +932,19 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
       const afterFood = action.carriedRation ? useCarriedSupply(state, sheet, 'rations') : state
       if (!afterFood) return state
       return {
-        ...nextShift(afterFood, sheet), hp: sheet.hp, mana: sheet.mana ?? undefined, sorcery: undefined, recallUsed: undefined,
+        ...nextShift(afterFood, sheet, current), hp: sheet.hp, mana: sheet.mana ?? undefined, sorcery: undefined, recallUsed: undefined,
         manaPotionUsed: mana !== null && sheet.mana !== null && mana < sheet.mana ? undefined : state.manaPotionUsed,
         luck: gainLuck(sheet.luck, Number(sheet.ancestry?.id === 'halfling') + recoveryOptions(state, sheet, current).restLuck),
         fatigue: hp === sheet.hp ? Math.max(0, state.fatigue - 1) : state.fatigue,
       }
     }
     case 'breather': {
-      if (dead || current.moxie) return state
+      if (dead || current.moxie || current.breathing.safeElapsed < roundsPer.scene) return state
       const options = recoveryOptions(state, sheet, current)
       const food = action.food && options.breatherFood
       const stamina = action.stamina === true && options.stamina
-      if (!food && !stamina && (!options.breatherLuck || luck === null)) return state
+      if (!food && !stamina && !state.utilityPotions && state.breath === undefined && !state.effects?.some(timedPassiveEffect)
+        && (!options.breatherLuck || luck === null)) return state
       if (action.carriedRation && !food) return state
       const afterFood = action.carriedRation ? useCarriedSupply(state, sheet, 'rations') : state
       if (!afterFood) return state
@@ -893,12 +952,15 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
         ...afterFood, hp: food ? Math.min(maxHp!, hp! + sheet.attributes.might!) : state.hp,
         luck: options.breatherLuck ? gainLuck(luck, 1) : state.luck,
         fatigue: state.fatigue - Number(stamina), breatherUsed: state.breatherUsed || food, staminaUsed: stamina || state.staminaUsed,
+        utilityPotions: elapseUtilityPotions(afterFood.utilityPotions, roundsPer.scene),
+        effects: elapsePassiveEffects(afterFood.effects, roundsPer.scene),
+        breath: advanceBreath(afterFood.breath, roundsPer.scene, current.breathing.covered),
       }
     }
     case 'next-shift': {
-      if (current.moxie) return state
+      if (current.moxie || current.breathing.safeElapsed < roundsPer.shift) return state
       if (action.activity === 'study' && (dead || current.conditions.has('incapacitated'))) return state
-      const next = nextShift(state, sheet)
+      const next = nextShift(state, sheet, current)
       if (action.activity === 'study') {
         const studyDice = addStudy(next.studyDice, 1 + sheet.countPerk('bookworm'))
         return studyDice ? { ...next, studyDice } : state
@@ -908,7 +970,7 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
     }
     case 'next-day': {
       if (current.moxie) return state
-      const next = nextShift(state, sheet, 0)
+      const next = nextShift(state, sheet, current, 0)
       return next.staminaUsed || next.revivifyUsed ? { ...next, staminaUsed: undefined, revivifyUsed: undefined } : next
     }
     case 'study-check': {
@@ -1053,13 +1115,16 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
       const used = { ...state, alchemy: { ...state.alchemy, mixtures: mixtures.length ? mixtures : undefined } }
       if (!recovery) return used
       const cured = recovery.antitoxin ? removeRecordedCondition(used, 'sickened') : used
-      return {
+      const applied = {
         ...cured,
         hp: recovery.healing && hp !== null ? hp + recovery.healing : state.hp,
         mana: recovery.mana && mana !== null ? mana + recovery.mana : state.mana,
         manaPotionUsed: recovery.mana > 0 || state.manaPotionUsed,
         regenerations: recovery.regeneration.length ? [...state.regenerations ?? [], ...recovery.regeneration] : state.regenerations,
+        utilityPotions: recovery.utilityPotions,
+        effects: recovery.potionStatuses.reduce(addPotionStatus, cured.effects),
       }
+      return recovery.potionStatuses.some(({ id }) => id === 'berserk') ? reconcilePlay(applied, sheet) : applied
     }
     case 'critical': {
       if (dead || luck === null) return state
@@ -1171,6 +1236,18 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
       const afterDose = action.carried ? useCarriedSupply(state, sheet, resistanceSupply(action.element)) : state
       return afterDose ? { ...afterDose, resistanceEffects: { ...afterDose.resistanceEffects, [action.element]: roundsPer.hour } } : state
     }
+    case 'utility-potion': {
+      if (dead || hp === null || !isUtilityPotion(action.potion)) return state
+      const potion = action.potion
+      const status = isStatusPotion(potion) ? potionStatus(potion, action.durationRoll) : undefined
+      const utilityPotions = !isStatusPotion(potion) && action.durationRoll === undefined ? startUtilityPotion(state.utilityPotions, potion) : undefined
+      if ((!status && !utilityPotions) || status && current.immune.includes(status.id)) return state
+      const afterDose = action.carried ? useCarriedSupply(state, sheet, utilityPotionItem(action.potion)) : state
+      if (!afterDose) return state
+      if (!status) return { ...afterDose, utilityPotions }
+      const applied = { ...afterDose, effects: addPotionStatus(afterDose.effects, status) }
+      return status.id === 'berserk' ? reconcilePlay(applied, sheet) : applied
+    }
     case 'healing-potion': {
       const { rank, roll } = action
       if (hp === null || maxHp === null || dead || !potionRanks.includes(rank)) return state
@@ -1205,6 +1282,13 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
       const line = sheet.gear.lines.find(({ key }) => key === action.id)
       const supplies = receiveSupply(state.supplies, action.id, line?.quantity ?? 0, action.quantity)
       return supplies ? { ...state, supplies } : state
+    }
+    case 'remember-item': {
+      if (luck === null || luck < 1 || dead || current.conditions.has('incapacitated') || !sheet.countPerk('resourceful')) return state
+      const item = rememberedItemPreview(sheet.gear, action.item, rulings, sheet.countPerk('knife-juggler') > 0)
+      if ('error' in item) return state
+      const supplies = rememberSupply(state.supplies, action.item, item.quantity)
+      return supplies ? { ...state, supplies, luck: luck - 1 } : state
     }
     case 'spend-supply': {
       const line = sheet.gear.lines.find(({ key }) => key === action.id)
@@ -1287,13 +1371,14 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
         rage: healed.rage && healed.rage.remaining > elapsed ? { ...healed.rage, remaining: healed.rage.remaining - elapsed } : undefined,
         barbarianHurt: elapsed === 1 ? healed.barbarianHurt : undefined,
         resistanceEffects: elapseResistance(healed.resistanceEffects, elapsed),
+        utilityPotions: elapseUtilityPotions(healed.utilityPotions, elapsed),
         studyDice: ageStudy(healed.studyDice, elapsedShifts),
         diplomatUsed: elapsedShifts > 0 ? undefined : healed.diplomatUsed,
         rallyUsed: elapsedShifts > 0 ? undefined : healed.rallyUsed,
         guardianUsed: undefined,
         alchemy: expireMixtures(healed.alchemy),
         ...(healed.beastForm?.duration === 'round' && { beastForm: undefined }),
-        breath: state.breath === undefined ? undefined : Math.min(state.breath + elapsed, roundsWithoutAir),
+        breath: advanceBreath(state.breath, elapsed, current.breathing.covered),
         conditions: active.conditions,
         effects: resolved.remaining.length ? resolved.remaining : undefined,
         regenerations: remainingDice.length ? remainingDice : undefined,
@@ -1303,7 +1388,7 @@ function reducePlayAction(state: PlayState, sheet: Character, action: PlayAction
     }
     case 'focus': {
       if (!action.spell) return current.focusUsed || state.focus || state.focuses?.length ? loseFocus(state) : state
-      if (!current.canFocus || current.focusNeedsAction && !action.usesAction
+      if (!current.canFocus || current.gaseous || current.focusNeedsAction && !action.usesAction
         || !sheet.spells.some(({ entry }) => entry.id === action.spell)) return state
       const spells = current.focuses.map(({ id }) => id)
       if (spells.includes(action.spell)) return state

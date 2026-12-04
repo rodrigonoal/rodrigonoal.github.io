@@ -28,6 +28,7 @@ export type SpellCast = {
   targets?: number
   outcome: 'passed' | 'failed' | 'critical'
   unaffected?: true
+  attemptHarm?: true
   critical?: 'luck' | 'damage' | 'spell'
   criticalSkill?: Skill
   criticalAttackStat?: number
@@ -70,6 +71,7 @@ export function spellCastCost(action: SpellCast, { canUpcast = true, deliveryDis
   if (!spell || !delivery || action.outcome !== 'passed' && action.outcome !== 'failed' && action.outcome !== 'critical') return
   const { phase, mode, deliveryMana = 0, lineWidth = 0, lineHeight = 0, damageMana = 0, effectMana = 0, targets, extra, attuned, focus } = action
   if (action.unaffected !== undefined && (action.unaffected !== true || phase === 'prepare' || action.outcome === 'failed')) return
+  if (action.attemptHarm !== undefined && (action.attemptHarm !== true || phase === 'prepare')) return
   const noEffect = action.outcome === 'failed' || action.unaffected
   if (isDelayedDelivery(delivery.id) ? phase !== 'prepare' && phase !== 'trigger' : phase !== undefined || action.preparation !== undefined) return
   if (delivery.id === 'imbue' && phase === 'trigger' ? !between(targets, 1, Number.MAX_SAFE_INTEGER) : targets !== undefined) return

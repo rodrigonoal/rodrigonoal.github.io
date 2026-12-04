@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { statusRules } from '../catalog/status'
 import type { Character } from '../domain/character'
 import { isOverpowerRoll } from '../domain/class-play'
-import { between, natural, roundsPer, roundsWithoutAir } from '../domain/condition-effects'
+import { between, natural, roundsPer } from '../domain/condition-effects'
 import { damageAffinity } from '../domain/damage-play'
 import { roundMoxieInputs, roundRequirements } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { potionStatusSource } from '../domain/utility-potions'
 import type { Moxie } from '../domain/pugilist-play'
 import { regenerationPotency, regenerationSides, resolveRegeneration } from '../domain/potion-play'
 import { validWardUpkeep } from '../domain/ward-play'
@@ -14,6 +15,7 @@ import { integerOptions, QuantityField, SelectField } from './controls'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { MoxieRollField } from './MoxieRollField'
+import { PlayUtilityPotions } from './PlayUtilityPotions'
 
 type Answers = Record<string, { roll?: string; damage?: string; weakDie?: string }>
 const resultNumber = (value?: string) => value ? Number(value) : undefined
@@ -35,7 +37,7 @@ export function PlayRound({ sheet, state, current, act }: {
   const { effects, regenerations, powers, suffocating, maxElapsed, wardUpkeep } = roundRequirements(state, current)
   const wards = wardUpkeep.flatMap(({ id }) => wardResults[id] ? [{ id, ...wardResults[id] }] : [])
   const hasDuration = state.effects?.some(({ duration }) => duration?.kind === 'rounds') || !!state.wizard?.learned?.length
-    || !!current.rage || !!state.resistanceEffects || current.preparations.some(({ duration }) => duration === 'round')
+    || !!current.rage || !!state.resistanceEffects || !!state.utilityPotions || current.preparations.some(({ duration }) => duration === 'round')
   const change = (key: string, field: keyof Answers[string], value: string) =>
     setResults((previous) => ({ ...previous, [key]: { ...previous[key], [field]: value } }))
   const needsWeakDie = effects.map(({ key, damage, damageType }) => damage === 'countdown' && !results[key]?.damage
@@ -87,14 +89,21 @@ export function PlayRound({ sheet, state, current, act }: {
     && (!suffocating || sheet.attributes.might !== undefined && between(Number(airDie), 1, 8))
     && validWardUpkeep(wardUpkeep, wards, !!current.focusNeedsAction)
     && moxieChecks.every(({ source, sides }) => between(resultNumber(moxieResults[source]), 1, sides))
-  const elapsedOptions = maxElapsed <= 1 ? [] : state.breath !== undefined ? [{
-    id: String(maxElapsed), name: t(`Até começar a sufocar · ${maxElapsed} rodadas`, `Until suffocating begins · ${maxElapsed} rounds`),
-  }] : hasDuration ? [
+  const standardTimes = [
     { id: String(roundsPer.minute), name: t('1 minuto · 6 rodadas', '1 minute · 6 rounds') },
     { id: String(roundsPer.scene), name: t('1 Cena · 60 rodadas', '1 Scene · 60 rounds') },
     { id: String(roundsPer.hour), name: t('1 hora · 360 rodadas', '1 hour · 360 rounds') },
     { id: String(roundsPer.shift), name: t('1 Jornada · 2.160 rodadas', '1 Shift · 2,160 rounds') },
-  ] : []
+    ...(state.utilityPotions?.invulnerability ? [{ id: String(roundsPer.day), name: t('1 dia · 4 Jornadas', '1 Day · 4 Shifts') }] : []),
+  ]
+  const longbreath = current.potions.longbreathRounds
+  const elapsedOptions = maxElapsed <= 1 ? [] : state.breath !== undefined ? [
+    ...(longbreath > 1 && longbreath < maxElapsed ? [{
+      id: String(longbreath), name: t(`Até o Fôlego Longo terminar · ${longbreath} rodadas`, `Until Longbreath ends · ${longbreath} rounds`),
+    }] : []),
+    ...standardTimes.filter(({ id }) => Number(id) < maxElapsed && Number(id) !== longbreath),
+    { id: String(maxElapsed), name: t(`Até começar a sufocar · ${maxElapsed} rodadas`, `Until suffocating begins · ${maxElapsed} rounds`) },
+  ] : hasDuration ? standardTimes : []
   const selectedTime = elapsedOptions.find(({ id }) => id === time)?.id ?? ''
   const elapsed = selectedTime ? Number(selectedTime) : 1
 
@@ -104,25 +113,32 @@ export function PlayRound({ sheet, state, current, act }: {
       {round > 0 && <p className="quiet" role="status">{t(`Rodadas registradas · ${round}`, `Rounds recorded · ${round}`)}</p>}
       <div className="play-tracker-buttons">
         {state.breath !== undefined || suffocating
-          ? <button className="text-button" type="button" onClick={() => { act({ type: 'breathe' }); setAirDie('') }}>
+          ? <button className="text-button" type="button" onClick={() => { act({ type: 'breathe' }); setAirDie(''); setTime('') }}>
             {t('Voltei a respirar', 'Resume breathing')}
           </button>
-          : <button className="text-button" type="button" disabled={current.dead} onClick={() => act({ type: 'hold-breath' })}>
+          : <button className="text-button" type="button" disabled={current.dead} onClick={() => { act({ type: 'hold-breath' }); setTime('') }}>
             {t('Registrar falta de ar', 'Start tracking time without air')}
           </button>}
       </div>
-      {state.breath !== undefined && <p className="quiet" role="status">{t(
-        `Sem respirar · ${state.breath} / ${roundsWithoutAir} rodadas`, `Without air · ${state.breath} / ${roundsWithoutAir} rounds`,
-      )}</p>}
+      {state.breath !== undefined && <p className="quiet" role="status">
+        {t('Sem respirar', 'Without air')} · {Math.min(state.breath, current.breathing.limit)} / {current.breathing.limit} {t('rodadas', 'rounds')}
+      </p>}
+      {longbreath > 0 && <p className="quiet" role="status">{current.breathing.protectedNow
+        ? state.breath === undefined ? t('Fôlego Longo · proteção disponível.', 'Longbreath · protection available.')
+          : t('Fôlego Longo · contagem de falta de ar suspensa.', 'Longbreath · time without air is paused.')
+        : t('Fôlego Longo · proteção suspensa enquanto Incapacitado.', 'Longbreath · protection suspended while Incapacitated.')}</p>}
       {current.moxie && <MoxieRollField id="play-round-moxie" sides={current.moxie.sides}
         label={t(`Coragem na rodada · Cd${current.moxie.sides}`, `Moxie this Round · Cd${current.moxie.sides}`)}
         value={moxieResults.round ?? ''} onChange={(value) => setMoxieResults((previous) => ({ ...previous, round: value }))} />}
-      {(effects.length > 0 || suffocating) && <p className="mechanics"><MechanicalText text={t(
-        'Use os resultados da mesa. Aplique Em Chamas no início do turno. Em um dado regressivo, 1 reduz o dado. No Cd4, encerra o efeito.',
-        'Use the results from the table. Apply Burning at the start of your turn. A 1 shrinks a countdown die. On a Cd4, it ends the effect.',
+      {effects.some(({ id }) => id === 'burning') && <p className="mechanics">
+        <MechanicalText text={t('Aplique Em Chamas no início do turno.', 'Apply Burning at the start of your Turn.')} />
+      </p>}
+      {effects.some(({ sides }) => sides) && <p className="mechanics"><MechanicalText text={t(
+        'Use o resultado da mesa. No dado regressivo, 1 reduz o dado. No Cd4, 1 encerra o efeito.',
+        'Use the result from the table. A 1 shrinks a countdown die. On a Cd4, a 1 ends the effect.',
       )} /></p>}
       {(effects.length > 0 || regenerations.length > 0 || powers > 0) && <div className="play-round-effects">{effects.map(({ id, source, key, sides, damage }, index) => {
-        const label = source ? `${statusRules[id][language].name} · ${source}` : statusRules[id][language].name
+        const label = source ? `${statusRules[id][language].name} · ${potionStatusSource(source, language === 'en')}` : statusRules[id][language].name
         const inputId = `play-round-effect-${index}`
         const damageIndex = damageOrder.get(key) ?? -1
         const moxieDie = damageChecks.find(({ source }) => source === damageIndex)?.sides
@@ -225,6 +241,7 @@ export function PlayRound({ sheet, state, current, act }: {
             setUsePlotArmorAfter([])
           }}>{elapsed === 1 ? t('Registrar rodada', 'Record round') : t('Registrar tempo', 'Record elapsed time')}</button>
       </div>
+      {current.hp !== null && <PlayUtilityPotions sheet={sheet} current={current} act={act} inhalants />}
     </div>
   </details>
 }

@@ -43,6 +43,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const [wardUnwilling, setWardUnwilling] = useState(false)
   const [outcome, setOutcome] = useState('')
   const [unaffected, setUnaffected] = useState(false)
+  const [attemptHarm, setAttemptHarm] = useState(false)
   const [critical, setCritical] = useState<SpellCast['critical']>()
   const [criticalSkill, setCriticalSkill] = useState<Skill>()
   const [attackStat, setAttackStat] = useState('')
@@ -141,10 +142,11 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const beforeDiscount = spellCastCost(forPrice, pricing)
   const canAttune = !!beforeDiscount?.deliveryCost && !usedAttunement(state) && !!known?.casts.some(({ discount }) => discount)
   const action = { ...configuration, attuned: canAttune && attuned,
+    attemptHarm: attemptHarm && current.invisibleByPotion && !prepared ? true as const : undefined,
     sorcery: sorcerer ? { hp: quantity(tap), quicken, empower } : undefined }
   const price = spellCastCost({ ...forPrice, attuned: action.attuned }, { ...pricing, attunedEligible: canAttune })
   const ready = (prepared || outcome) && spellCastPreview(state, sheet, action, current)
-  const limit = sorcerer ? sorceryCastLimit({ ...current, canCast: preparation ? current.canFocus : current.canCast }, quicken) : current.castMax
+  const limit = sorcerer ? sorceryCastLimit({ ...current, canCast: preparation ? current.canFocus && !current.gaseous : current.canCast }, quicken) : current.castMax
   const wardFocusMana = appliesWard && canFocus && focus ? Math.max(0, quantity(wardCount)) : 0
   const shortOnMana = price && price.total - (sorcerer ? Math.max(0, quantity(tap)) : 0) + wardFocusMana > (current.mana ?? 0)
   const freesFocus = current.focuses.some(({ id }) => id === spell) || preparation?.delivery === 'glyph' && preparation.duration === 'focus'
@@ -158,6 +160,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       setDelivery('')
       setOutcome('')
       setUnaffected(false)
+      setAttemptHarm(false)
       setExtra('')
       setFocus(false)
       setUsesAction(false)
@@ -202,13 +205,14 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
             {duration && ` · ${durationName(duration)}`}</p>
           <div className="play-tracker-buttons">
             <button type="button" className="text-button" aria-label={t(`Acionar preparo · ${label}`, `Trigger preparation · ${label}`)}
-              disabled={!current.canFocus || preparation?.id === id} onClick={() => {
+              disabled={!current.canFocus || current.gaseous || preparation?.id === id} onClick={() => {
                 setPreparationId(id)
                 setParagon(false)
                 setHarvest(false)
                 setHarvestDraft(initialHarvestDraft)
                 setOutcome('')
                 setUnaffected(false)
+                setAttemptHarm(false)
                 setAttuned(false)
                 setMode('effect')
                 setDamageMana('0')
@@ -234,9 +238,11 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       </ul>}
       {preparation ? <div className="play-tracker-buttons">
         <strong>{t('Acionando', 'Triggering')} · {prepName(preparation)} · {nameOf(spell)}</strong>
-        <button type="button" className="text-button" onClick={() => setPreparationId(undefined)}>{t('Cancelar acionamento', 'Cancel trigger')}</button>
+        <button type="button" className="text-button" onClick={() => { setPreparationId(undefined); setAttemptHarm(false) }}>{t('Cancelar acionamento', 'Cancel trigger')}</button>
       </div> : <>
-        {!current.canCast && <p className="quiet">{t('Confira as condições e o foco empunhado para conjurar.', 'Check your statuses and held Trinket before casting.')}</p>}
+        {!current.canCast && <p className="quiet">{current.gaseous
+          ? t('Conjuração indisponível em Forma Gasosa.', 'Casting is unavailable in Gaseous Form.')
+          : t('Confira as condições e o foco empunhado para conjurar.', 'Check your statuses and held Trinket before casting.')}</p>}
         {spellOptions.length > 10 ? <FilterableSelectField {...spellField} searchLabel={t('Buscar feitiço', 'Search spells')} />
           : <SelectField {...spellField} />}
       </>}
@@ -252,6 +258,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
           setDelivery(value)
           setOutcome('')
           setUnaffected(false)
+          setAttemptHarm(false)
           setDeliveryMana('0')
           setLineWidth('0')
           setLineHeight('0')
@@ -398,6 +405,9 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
           {t('Usar uma ação para se Concentrar (Atordoado)', 'Use an Action to Focus (Dazed)')}</label>}
         {lacksCapacity && <p className="warning">{t('Encerre uma Concentração ativa para manter este feitiço.', 'End an active Focus to maintain this spell.')}</p>}
       </>}
+      {spell && !prepared && current.invisibleByPotion && <label className="check-field"><input type="checkbox"
+        checked={attemptHarm} onChange={(event) => setAttemptHarm(event.target.checked)} />
+        {t('Tentei ferir outro ser com este feitiço', 'I tried to harm another Being with this spell')}</label>}
       <div className="play-tracker-buttons"><button className="button" type="button" disabled={!ready} onClick={() => {
         if (!ready) return
         act(action)
@@ -407,6 +417,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
         if (preparation?.delivery === 'glyph') setPreparationId(undefined)
         setOutcome('')
         setUnaffected(false)
+        setAttemptHarm(false)
         setParagon(false)
         setHarvest(false)
         setHarvestDraft(initialHarvestDraft)

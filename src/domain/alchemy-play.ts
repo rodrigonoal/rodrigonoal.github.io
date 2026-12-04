@@ -2,9 +2,12 @@ import { coinValues } from '../catalog/gear'
 import { alchemyItems } from '../catalog/magic'
 import type { Character } from './character'
 import { between, natural } from './condition-effects'
+import type { ConditionEffect } from './condition-effects'
 import { healingPotionHp, startRegeneration } from './potion-play'
 import type { Regeneration } from './potion-play'
 import { potionRanks, potionSupply } from './supplies'
+import { isStatusPotion, potionStatus, startUtilityPotion, utilityPotionByItem } from './utility-potions'
+import type { UtilityPotions } from './utility-potions'
 
 export const formulaMaterialCost = 5 * coinValues.silver
 export const primaMateriaLimit = 10 * coinValues.gold
@@ -35,7 +38,7 @@ const recoveryFamilies = ['healing', 'mana', 'regeneration'] as const
 const recoveryItems = new Map(recoveryFamilies.flatMap((family) => potionRanks.map((rank) =>
   [potionSupply(family, rank), { family, rank }] as const)))
 export const mixturePotion = (id: string) => recoveryItems.get(id)
-export const hasMixtureRecovery = (id: string) => id === 'antitoxin' || recoveryItems.has(id)
+export const hasMixtureEffect = (id: string) => id === 'antitoxin' || recoveryItems.has(id) || !!utilityPotionByItem(id)
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 
@@ -91,13 +94,19 @@ export function expireMixtures(alchemy: AlchemyPlay | undefined): AlchemyPlay | 
 
 export function mixtureRecovery(mixture: Mixture, rolls: MixtureRolls, current: {
   hp: number | null; maxHp: number | null; mana: number | null; maxMana: number | null; sickened: boolean; manaPotionUsed: boolean
+  utilityPotions?: UtilityPotions
 }) {
-  if (!Array.isArray(rolls) || rolls.length !== 2 || !mixture.items.some(hasMixtureRecovery)) return
+  if (!Array.isArray(rolls) || rolls.length !== 2 || !mixture.items.some(hasMixtureEffect)) return
   const { hp, maxHp, mana, maxMana, sickened, manaPotionUsed } = current
   const potency = mixture.potency ?? 0
-  const result = { healing: 0, mana: 0, antitoxin: false, regeneration: [] as Regeneration[] }
+  const result = {
+    healing: 0, mana: 0, antitoxin: false, regeneration: [] as Regeneration[],
+    utilityPotions: current.utilityPotions, appliedPotions: [] as string[], blockedPotions: [] as string[],
+    potionStatuses: [] as ConditionEffect[],
+  }
   for (const [index, id] of mixture.items.entries()) {
     const potion = mixturePotion(id)
+    const utilityPotion = utilityPotionByItem(id)
     const roll = rolls[index]
     if (potion?.family === 'healing') {
       if (!roll) return
@@ -109,9 +118,22 @@ export function mixtureRecovery(mixture: Mixture, rolls: MixtureRolls, current: 
       if (!manaPotionUsed && result.mana === 0 && mana !== null && maxMana !== null) {
         result.mana = Math.min(maxMana - mana, roll.total + potion.rank)
       }
+    } else if (utilityPotion && isStatusPotion(utilityPotion)) {
+      if (roll !== undefined && (!roll || roll.dice !== undefined || !natural(roll.total))) return
+      const effect = potionStatus(utilityPotion, roll?.total)
+      if (!effect) return
+      result.potionStatuses.push(effect)
+      result.appliedPotions.push(id)
     } else if (roll !== undefined) return
     else if (potion?.family === 'regeneration') result.regeneration.push(startRegeneration(potion.rank, potency))
     else if (id === 'antitoxin') result.antitoxin = true
+    else if (utilityPotion) {
+      const next = startUtilityPotion(result.utilityPotions, utilityPotion)
+      if (next) {
+        result.utilityPotions = next
+        result.appliedPotions.push(id)
+      } else result.blockedPotions.push(id)
+    }
   }
   return result
 }

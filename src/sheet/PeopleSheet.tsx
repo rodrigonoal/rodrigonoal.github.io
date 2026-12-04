@@ -228,6 +228,7 @@ const localizedPerkSlots: Record<string, string> = { initial: 'Starting perk', a
 export function englishSource(source: string): string {
   return englishPeopleNames.get(source)
     ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Recebido em jogo': 'Received in play',
+      'Fabricado em jogo': 'Crafted in play', 'Lembrado com Sempre preparado': 'Recalled with Resourceful',
       'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
     ?? (source.startsWith('Talento de ') ? `Class perk (${englishSource(source.slice('Talento de '.length))})`
       : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
