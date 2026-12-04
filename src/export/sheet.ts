@@ -14,6 +14,8 @@ import { attackCrit, attackInPlay } from '../domain/gear'
 import { beingTypes, damageKindNames, money, skills, stats } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
 import { initialPlay, playResources } from '../domain/play'
+import { holyDiverSaveInEnglish } from '../domain/class-play'
+import { imbuedWeaponLine } from '../domain/prepared-spells'
 import { resistanceElements } from '../domain/damage-play'
 import { regenerationNotation, regenerationPotency, regenerationSides } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
@@ -70,12 +72,18 @@ function sheetPayload(state: Decisions, english: boolean) {
   const sorcery = play.sorcery
   const lifeReturn = play.healing?.revived
   const beastName = current.beast && shownName(current.beast)
+  const twinned = heroClass?.id === 'sorcerer' && sheet.level >= 6
+    ? Object.entries(play.turnCasts ?? {}).filter(([, count]) => count === 1).map(([id]) => shownName(spellById.get(id))).filter(Boolean) : []
   const classNotes = [
     current.rage ? english ? `Rage · ${current.rage.remaining} ${current.rage.remaining === 1 ? 'round' : 'rounds'} remaining`
       : `Fúria · ${current.rage.remaining} ${current.rage.remaining === 1 ? 'rodada restante' : 'rodadas restantes'}` : '',
     heroClass?.id === 'fighter' && play.momentum ? english ? 'Momentum · Favor on next attack' : 'Ímpeto · Vantagem no próximo ataque' : '',
     heroClass?.id === 'gunslinger' && play.gunslinger?.deadeye ? `${english ? 'Deadeye' : 'Mira letal'} · ${play.gunslinger.deadeye}/3` : '',
     heroClass?.id === 'gunslinger' && play.gunslinger?.ironsUsed ? english ? 'Shooting Irons already used this round' : 'Tiro defensivo já usado nesta rodada' : '',
+    twinned.length ? `${english ? 'Twinned Spell · Favor on second casting this Turn' : 'Feitiço gêmeo · Vantagem na segunda conjuração do turno'} · ${twinned.join(', ')}` : '',
+    current.moxie ? english ? `Moxie · alive at 0 HP · Cd${current.moxie.sides}` : `Coragem · vivo a 0 PV · Cd${current.moxie.sides}` : '',
+    heroClass?.id === 'revelator' && play.paragonUsed ? english ? 'Paragon’s Aura used this Round' : 'Aura exemplar usada nesta rodada' : '',
+    play.guardianUsed && sheet.countPerk('guardian-angel') ? english ? 'Guardian Angel used this Round' : 'Anjo da guarda usado nesta rodada' : '',
     sorcery?.spentHp ? english ? `Tap reduces Max HP by ${sorcery.spentHp} until Rest` : `Sacrifício vital reduz os PV máximos em ${sorcery.spentHp} até o Descanso` : '',
     sorcery?.powers.length ? english ? `Overpowered · ${sorcery.powers.length} × Cd4!` : `Poder avassalador · ${sorcery.powers.length} × Cd4!` : '',
     sorcery?.doomed ? english ? 'Death delayed until the countdown ends' : 'Morte adiada até o fim da contagem' : '',
@@ -95,6 +103,8 @@ function sheetPayload(state: Decisions, english: boolean) {
     play.recallUsed && (english ? 'Esoteric Recall · 1 Fatigue for another use before Rest' : 'Repertório flexível · +1 Fadiga por uso antes do Descanso'),
     play.healing?.bonusUsed && (english ? 'Overheal bonus used this Action' : 'Bônus de Cura excedente usado na ação'),
     play.healing?.overflowUsed && (english ? 'Overheal redirected this Turn' : 'Cura excedente transferida no turno'),
+    play.rallyUsed && sheet.countPerk('rally') > 0 && (english ? 'Rally used this Shift' : 'Brado inspirador usado na Jornada'),
+    play.sacrificeUsed && sheet.countPerk('selfless') > 0 && (english ? 'Selfless used this Turn' : 'Sacrifício usado no turno'),
   ].filter((note): note is string => typeof note === 'string')
   const talents = sheet.perks.map(({ entry, source, slot, decision }) => {
     const variant = decision?.variant
@@ -158,9 +168,12 @@ function sheetPayload(state: Decisions, english: boolean) {
       ...(studiedCount(play.studyDice) > 0 && { dadosDeEstudo: { total: studiedCount(play.studyDice), expiramPorJornada: play.studyDice } }),
       ...(play.alchemy?.mixtures?.length && { misturas: play.alchemy.mixtures.map(({ items }) =>
         items.map((id) => ({ id, nome: shownName(alchemicalItems.get(id)) }))) }),
-      ...(play.preparedSpells?.entries.length && { preparosDeFeitico: play.preparedSpells.entries.map(({ id, spell, delivery, label }) => ({
-        id, feitico: spell, nome: shownName(spellById.get(spell)), entrega: delivery, localOuArma: label,
-      })) }),
+      ...(current.preparations.length > 0 && { preparosDeFeitico: current.preparations.map(({ id, spell, delivery, label, duration, weapon }) => {
+        const line = weapon && imbuedWeaponLine(sheet, weapon)
+        const localized = english && line && weapon ? `${line.item.original}${line.quantity > 1 ? ` (${weapon.copy})` : ''}` : label
+        return { id, feitico: spell, nome: shownName(spellById.get(spell)), entrega: delivery, localOuArma: localized,
+          ...(duration && { duracao: duration }) }
+      }) }),
       ...(current.wards.length > 0 && { protecao: current.wards.map(({ id, count, self, focus, unwilling }) => ({
         id, alvos: count, incluiPersonagem: self, concentracao: focus, alvosInvoluntarios: unwilling,
       })) }),
@@ -277,6 +290,8 @@ function localizeSave(save: Sheet['saves'][number]) {
     : save.id === 'reflex' ? { name: 'Reflex', attributes: ['Dexterity', 'Awareness'], text: 'Evade attacks, traps and sudden harm.' }
     : { name: 'Will', attributes: ['Reason', 'Presence'], text: 'Resist charms, terror and mental control.' }
   return { ...save, ...localized, modifiers: save.modifiers.map((note) => {
+    const holyDiver = holyDiverSaveInEnglish(note)
+    if (holyDiver) return holyDiver
     if (note.startsWith('Contra Amedrontado')) return 'Reroll one failed save against being Frightened.'
     if (note.startsWith('Ignore')) return 'Ignore Hinder on Reflex saves.'
     if (note.startsWith('Role')) return 'Roll two d20s and use the higher roll.'

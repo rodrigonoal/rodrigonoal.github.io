@@ -7,6 +7,7 @@ import type { Decisions, Issue, IssueReporter, Stat } from './choices';
 import { classGrowth, maxHpForLevel } from './progress';
 import type { LevelChoices } from './progress';
 import { activeFeatureRevision } from './feature-revision';
+import { holyDiverSaves } from './class-play';
 import classReference from '../catalog/class-reference.json';
 import type { Feature, HeroClass } from '../catalog/people';
 
@@ -284,6 +285,8 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 					'Contra Amedrontado, rerrole uma falha uma vez por teste de resistência.',
 				]
 			: [];
+	const holyDiver = heroClass?.id === 'revelator' && level >= 10;
+	const blessing = holyDiver ? [holyDiverSaves.bless.pt] : [];
 	const saves = [
 		{
 			id: 'endure',
@@ -293,7 +296,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 				glossary.saves.endure,
 				['might'],
 				'Resista a venenos, temperaturas extremas, contenções, petrificação e outros efeitos físicos.',
-				[],
+				blessing,
 			),
 		},
 		{
@@ -306,7 +309,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 				glossary.saves.reflex,
 				['dexterity', 'awareness'],
 				'Evite ataques, explosões, armadilhas e efeitos súbitos.',
-				reflexNotes,
+				[...reflexNotes, ...blessing],
 			),
 		},
 		{
@@ -319,7 +322,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 				glossary.saves.will,
 				['reason', 'presence'],
 				'Resista a encantamentos, medo, controle psíquico e outros efeitos mentais.',
-				will,
+				[...will, ...blessing, ...(holyDiver ? [holyDiverSaves.exalt.pt] : [])],
 			),
 		},
 	];

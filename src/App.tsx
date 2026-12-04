@@ -35,6 +35,7 @@ import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { Combat, Gear } from './sheet/GearSheet'
+import { holyDiverSaveInEnglish, holyDiverSaves } from './domain/class-play'
 import { draconicName, elementName } from './catalog/draconic'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
@@ -282,6 +283,8 @@ function Resources({ sheet, play = false, compact = false, current }: Pick<Sheet
   </>
   return <Section id="recursos" title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
     {play && <SaveTooltips saves={sheet.saves} />}
+    {play && sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="mechanics">
+      {t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)} {t(holyDiverSaves.exalt.pt, holyDiverSaves.exalt.en)}</p>}
     {compact ? <details className="reference play-speed">
       <summary><span>{t('Velocidade', 'Speed')}</span>
         <strong>{speed === null ? '—' : `${formatDistance(speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
@@ -380,6 +383,8 @@ function TooltipGroup({ className, items }: { className: string; items: { id: st
 }
 
 function translateModifier(text: string) {
+  const holyDiver = holyDiverSaveInEnglish(text)
+  if (holyDiver) return holyDiver
   if (text.startsWith('Contra Amedrontado')) return 'Reroll one failed save against being Frightened.'
   if (text.startsWith('Ignore')) return 'Ignore Hinder on Reflex saves.'
   if (text.startsWith('Role')) return 'Roll two d20s and use the higher roll.'
@@ -568,6 +573,7 @@ export default function App() {
             <div className="play-primary">
               <Combat {...props} play berserk={currentPlay.conditions.has('berserk')} incapacitated={currentPlay.conditions.has('incapacitated')}
                 deadeye={sheet.heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined}
+                preparations={currentPlay.preparations}
                 spendAmmo={(id) => dispatch({ play: { type: 'spend-supply', id, quantity: 1 } })} />
               {!narrowPlay && <PlayMagic sheet={sheet} />}
             </div>

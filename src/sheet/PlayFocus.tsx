@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { spellById } from '../domain/abilities'
 import type { Character } from '../domain/character'
 import type { PlayAction, playResources } from '../domain/play'
 import { SelectField } from './controls'
@@ -13,16 +14,17 @@ export function PlayFocus({ sheet, current, act }: {
   const [usesAction, setUsesAction] = useState(false)
   const [maintenanceSpell, setMaintenanceSpell] = useState('')
   const [outcome, setOutcome] = useState('')
-  const { focuses, focusLimit, focusNeedsAction, canFocus } = current
+  const { focuses, preparedFocuses, focusUsed, focusLimit, focusNeedsAction, canFocus } = current
   const focusIds = focuses.map(({ id }) => id)
   const selfPolymorph = !!current.beast && focusIds.includes('polymorph')
   const singleFocus = focusLimit === 1
+  const selectingCurrent = singleFocus && !preparedFocuses.length
   const enabled = canFocus && (!focusNeedsAction || usesAction)
   const eligible = sheet.spells.map(({ entry }) => entry).filter(({ id }) => singleFocus || !focusIds.includes(id))
   const maintainable = focuses.filter(({ id }) => !current.wards.some(({ focus }) => focus === id))
   const chosen = maintainable.find(({ id }) => id === maintenanceSpell) ?? (maintainable.length === 1 ? maintainable[0] : undefined)
 
-  if (!sheet.spells.length) return null
+  if (!sheet.spells.length && !preparedFocuses.length) return null
 
   return <div className="play-focus">
     {focusNeedsAction && <label className="check-field">
@@ -30,7 +32,7 @@ export function PlayFocus({ sheet, current, act }: {
       {t('Gastar uma ação para se Concentrar (Atordoado)', 'Use an Action to Focus (Dazed)')}
     </label>}
     {!singleFocus && <>
-      <p className="quiet">{t(`Feitiços em Concentração · ${focuses.length} / ${focusLimit}`, `Focused spells · ${focuses.length} / ${focusLimit}`)}</p>
+      <p className="quiet">{t(`Feitiços em Concentração · ${focusUsed} / ${focusLimit}`, `Focused spells · ${focusUsed} / ${focusLimit}`)}</p>
       {focuses.length > 0 && <ul className="play-status-list">
         {focuses.map((spell) => <li className="play-focus-effect" key={spell.id}>
           <strong>{displayName(language, spell)}{spell.additionalEffect && ` + ${displayName(language, spell.additionalEffect)}`}</strong>
@@ -42,9 +44,18 @@ export function PlayFocus({ sheet, current, act }: {
         </li>)}
       </ul>}
     </>}
-    <SelectField id="play-focus" label={singleFocus ? t('Feitiço em Concentração', 'Focused spell') : t('Iniciar Concentração', 'Start Focus')}
-      value={singleFocus ? focusIds[0] ?? '' : ''} disabled={!enabled || !singleFocus && focuses.length >= focusLimit}
-      blank={singleFocus ? t('Nenhum', 'None') : t('Selecione', 'Select')} options={eligible.map((spell) => ({
+    {preparedFocuses.length > 0 && <ul className="play-status-list" aria-label={t('Preparos em Concentração', 'Focused preparations')}>
+      {preparedFocuses.map(({ id, spell, label }) => <li className="play-focus-effect" key={id}>
+        <strong>{displayName(language, spellById.get(spell)!)} · {label}</strong>
+        <button className="text-button play-focus-release" type="button" onClick={() => act({ type: 'remove-preparation', id })}>
+          {t('Encerrar preparo', 'End preparation')}
+        </button>
+      </li>)}
+    </ul>}
+    <SelectField id="play-focus" label={selectingCurrent ? t('Feitiço em Concentração', 'Focused spell')
+      : singleFocus ? t('Trocar Concentração', 'Replace Focus') : t('Iniciar Concentração', 'Start Focus')}
+      value={selectingCurrent ? focusIds[0] ?? '' : ''} disabled={!enabled || !singleFocus && focusUsed >= focusLimit}
+      blank={selectingCurrent ? t('Nenhum', 'None') : t('Selecione', 'Select')} options={eligible.map((spell) => ({
         id: spell.id, name: displayName(language, spell),
       }))} onChange={(spell) => {
         act({ type: 'focus', spell: spell || undefined, usesAction })

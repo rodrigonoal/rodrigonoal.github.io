@@ -4,14 +4,16 @@ import type { Character } from '../domain/character'
 import { isOverpowerRoll } from '../domain/class-play'
 import { between, natural, roundsPer, roundsWithoutAir } from '../domain/condition-effects'
 import { damageAffinity } from '../domain/damage-play'
-import { roundRequirements } from '../domain/play'
+import { roundMoxieInputs, roundRequirements } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
+import type { Moxie } from '../domain/pugilist-play'
 import { regenerationPotency, regenerationSides, resolveRegeneration } from '../domain/potion-play'
 import { validWardUpkeep } from '../domain/ward-play'
 import type { WardUpkeep } from '../domain/ward-play'
 import { integerOptions, QuantityField, SelectField } from './controls'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { MoxieRollField } from './MoxieRollField'
 
 type Answers = Record<string, { roll?: string; damage?: string; weakDie?: string }>
 const resultNumber = (value?: string) => value ? Number(value) : undefined
@@ -27,11 +29,13 @@ export function PlayRound({ sheet, state, current, act }: {
   const [powerDice, setPowerDice] = useState<{ first?: string; total?: string }[]>([])
   const [time, setTime] = useState('')
   const [wardResults, setWardResults] = useState<Record<number, Omit<WardUpkeep, 'id'>>>({})
+  const [moxieResults, setMoxieResults] = useState<Partial<Record<'round' | number, string>>>({})
+  const [usePlotArmorAfter, setUsePlotArmorAfter] = useState<number[]>([])
   const round = state.rounds ?? 0
   const { effects, regenerations, powers, suffocating, maxElapsed, wardUpkeep } = roundRequirements(state, current)
   const wards = wardUpkeep.flatMap(({ id }) => wardResults[id] ? [{ id, ...wardResults[id] }] : [])
   const hasDuration = state.effects?.some(({ duration }) => duration?.kind === 'rounds') || !!state.wizard?.learned?.length
-    || !!current.rage || !!state.resistanceEffects
+    || !!current.rage || !!state.resistanceEffects || current.preparations.some(({ duration }) => duration === 'round')
   const change = (key: string, field: keyof Answers[string], value: string) =>
     setResults((previous) => ({ ...previous, [key]: { ...previous[key], [field]: value } }))
   const needsWeakDie = effects.map(({ key, damage, damageType }) => damage === 'countdown' && !results[key]?.damage
@@ -41,6 +45,16 @@ export function PlayRound({ sheet, state, current, act }: {
     damage: damage ? resultNumber(results[key]?.damage) : undefined,
     weakDie: needsWeakDie[index] ? resultNumber(results[key]?.weakDie) : undefined,
   }))
+  const moxieRound = current.moxie ? resultNumber(moxieResults.round) : undefined
+  const moxieHits = Object.fromEntries(Object.entries(moxieResults)
+    .filter(([id, value]) => id !== 'round' && value).map(([id, value]) => [id, Number(value)]))
+  const { checks: moxieChecks, plotArmor } = roundMoxieInputs(state, sheet, answers, {
+    round: moxieRound, hits: moxieHits, plotArmorAfter: usePlotArmorAfter,
+  }, current)
+  const plotArmorAfter = usePlotArmorAfter.filter((source) => plotArmor.some((hit) => hit.source === source))
+  const damageChecks = moxieChecks.filter((check): check is { source: number; sides: Moxie['sides'] } => typeof check.source === 'number')
+  const damageOrder = new Map(effects.filter(({ damage }) => !!damage).map(({ key }, index) => [key, index]))
+  const checkedHits = Object.fromEntries(damageChecks.map(({ source }) => [source, moxieHits[source]]))
   const complete = effects.every(({ sides, damage }, index) => (
     (!sides || between(answers[index].roll, 1, sides))
       && (damage === 'table' ? natural(answers[index].damage) : answers[index].damage === undefined || natural(answers[index].damage))
@@ -72,6 +86,7 @@ export function PlayRound({ sheet, state, current, act }: {
   const ready = complete && powerResults.every(isOverpowerRoll) && regenerations.every((effect, index) => resolveRegeneration(effect, healing[index], false))
     && (!suffocating || sheet.attributes.might !== undefined && between(Number(airDie), 1, 8))
     && validWardUpkeep(wardUpkeep, wards, !!current.focusNeedsAction)
+    && moxieChecks.every(({ source, sides }) => between(resultNumber(moxieResults[source]), 1, sides))
   const elapsedOptions = maxElapsed <= 1 ? [] : state.breath !== undefined ? [{
     id: String(maxElapsed), name: t(`Até começar a sufocar · ${maxElapsed} rodadas`, `Until suffocating begins · ${maxElapsed} rounds`),
   }] : hasDuration ? [
@@ -99,6 +114,9 @@ export function PlayRound({ sheet, state, current, act }: {
       {state.breath !== undefined && <p className="quiet" role="status">{t(
         `Sem respirar · ${state.breath} / ${roundsWithoutAir} rodadas`, `Without air · ${state.breath} / ${roundsWithoutAir} rounds`,
       )}</p>}
+      {current.moxie && <MoxieRollField id="play-round-moxie" sides={current.moxie.sides}
+        label={t(`Coragem na rodada · Cd${current.moxie.sides}`, `Moxie this Round · Cd${current.moxie.sides}`)}
+        value={moxieResults.round ?? ''} onChange={(value) => setMoxieResults((previous) => ({ ...previous, round: value }))} />}
       {(effects.length > 0 || suffocating) && <p className="mechanics"><MechanicalText text={t(
         'Use os resultados da mesa. Aplique Em Chamas no início do turno. Em um dado regressivo, 1 reduz o dado. No Cd4, encerra o efeito.',
         'Use the results from the table. Apply Burning at the start of your turn. A 1 shrinks a countdown die. On a Cd4, it ends the effect.',
@@ -106,6 +124,9 @@ export function PlayRound({ sheet, state, current, act }: {
       {(effects.length > 0 || regenerations.length > 0 || powers > 0) && <div className="play-round-effects">{effects.map(({ id, source, key, sides, damage }, index) => {
         const label = source ? `${statusRules[id][language].name} · ${source}` : statusRules[id][language].name
         const inputId = `play-round-effect-${index}`
+        const damageIndex = damageOrder.get(key) ?? -1
+        const moxieDie = damageChecks.find(({ source }) => source === damageIndex)?.sides
+        const plot = plotArmor.find((choice) => choice.source === damageIndex)
         return <fieldset className="play-round-effect" key={key}>
           <legend>{label}</legend>
           {sides && <SelectField id={`${inputId}-die`} label={t(`Resultado do Cd${sides}`, `Cd${sides} result`)}
@@ -121,6 +142,14 @@ export function PlayRound({ sheet, state, current, act }: {
                 value={results[key]?.damage ?? ''} onChange={(value) => change(key, 'damage', value)} />
             </div>
           </details>}
+          <MoxieRollField id={`${inputId}-moxie`} sides={moxieDie} value={moxieResults[damageIndex] ?? ''}
+            onChange={(value) => setMoxieResults((previous) => ({ ...previous, [damageIndex]: value }))} />
+          {plot && <label className="check-field"><input type="checkbox" checked={plotArmorAfter.includes(damageIndex)}
+            onChange={(event) => {
+              const checked = event.target.checked
+              setUsePlotArmorAfter((previous) => checked ? [...previous, damageIndex] : previous.filter((source) => source !== damageIndex))
+            }} />{t(`Proteção do Enredo · 1 Sorte para recuperar ${plot.healed} PV`,
+              `Plot Armor · Spend 1 Luck to recover ${plot.healed} HP`)}</label>}
         </fieldset>
       })}
         {regenerations.map((effect, index) => {
@@ -184,13 +213,16 @@ export function PlayRound({ sheet, state, current, act }: {
         <button className="button" type="button" disabled={!ready || current.dead || !between(elapsed, 1, Number.MAX_SAFE_INTEGER - round)}
           onClick={() => {
             act({ type: 'resolve-round', round, elapsed, effects: answers, suffocation: suffocating ? Number(airDie) : undefined,
-              regeneration: healing, overpower: powerResults, wards })
+              regeneration: healing, overpower: powerResults, wards,
+              moxie: moxieChecks.length || plotArmorAfter.length ? { round: moxieRound, hits: checkedHits, plotArmorAfter } : undefined })
             setResults({})
             setAirDie('')
             setHealingDice([])
             setPowerDice([])
             setTime('')
             setWardResults({})
+            setMoxieResults({})
+            setUsePlotArmorAfter([])
           }}>{elapsed === 1 ? t('Registrar rodada', 'Record round') : t('Registrar tempo', 'Record elapsed time')}</button>
       </div>
     </div>

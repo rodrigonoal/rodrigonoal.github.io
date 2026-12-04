@@ -1,4 +1,4 @@
-import { natural } from './condition-effects'
+import { between, natural } from './condition-effects'
 
 export type StudyDice = [number, number, number, number]
 const empty: StudyDice = [0, 0, 0, 0]
@@ -9,17 +9,19 @@ export function isStudyDice(value: unknown): value is StudyDice {
   return Array.isArray(value) && value.length === 4 && value.every(natural) && natural(studiedCount(value as StudyDice))
 }
 
-export function addStudy(dice: StudyDice | undefined, quantity: number): StudyDice | undefined {
-  if (!natural(quantity) || !natural(studiedCount(dice) + quantity)) return
-  const [first, second, third, fourth] = dice ?? empty
-  return [first, second, third, fourth + quantity]
+export function addStudy(dice: StudyDice | undefined, quantity: number, shifts = 4): StudyDice | undefined {
+  if (!between(shifts, 1, 4) || !natural(quantity) || !natural(studiedCount(dice) + quantity)) return
+  const next: StudyDice = [...(dice ?? empty)]
+  next[shifts - 1] += quantity
+  return next
 }
 
-export function spendStudy(dice: StudyDice | undefined): StudyDice | undefined {
-  const earliest = dice?.findIndex((count) => count > 0) ?? -1
-  if (!dice || earliest < 0) return
+export function spendStudy(dice: StudyDice | undefined, shifts?: number): StudyDice | undefined {
+  if (!dice || shifts !== undefined && !between(shifts, 1, 4)) return
+  const bucket = shifts === undefined ? dice.findIndex((count) => count > 0) : shifts - 1
+  if (!dice[bucket]) return
   const next: StudyDice = [...dice]
-  next[earliest]--
+  next[bucket]--
   return next
 }
 

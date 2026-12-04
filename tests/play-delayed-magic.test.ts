@@ -11,7 +11,7 @@ const wizard = advancedPlayClass('wizard', 10)
 const sheet = deriveCharacter(wizard)
 const play: PlayState = { hp: 12, mana: 10, fatigue: 0, conditions: [], breatherUsed: false }
 const glyph: SpellCast = { type: 'cast-spell', spell: 'burn', delivery: 'glyph', phase: 'prepare',
-  outcome: 'passed', preparation: { label: 'Pórtico norte', clearSpace: true } }
+  outcome: 'passed', preparation: { label: 'Pórtico norte', clearSpace: true, duration: 'focus' } }
 const ward: SpellCast = { type: 'cast-spell', spell: 'ward', delivery: 'aura', mode: 'effect', outcome: 'passed',
   ward: { count: 2, self: true, unwilling: false }, focus: true }
 const react: WardReaction = { type: 'ward-reaction', id: 1, source: 'attack', target: 'self',
@@ -37,6 +37,21 @@ describe('Glifo e Imbuir na sessão', () => {
     expect(applyPlayAction(activated, sheet, glyph).preparedSpells?.entries[0].id).toBe(2)
   })
 
+  it('favorece o acionamento do Glifo como segunda conjuração e devolve só a Mana gasta nessa etapa', () => {
+    const caster = deriveCharacter({ ...advancedPlayClass('sorcerer', 6), perks: { initial: { id: 'quality-assurance' } } })
+    expect(caster.issues).toEqual([])
+    const placed = applyPlayAction(play, caster, glyph)
+    expect(placed).toMatchObject({ mana: 8, turnCasts: { burn: 1 } })
+    const trigger = { ...glyph, phase: 'trigger', mode: 'both', damageMana: 2, outcome: 'failed', preparation: { id: 1 } } as const
+    const noCost = { ...trigger, mode: 'effect', damageMana: 0 } as const
+    expect(spellCastPreview(placed, caster, noCost)).toMatchObject({ mana: 0, refund: 0, favored: true })
+    expect(applyPlayAction(placed, caster, noCost).mana).toBe(8)
+    expect(spellCastPreview(placed, caster, trigger)).toMatchObject({ mana: 3, refund: 1, favored: true })
+    const resolved = applyPlayAction(placed, caster, trigger)
+    expect(resolved).toMatchObject({ mana: 6, turnCasts: { burn: 2 }, preparedSpells: { entries: [] } })
+    expect(applyPlayAction(resolved, caster, trigger)).toBe(resolved)
+  })
+
   it('mantém a arma imbuída, usa os alvos do ataque e preserva o preparo nos formatos de leitura', () => {
     const prep = { ...glyph, delivery: 'imbue', preparation: { label: 'Lança da aliada' } }
     const imbued = applyPlayAction(play, sheet, prep)
@@ -48,6 +63,7 @@ describe('Glifo e Imbuir na sessão', () => {
     const critical = { ...activate, mode: 'damage', outcome: 'critical', critical: 'damage' } as const
     expect(spellCastPreview(imbued, weaponDrawn, { ...critical, criticalSkill: 'arcana' })).toBeUndefined()
     expect(spellCastPreview(imbued, weaponDrawn, { ...critical, criticalAttackStat: 7 })?.criticalDamage).toBe(7)
+    expect(spellCastPreview(imbued, weaponDrawn, { ...critical, mode: 'effect', criticalAttackStat: 7 })?.criticalDamage).toBe(7)
     const active = applyPlayAction(imbued, weaponDrawn, activate)
     expect(active).toMatchObject({ mana: 7, preparedSpells: { entries: [{ id: 1, delivery: 'imbue' }] } })
     const again = applyPlayAction(active, weaponDrawn, activate)
@@ -55,7 +71,8 @@ describe('Glifo e Imbuir na sessão', () => {
     const enraged: PlayState = { ...again, conditions: ['berserk'] }
     expect(applyPlayAction(enraged, weaponDrawn, activate)).toBe(enraged)
     const exported = JSON.parse(serializeSheet({ ...wizard, play: again }, true))
-    expect(exported.recursos.preparosDeFeitico).toEqual([{ id: 1, feitico: 'burn', entrega: 'imbue', nome: 'Burn', localOuArma: 'Lança da aliada' }])
+    expect(exported.recursos.preparosDeFeitico).toEqual([{ id: 1, feitico: 'burn', entrega: 'imbue', nome: 'Burn',
+      localOuArma: 'Lança da aliada', duracao: 'round' }])
     expect(serializeMarkdown({ ...wizard, play: again }, true)).toContain('Lança da aliada · Imbue · Burn')
     const removed = applyPlayAction(again, sheet, { type: 'remove-preparation', id: 1 })
     expect(removed.preparedSpells).toMatchObject({ next: 2, entries: [] })
@@ -78,6 +95,44 @@ describe('Glifo e Imbuir na sessão', () => {
     expect(basic.preparedSpells?.entries[0].basic).toBe(true)
     expect(applyPlayAction(basic, sheet, trigger)).toBe(basic)
     expect(applyPlayAction(basic, sheet, { ...trigger, damageMana: 0 }).preparedSpells?.entries).toEqual([])
+  })
+
+  it('encerra preparos comuns na rodada e reserva vagas separadas para dois Glifos do mesmo feitiço em Concentração', () => {
+    const apprentice = deriveCharacter(advancedPlayClass('wizard', 2))
+    const round = { type: 'resolve-round', round: 0, elapsed: 1, effects: [] } as const
+    const short = applyPlayAction(play, apprentice, { ...glyph, preparation: { label: 'Pátio', clearSpace: true } })
+    expect(short.preparedSpells?.entries[0].duration).toBe('round')
+    expect(applyPlayAction(short, apprentice, { ...round, effects: [] }).preparedSpells).toMatchObject({ next: 2, entries: [] })
+    const first = applyPlayAction(play, apprentice, glyph)
+    const second = applyPlayAction(first, apprentice, { ...glyph, preparation: { label: 'Pátio', clearSpace: true, duration: 'focus' } })
+    expect(playResources(second, apprentice)).toMatchObject({ focusLimit: 2, focusUsed: 2 })
+    expect(playResources(second, apprentice).preparedFocuses.map(({ id }) => id)).toEqual([1, 2])
+    expect(applyPlayAction(second, apprentice, { type: 'focus', spell: 'light' })).toBe(second)
+    const activated = applyPlayAction(second, apprentice, { ...glyph, phase: 'trigger', preparation: { id: 1 }, mode: 'effect', focus: true })
+    expect(playResources(activated, apprentice)).toMatchObject({ focusUsed: 2, focuses: [{ id: 'burn' }], preparedFocuses: [{ id: 2 }] })
+    expect(applyPlayAction(activated, apprentice, { type: 'release-focus', spell: 'burn' }).preparedSpells?.entries[0].id).toBe(2)
+    expect(applyPlayAction(activated, apprentice, { type: 'damage', amount: 5 })).toMatchObject({ focuses: undefined, preparedSpells: { entries: [] } })
+    const legacy = { ...short, preparedSpells: { next: 2, entries: short.preparedSpells!.entries.map(({ duration: _duration, ...entry }) => entry) } }
+    expect(isPlayState(legacy)).toBe(true)
+    expect(applyPlayAction(legacy, apprentice, { ...round, effects: [] }).preparedSpells?.entries[0].id).toBe(1)
+  })
+
+  it('mantém uma Armadilha de raízes sem Mana na entrega e libera a vaga ao acioná-la', () => {
+    const camper = deriveCharacter({ ...wizard, spells: { ...wizard.spells, 'class-4': 'sprout' },
+      perks: { initial: { id: 'snareroot-trapper' } } })
+    const trap = { ...glyph, spell: 'sprout', preparation: { label: 'Pórtico norte', clearSpace: true, duration: 'snareroot' } } as const
+    expect(camper.issues).toEqual([])
+    expect(applyPlayAction(play, sheet, trap)).toBe(play)
+    const first = applyPlayAction(play, camper, trap)
+    expect(first).toMatchObject({ mana: 10, preparedSpells: { entries: [{ id: 1, duration: 'snareroot' }] } })
+    expect(playResources(first, camper).focusUsed).toBe(0)
+    const advanced = applyPlayAction(first, camper, { type: 'next-shift' })
+    expect(advanced.preparedSpells).toEqual(first.preparedSpells)
+    const second = { ...trap, preparation: { ...trap.preparation, label: 'Barranco distante' } }
+    expect(applyPlayAction(advanced, camper, second)).toBe(advanced)
+    const triggered = applyPlayAction(advanced, camper, { ...trap, phase: 'trigger', preparation: { id: 1 }, mode: 'damage', damageMana: 1 })
+    expect(triggered).toMatchObject({ mana: 9, preparedSpells: { entries: [] } })
+    expect(applyPlayAction(triggered, camper, second).preparedSpells?.entries[0].id).toBe(2)
   })
 
   it('sustenta mil sequências com custo, recarga, identidade e proteção contra reenvio', () => {

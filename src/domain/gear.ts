@@ -327,10 +327,12 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
   const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
-  const damage = dice(profile.damage, profile.die, steps, bonus, { countdown: metal?.countdown })
+  const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
+  const exalt = holyDiver && (profile.die || steps > 0)
+  const damage = dice(profile.damage, profile.die, steps, bonus + Number(exalt), { countdown: metal?.countdown })
   const defenseDie = active.includes('defense') ? weaponDie(profile.damage, steps, bonus, { countdown: metal?.countdown }) : undefined
   const alternativeDamage = brawl && abilities.countPerk('dusted-knuckle')
-    ? dice(4, true, steps, metal?.damage ?? 0, { countdown: metal?.countdown, exploding: true }) : null
+    ? dice(4, true, steps, (metal?.damage ?? 0) + Number(holyDiver), { countdown: metal?.countdown, exploding: true }) : null
   const isBarbarian = abilities.heroClass?.id === 'barbarian'
   const murderBonus = Math.floor(abilities.level / 4)
   const rageDamage = isBarbarian && (profile.die || steps > 0) ? dice(profile.damage, profile.die, steps + 1,
@@ -348,6 +350,11 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (restrained) notes.push({ id: 'restrained', pt: 'Contido: seus ataques têm Desvantagem. Consulte as condições iniciais.', en: 'Restrained: your attacks are Hindered. Check your starting conditions.' })
   if (profile.ammo && !ammo?.length) notes.push({ id: 'no-ammunition', pt: 'Obtenha munição apropriada antes de usar esta arma.', en: 'Obtain suitable ammunition before using this weapon.' })
   if (metal?.description) notes.push({ id: metal.id, pt: metal.description, en: metalsEn[metal.id] })
+  if (holyDiver && id !== 'unarmed' && metal?.id !== 'silver') notes.push({ id: 'blessed-weapon', pt: 'Bênção · a arma conta como prateada.',
+    en: 'Bless · the weapon counts as Silvered.' })
+  if (exalt || holyDiver && alternativeDamage) notes.push({ id: 'exalted-damage',
+    pt: 'Exaltação · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
+    en: 'Exalt · the die includes +1. Add 1 more per die against Hellspawn and Undead.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : (profile.range === 'near' ? 30 : 5) * (active.includes('long') ? 2 : 1)
   return {

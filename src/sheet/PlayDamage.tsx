@@ -4,12 +4,14 @@ import { damageAffinity, damageSources } from '../domain/damage-play'
 import type { IncomingDamage } from '../domain/damage-play'
 import { damageKindNames, damageKinds, isDamageKind } from '../domain/choices'
 import type { DamageKind } from '../domain/choices'
-import { incomingDamagePreview } from '../domain/play'
+import { canSacrifice, incomingDamagePreview } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { moxieDamageDie, validMoxieRoll } from '../domain/pugilist-play'
 import { QuantityField, SelectField } from './controls'
 import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { useIncomingDefenses } from './PlayDefenses'
+import { MoxieRollField } from './MoxieRollField'
 
 const sources: Record<IncomingDamage['source'], [string, string]> = {
   attack: ['Ataque', 'Attack'], spell: ['Feitiço', 'Spell'], status: ['Condição · ignora Armadura', 'Status · ignores Armor'], other: ['Outra fonte', 'Other source'],
@@ -37,6 +39,7 @@ export function PlayDamage({ sheet, state, current, act }: {
   const [enemy, setEnemy] = useState(true)
   const [target, setTarget] = useState<IncomingDamage['target']>('self')
   const [passedSave, setPassedSave] = useState(false)
+  const [moxie, setMoxie] = useState('')
   const [last, setLast] = useState<{ damage: number; ally: boolean }>()
   const { weak, immune } = damageAffinity({ kind, relic, affinity }, current.beast)
   const canBeOwnAbility = !!state.sorcery?.powers.length
@@ -52,6 +55,8 @@ export function PlayDamage({ sheet, state, current, act }: {
     passedSave: fighter && enemy && !reactions.usingDefense && passedSave,
     weaponDefense: reactions.weaponDefense, shootingIrons: reactions.shootingIrons }
   const result = reactions.ready ? incomingDamagePreview(state, sheet, action, current) : undefined
+  const moxieDie = moxieDamageDie(current, protector ? 0 : result?.damage ?? 0)
+  const moxieRoll = moxieDie && moxie ? Number(moxie) : undefined
   if (current.hp === null) return null
 
   return <details className="reference play-recovery-source">
@@ -64,6 +69,7 @@ export function PlayDamage({ sheet, state, current, act }: {
           reactions.reset()
           setTotal('')
           setPassedSave(false)
+          setMoxie('')
         }} />}
       {protector ? <p className="mechanics"><MechanicalText text={t('Após um aliado Imediato falhar em Reflexos, informe quanto dano ele sofreria e registre a Defesa feita em favor dele.',
         'After a Close ally fails a Reflex Save, enter the damage they would take and record the Defense you make for them.')} /></p> : <>
@@ -112,18 +118,59 @@ export function PlayDamage({ sheet, state, current, act }: {
         {result.reductions.length > 0 && <p className="quiet">{result.reductions.map(({ id, amount }) =>
           `${t(reductions[id][0], reductions[id][1])} −${amount}`).join(' · ')}</p>}
       </div>}
-      <div className="play-tracker-buttons"><button type="button" className="button" disabled={!result} onClick={() => {
+      <MoxieRollField id="play-damage-moxie" sides={moxieDie} value={moxie} onChange={setMoxie} />
+      <div className="play-tracker-buttons"><button type="button" className="button" disabled={!result || !validMoxieRoll(moxieDie, moxieRoll)} onClick={() => {
         if (!result) return
-        act(action)
+        act({ ...action, moxieRoll })
         setLast({ damage: result.damage, ally: protector })
         setTotal('')
         setWeakDie('')
         setFromAbility(false)
         setPassedSave(false)
+        setMoxie('')
         reactions.reset()
       }}>{protector ? t('Registrar Defesa do aliado', 'Record ally Defense') : t('Aplicar dano calculado', 'Apply calculated damage')}</button></div>
       {last && <p className="quiet" role="status">{last.ally ? t(`Dano para o aliado · ${last.damage} PV`, `Damage for the ally · ${last.damage} HP`)
         : t(`Dano registrado · ${last.damage} PV`, `Damage recorded · ${last.damage} HP`)}</p>}
+    </div>
+  </details>
+}
+
+export function PlaySacrifice({ sheet, state, current, act }: {
+  sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
+}) {
+  const t = useT()
+  const [total, setTotal] = useState('')
+  const [recorded, setRecorded] = useState<number>()
+  const [moxie, setMoxie] = useState('')
+  if (!sheet.countPerk('selfless')) return null
+  const amount = quantity(total)
+  const moxieDie = moxieDamageDie(current, amount)
+  const moxieRoll = moxieDie && moxie ? Number(moxie) : undefined
+  const ready = canSacrifice(state, sheet, current) && Number.isSafeInteger(amount) && amount > 0 && validMoxieRoll(moxieDie, moxieRoll)
+
+  return <details className="reference play-recovery-source">
+    <summary>{t('Sacrifício', 'Selfless')}</summary>
+    <div className="play-tracker-body">
+      <p className="mechanics"><MechanicalText text={t(
+        'Uma vez por turno, sofra o dano que um aliado Próximo receberia. Informe o dano final do aliado. A ficha desconta esse valor inteiro dos seus PV.',
+        'Once per Turn, take the damage a Near ally would have taken. Enter the ally’s final damage. The sheet subtracts it from your HP without reduction.',
+      )} /></p>
+      {state.sacrificeUsed ? <p className="quiet">{t('Sacrifício já usado neste turno.', 'Selfless already used this Turn.')}</p>
+        : <QuantityField id="play-sacrifice-damage" label={t('Dano final do aliado', 'Ally’s final damage')} min={1} value={total} onChange={setTotal} />}
+      <MoxieRollField id="play-sacrifice-moxie" sides={moxieDie} value={moxie} onChange={setMoxie} />
+      <div className="play-tracker-buttons">
+        <button type="button" className="button" disabled={!ready} onClick={() => {
+          if (!ready) return
+          act({ type: 'sacrifice-damage', amount, moxieRoll })
+          setRecorded(amount)
+          setTotal('')
+          setMoxie('')
+        }}>{t('Assumir dano do aliado', 'Take the ally’s damage')}</button>
+        {state.sacrificeUsed && <button type="button" className="text-button" onClick={() => act({ type: 'next-other-turn' })}>
+          {t('Registrar próximo turno', 'Record next Turn')}</button>}
+      </div>
+      {recorded !== undefined && <p role="status">{t(`Dano assumido · ${recorded} PV`, `Damage taken for the ally · ${recorded} HP`)}</p>}
     </div>
   </details>
 }

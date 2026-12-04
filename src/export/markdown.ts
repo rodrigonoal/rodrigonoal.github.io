@@ -1,5 +1,6 @@
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
+import { preparationDurationName } from '../domain/prepared-spells'
 import { distanceText, formatDistance } from '../sheet/distance'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
@@ -61,7 +62,8 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
     .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
   if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
-    .map(({ nome, entrega, localOuArma }) => `${localOuArma} · ${entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue')} · ${nome}`).join(' / ')])
+    .map(({ nome, entrega, localOuArma, duracao }) => [localOuArma, entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue'), nome,
+      duracao && preparationDurationName(duracao, english)].filter(Boolean).join(' · ')).join(' / ')])
   if (recursos.protecao) resources.push([t('Proteção', 'Ward'), recursos.protecao
     .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')])
   if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])

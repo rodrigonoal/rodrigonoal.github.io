@@ -3,31 +3,33 @@ import { deliveries } from '../catalog/magic'
 import { englishDeliveries, englishSpells } from '../catalog/magic-en'
 import { spellById } from '../domain/abilities'
 import type { Character } from '../domain/character'
-import { sorceryCastLimit, spellCastPreview, spellCheckProfiles, usedAttunement } from '../domain/play'
+import { paragonDamage, sorceryCastLimit, spellCastPreview, spellCheckProfiles, twinnedSpellFavored, usedAttunement } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
-import { isDelayedDelivery } from '../domain/prepared-spells'
+import { imbuedWeaponLine, isDelayedDelivery, preparationDurationName } from '../domain/prepared-spells'
+import type { PreparationDuration } from '../domain/prepared-spells'
 import { skills } from '../domain/choices'
 import type { Skill } from '../domain/choices'
-import { initialEffectManaStep, spellCastCost } from '../domain/spell-casting'
+import { initialEffectManaStep, spellCastCost, spellDeliveryDiscounts } from '../domain/spell-casting'
 import type { SpellCast } from '../domain/spell-casting'
 import { studiedCount } from '../domain/study-play'
-import { wizardDeliveryDiscount } from '../domain/wizard-play'
 import { FilterableSelectField, integerOptions, QuantityField, SelectField } from './controls'
 import { formatDistance } from './distance'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { HarvestFields, initialHarvestDraft, reportedDefeats } from './PlayHarvest'
 
 type Props = { sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void }
 
 const quantity = (value: string) => value === '' ? -1 : Number(value)
+const emptyPreparation = { label: '', clearSpace: false, item: '', copy: '1', duration: 'round' as PreparationDuration }
+const anotherWeapon = 'another-weapon'
 
 export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const t = useT()
   const language = useLanguage()
   const [pickedSpell, setSpell] = useState('')
   const [pickedDelivery, setDelivery] = useState('')
-  const [preparationLabel, setPreparationLabel] = useState('')
-  const [clearSpace, setClearSpace] = useState(false)
+  const [draft, setDraft] = useState(emptyPreparation)
   const [preparationId, setPreparationId] = useState<number>()
   const [mode, setMode] = useState<NonNullable<SpellCast['mode']>>('effect')
   const [deliveryMana, setDeliveryMana] = useState('0')
@@ -40,6 +42,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const [wardSelf, setWardSelf] = useState(false)
   const [wardUnwilling, setWardUnwilling] = useState(false)
   const [outcome, setOutcome] = useState('')
+  const [unaffected, setUnaffected] = useState(false)
   const [critical, setCritical] = useState<SpellCast['critical']>()
   const [criticalSkill, setCriticalSkill] = useState<Skill>()
   const [attackStat, setAttackStat] = useState('')
@@ -50,11 +53,16 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const [tap, setTap] = useState('0')
   const [quicken, setQuicken] = useState(false)
   const [empower, setEmpower] = useState(false)
-  const [last, setLast] = useState<{ spell: string; mana: number; hp: number; prepared: boolean; extra?: string }>()
+  const [paragon, setParagon] = useState(false)
+  const [harvest, setHarvest] = useState(false)
+  const [harvestDraft, setHarvestDraft] = useState(initialHarvestDraft)
+  const [bonus, setBonus] = useState<string>()
+  const [last, setLast] = useState<{ spell: string; mana: number; refund: number; hp: number; prepared: boolean; extra?: string }>()
   const wizard = sheet.heroClass?.id === 'wizard'
   const sorcerer = sheet.heroClass?.id === 'sorcerer'
+  const revelator = sheet.heroClass?.id === 'revelator'
   const archwizard = wizard && sheet.level >= 10
-  const preparations = state.preparedSpells?.entries ?? []
+  const preparations = current.preparations
   const preparation = preparations.find(({ id }) => id === preparationId)
   if (!archwizard && !sheet.spells.length && !preparations.length) return null
   const spell = preparation?.spell ?? pickedSpell
@@ -67,6 +75,15 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const deliveryReference = language === 'en' ? englishDeliveries.find(({ id }) => id === delivery) : chosenDelivery
   const delayed = isDelayedDelivery(delivery)
   const prepared = delayed && !preparation
+  const weapons = prepared && delivery === 'imbue' ? sheet.gear.lines.filter(({ item, quantity }) => item.weapon && quantity > 0) : []
+  const selectedWeapon = draft.item || (weapons.length === 1 ? weapons[0].key : '')
+  const weapon = weapons.find(({ key }) => key === selectedWeapon)
+  const needsPreparationLabel = delivery === 'glyph' || !weapons.length || selectedWeapon === anotherWeapon
+  const nimbus = revelator && !!weapon && !preparations.some(({ duration }) => duration === 'nimbus')
+  const snareroot = delivery === 'glyph' && spell === 'sprout' && sheet.countPerk('snareroot-trapper') > 0
+    && !preparations.some(({ duration }) => duration === 'snareroot')
+  const preparationDuration = draft.duration === 'nimbus' && !nimbus || draft.duration === 'snareroot' && !snareroot ? 'round' : draft.duration
+  const preparingFocus = prepared && preparationDuration === 'focus'
   const usingAttackCheck = preparation?.delivery === 'imbue'
   const canUpcast = !!known || !!preparation && !preparation.basic
   const spellMode = entry?.damageBase ? mode : 'effect'
@@ -75,16 +92,19 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const effectStep = initialEffectManaStep(spell)
   const effect = effectStep > 0 && canUpcast && spellMode !== 'damage' && !prepared
   const line = enlarging && delivery === 'line'
-  const sculpt = wizard ? wizardDeliveryDiscount(sheet.level) : 0
-  const succeeded = outcome === 'passed' || outcome === 'critical'
+  const passed = outcome === 'passed' || outcome === 'critical'
+  const hasRefund = sheet.countPerk('quality-assurance') > 0
+  const noAffectedTargets = !prepared && passed && hasRefund && unaffected
+  const succeeded = passed && !noAffectedTargets
+  const twinned = !prepared && twinnedSpellFavored(state, sheet, spell)
   const canAdd = wizard && sheet.level >= 6 && !prepared && succeeded && studiedCount(state.studyDice) > 0
   const extras = sheet.spells.filter(({ entry }) => entry.id !== spell).map(({ entry }) => ({ id: entry.id, name: displayName(language, entry) }))
   const canFocus = !prepared && succeeded && current.canFocus
-  const needsAction = canFocus && focus && current.focusNeedsAction
+  const needsAction = (preparingFocus || canFocus && focus) && current.focusNeedsAction
   const profiles = spellCheckProfiles(sheet, spell, preparation)
   const criticalOptions = [
     { id: 'luck', name: t('Ganhar 1 Sorte', 'Gain 1 Luck') },
-    ...(spellMode !== 'effect' ? [{ id: 'damage', name: t('Somar atributo ao dano', 'Add Stat to damage') }] : []),
+    ...(spellMode !== 'effect' || usingAttackCheck ? [{ id: 'damage', name: t('Somar atributo ao dano', 'Add Stat to damage') }] : []),
     ...(entry?.critical ? [{ id: 'spell', name: t('Usar o crítico do feitiço', 'Use the spell’s critical effect') }] : []),
   ]
   const benefit = !prepared && outcome === 'critical' && criticalOptions.some(({ id }) => id === critical) ? critical : undefined
@@ -93,22 +113,31 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const includedExtra = canAdd && extra ? extra : undefined
   const appliesWard = !prepared && succeeded && (spell === 'ward' || includedExtra === 'ward')
   const canWardUnwilling = !wardSelf || quantity(wardCount) > 1
+  const paragonDie = preparation && succeeded ? paragonDamage(state, sheet, preparation.id, current) : undefined
+  const canHarvest = !prepared && succeeded && sheet.countPerk('grim-harvest') > 0
+    && current.hp !== null && current.hp !== current.maxHp
   const configuration: SpellCast = {
     type: 'cast-spell', spell, delivery,
     phase: preparation ? 'trigger' : delayed ? 'prepare' : undefined, mode: prepared ? undefined : spellMode,
-    preparation: preparation ? { id: preparation.id } : prepared ? { label: preparationLabel, clearSpace } : undefined,
+    preparation: preparation ? { id: preparation.id } : prepared ? {
+      label: needsPreparationLabel ? draft.label : undefined, clearSpace: draft.clearSpace, duration: preparationDuration,
+      weapon: weapon && { item: weapon.key, copy: quantity(draft.copy) },
+    } : undefined,
     deliveryMana: enlarging ? quantity(deliveryMana) : 0, damageMana: damage ? quantity(damageMana) : 0,
     effectMana: effect ? quantity(effectMana) : 0, lineWidth: line ? quantity(lineWidth) : 0, lineHeight: line ? quantity(lineHeight) : 0,
     targets: delivery === 'imbue' && preparation ? quantity(targets) : undefined,
     outcome: prepared || outcome === 'passed' ? 'passed' : outcome === 'critical' ? 'critical' : 'failed',
+    unaffected: noAffectedTargets ? true : undefined,
     critical: benefit, criticalSkill: profile ? profile.id : undefined,
     criticalAttackStat: usingAttackCheck && benefit === 'damage' && attackStat ? Number(attackStat) : undefined,
     extra: includedExtra,
     ward: appliesWard ? { count: quantity(wardCount), self: wardSelf, unwilling: canWardUnwilling && wardUnwilling } : undefined,
     focus: canFocus && focus, usesAction,
+    paragon: paragonDie && paragon ? true : undefined,
+    harvest: canHarvest && harvest ? reportedDefeats(harvestDraft) : undefined,
   }
-  const pricing = { canUpcast, deliveryDiscount: sculpt }
-  const forPrice = { ...configuration, outcome: 'passed' as const, critical: undefined, criticalSkill: undefined, criticalAttackStat: undefined }
+  const pricing = { canUpcast, ...spellDeliveryDiscounts(sheet, configuration) }
+  const forPrice = { ...configuration, outcome: 'passed' as const, unaffected: undefined, critical: undefined, criticalSkill: undefined, criticalAttackStat: undefined }
   const beforeDiscount = spellCastCost(forPrice, pricing)
   const canAttune = !!beforeDiscount?.deliveryCost && !usedAttunement(state) && !!known?.casts.some(({ discount }) => discount)
   const action = { ...configuration, attuned: canAttune && attuned,
@@ -118,17 +147,22 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const limit = sorcerer ? sorceryCastLimit({ ...current, canCast: preparation ? current.canFocus : current.canCast }, quicken) : current.castMax
   const wardFocusMana = appliesWard && canFocus && focus ? Math.max(0, quantity(wardCount)) : 0
   const shortOnMana = price && price.total - (sorcerer ? Math.max(0, quantity(tap)) : 0) + wardFocusMana > (current.mana ?? 0)
-  const lacksCapacity = canFocus && focus && current.focusLimit > 1 && current.focuses.length >= current.focusLimit
-    && !current.focuses.some(({ id }) => id === spell)
+  const freesFocus = current.focuses.some(({ id }) => id === spell) || preparation?.delivery === 'glyph' && preparation.duration === 'focus'
+  const lacksCapacity = (preparingFocus || canFocus && focus) && current.focusLimit > 1 && current.focusUsed >= current.focusLimit
+    && (preparingFocus || !freesFocus)
   const spellField = {
     id: 'play-cast-spell', label: t('Feitiço', 'Spell'), value: spell, options: spellOptions, disabled: !current.canCast,
     onChange: (value: string) => {
       setSpell(value)
+      setDraft(emptyPreparation)
       setDelivery('')
       setOutcome('')
+      setUnaffected(false)
       setExtra('')
       setFocus(false)
       setUsesAction(false)
+      setHarvest(false)
+      setHarvestDraft(initialHarvestDraft)
       setAttuned(false)
       setDamageMana('0')
       setEffectMana('0')
@@ -139,27 +173,42 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       setWardUnwilling(false)
     },
   }
-  const clearPreparationDraft = () => {
-    setPreparationLabel('')
-    setClearSpace(false)
-  }
   const nameOf = (id: string) => displayName(language, spellById.get(id)!)
+  const prepName = ({ weapon, label }: typeof preparations[number]) => {
+    const line = weapon && imbuedWeaponLine(sheet, weapon)
+    return line && language === 'en' ? `${line.item.original}${line.quantity > 1 ? ` (${weapon.copy})` : ''}` : label
+  }
+  const durationName = (duration: PreparationDuration) => preparationDurationName(duration, language === 'en')
 
   return <details className="reference play-tracker-panel play-spell-casting">
     <summary>{wizard ? t('Conjuração do Mago', 'Wizard casting') : t('Conjurar feitiço', 'Cast a spell')}</summary>
     <div className="play-tracker-body play-healing-form">
       {last && <p role="status">{last.prepared ? t('Preparo registrado', 'Preparation recorded') : t('Conjuração registrada', 'Casting recorded')}
         {' · '}{displayName(language, spellById.get(last.spell)!)} · {last.mana} Mana{last.hp > 0 && ` + ${last.hp} ${t('PV', 'HP')}`}
+        {last.refund > 0 && ` · ${last.refund} Mana ${t('recuperada', 'recovered')}`}
         {last.extra && ` · ${t('Efeito adicional', 'Additional effect')} · ${displayName(language, spellById.get(last.extra)!)}`}</p>}
+      {bonus && <p className="mechanics" role="status"><strong className="mechanic-key">{t('Aura exemplar', 'Paragon’s Aura')}</strong>
+        {' · '}{t(`Dado extra de dano · ${bonus}`, `Extra damage die · ${bonus}`)}</p>}
+      {state.turnCasts && <div className="play-tracker-buttons"><button className="text-button" type="button" onClick={() => act({ type: 'end-combat-turn' })}>
+        {t('Encerrar turno de conjuração', 'End casting Turn')}</button></div>}
       {preparations.length > 0 && <ul className="play-status-list" aria-label={t('Preparos de feitiço', 'Spell preparations')}>
-        {preparations.map(({ id, delivery, label, spell }) => <li key={id}>
+        {preparations.map((entry) => {
+          const { id, delivery, spell, duration } = entry
+          const label = prepName(entry)
+          const extraDie = paragonDamage(state, sheet, id, current)
+          return <li key={id}>
           <strong>{label}</strong>
-          <p>{delivery === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue')} · {nameOf(spell)}</p>
+          <p>{delivery === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue')} · {nameOf(spell)}
+            {duration && ` · ${durationName(duration)}`}</p>
           <div className="play-tracker-buttons">
             <button type="button" className="text-button" aria-label={t(`Acionar preparo · ${label}`, `Trigger preparation · ${label}`)}
               disabled={!current.canFocus || preparation?.id === id} onClick={() => {
                 setPreparationId(id)
+                setParagon(false)
+                setHarvest(false)
+                setHarvestDraft(initialHarvestDraft)
                 setOutcome('')
+                setUnaffected(false)
                 setAttuned(false)
                 setMode('effect')
                 setDamageMana('0')
@@ -176,11 +225,15 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
                 if (preparationId === id) setPreparationId(undefined)
                 act({ type: 'remove-preparation', id })
               }}>{t('Remover', 'Remove')}</button>
+            {extraDie && <button type="button" className="text-button" onClick={() => {
+              act({ type: 'paragon-hit', id })
+              setBonus(extraDie)
+            }}>{t('Registrar dano a inimigo na Aura', 'Record damage to an enemy in your Aura')}</button>}
           </div>
-        </li>)}
+        </li>})}
       </ul>}
       {preparation ? <div className="play-tracker-buttons">
-        <strong>{t('Acionando', 'Triggering')} · {preparation.label} · {nameOf(spell)}</strong>
+        <strong>{t('Acionando', 'Triggering')} · {prepName(preparation)} · {nameOf(spell)}</strong>
         <button type="button" className="text-button" onClick={() => setPreparationId(undefined)}>{t('Cancelar acionamento', 'Cancel trigger')}</button>
       </div> : <>
         {!current.canCast && <p className="quiet">{t('Confira as condições e o foco empunhado para conjurar.', 'Check your statuses and held Trinket before casting.')}</p>}
@@ -197,22 +250,42 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
         options={language === 'en' ? englishDeliveries : deliveries}
         onChange={(value) => {
           setDelivery(value)
+          setOutcome('')
+          setUnaffected(false)
           setDeliveryMana('0')
           setLineWidth('0')
           setLineHeight('0')
-          clearPreparationDraft()
+          setDraft(emptyPreparation)
           setTargets('1')
           setAttuned(false)
+          setUsesAction(false)
         }} />}
       {deliveryReference && <p className="mechanics"><MechanicalText text={deliveryReference.description} />
         {enlarging && deliveryReference.upcast && <> <MechanicalText text={deliveryReference.upcast} /></>}</p>}
       {prepared && <>
-        <label className="field" htmlFor="play-cast-preparation">
+        {weapons.length > 0 && <SelectField id="play-preparation-weapon" label={t('Arma a imbuir', 'Weapon to imbue')} value={selectedWeapon}
+          options={[...weapons.map(({ key, item }) => ({ id: key, name: displayName(language, item) })),
+            { id: anotherWeapon, name: t('Outra arma', 'Another weapon') }]}
+          onChange={(item) => setDraft({ ...draft, item, copy: '1', duration: draft.duration === 'nimbus' && item === anotherWeapon ? 'round' : draft.duration })} />}
+        {weapon && weapon.quantity > 1 && (weapon.quantity <= 12
+          ? <SelectField id="play-preparation-copy" label={t('Cópia da arma', 'Weapon copy')} value={draft.copy}
+            options={integerOptions(1, weapon.quantity)} onChange={(copy) => setDraft({ ...draft, copy })} />
+          : <QuantityField id="play-preparation-copy" label={t('Cópia da arma', 'Weapon copy')}
+            value={draft.copy} min={1} max={weapon.quantity} onChange={(copy) => setDraft({ ...draft, copy })} />)}
+        {needsPreparationLabel && <label className="field" htmlFor="play-cast-preparation">
           <span>{delivery === 'glyph' ? t('Local do Glifo', 'Glyph location') : t('Arma imbuída', 'Imbued weapon')}</span>
-          <input id="play-cast-preparation" type="text" maxLength={120} value={preparationLabel} onChange={(event) => setPreparationLabel(event.target.value)} />
-        </label>
-        {delivery === 'glyph' && <label className="check-field"><input type="checkbox" checked={clearSpace} onChange={(event) => setClearSpace(event.target.checked)} />
+          <input id="play-cast-preparation" type="text" maxLength={120} value={draft.label}
+            onChange={(event) => setDraft({ ...draft, label: event.target.value })} />
+        </label>}
+        {delivery === 'glyph' && <label className="check-field"><input type="checkbox" checked={draft.clearSpace}
+          onChange={(event) => setDraft({ ...draft, clearSpace: event.target.checked })} />
           {t('A mesa confirmou que o local está livre de outro Glifo Imediato.', 'The table confirmed there is no other Glyph within Close.')}</label>}
+        <SelectField id="play-preparation-duration" label={t('Duração do preparo', 'Preparation duration')} value={preparationDuration}
+          options={(['round', 'focus', ...(nimbus ? ['nimbus'] as const : []), ...(snareroot ? ['snareroot'] as const : [])] as const)
+            .map((id) => ({ id, name: durationName(id) }))}
+          onChange={(value) => {
+            if (value === 'round' || value === 'focus' || value === 'nimbus' || value === 'snareroot') setDraft({ ...draft, duration: value })
+          }} />
       </>}
       {chosenDelivery && <>
         {delivery === 'imbue' && preparation && <QuantityField id="play-cast-targets" label={t('Alvos do ataque', 'Attack targets')}
@@ -225,8 +298,10 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
           <QuantityField id="play-cast-line-height" label={t(`Acréscimos de ${formatDistance(5, false)} na altura`, '5-foot increases in height')}
             min={0} value={lineHeight} onChange={setLineHeight} />
         </>}
-        {enlarging && sculpt > 0 && <p className="quiet">{t(`Esculpir feitiço reduz a ampliação em até ${sculpt} Mana.`,
-          `Sculpt Spell reduces Delivery upcasting by up to ${sculpt} Mana.`)}</p>}
+        {enlarging && pricing.deliveryDiscount > 0 && <p className="quiet">{t(`Esculpir feitiço reduz a ampliação em até ${pricing.deliveryDiscount} Mana.`,
+          `Sculpt Spell reduces Delivery upcasting by up to ${pricing.deliveryDiscount} Mana.`)}</p>}
+        {pricing.auraDiscount > 0 && <p className="mechanics"><strong className="mechanic-key">
+          {t('Desconto na entrega Aura', 'Aura Delivery discount')} · −{pricing.auraDiscount} Mana</strong></p>}
         {canAttune && <label className="check-field"><input type="checkbox" checked={attuned} onChange={(e) => setAttuned(e.target.checked)} />
           {t('Afinidade mágica · −1 Mana na entrega', 'Naturally Attuned · −1 Delivery Mana')}</label>}
         {!prepared && entry?.damageBase && <SelectField id="play-cast-mode" label={t('O que aplicar', 'What to apply')} value={mode}
@@ -234,6 +309,10 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
             { id: 'effect', name: t('Efeito', 'Effect') }, { id: 'damage', name: t('Dano', 'Damage') },
             { id: 'both', name: t('Dano e efeito · +1 Mana', 'Damage and effect · +1 Mana') },
           ]} onChange={(value) => { if (value === 'effect' || value === 'damage' || value === 'both') setMode(value) }} />}
+        {!prepared && spellMode !== 'effect' && revelator && sheet.level >= 10 && <p className="mechanics"><MechanicalText text={t(
+          'Exaltação · +1 por dado de dano, ou +2 contra Infernais e Mortos-Vivos.',
+          'Exalt · +1 per damage die, or +2 against Hellspawn and Undead.',
+        )} /></p>}
         {damage && <QuantityField id="play-cast-damage" label={t('Mana para dano extra', 'Mana for extra damage')}
           min={0} value={damageMana} onChange={setDamageMana} />}
         {effect && entry && <>
@@ -260,6 +339,10 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
           ? t('Conjuração rápida exige movimento disponível.', 'Quickening requires available movement.')
           : t(`Limite desta conjuração · ${limit ?? 0}`, `Cast limit · ${limit ?? 0}`)}</p>
         {shortOnMana && <p className="warning">{t('Mana disponível insuficiente para este custo.', 'There is not enough Mana available to cover this cost.')}</p>}
+        {twinned && <p className="mechanics" role="status"><MechanicalText text={t(
+          'Feitiço gêmeo · Vantagem se esta conjuração exigir um teste.',
+          'Twinned Spell · Favor if this casting calls for a Check.',
+        )} /></p>}
         {!prepared && <SelectField id="play-cast-outcome" label={t('Resultado na mesa', 'Table result')} value={outcome}
           options={[
             { id: 'passed', name: t('Sucesso ou sem teste', 'Success or no check') },
@@ -267,10 +350,21 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
             { id: 'critical', name: t('Crítico', 'Critical') },
           ]} onChange={(value) => {
             setOutcome(value)
+            setUnaffected(false)
             setCritical(undefined)
             setCriticalSkill(undefined)
             setAttackStat('')
           }} />}
+        {!prepared && passed && hasRefund && <label className="check-field"><input type="checkbox" checked={unaffected}
+          onChange={(event) => setUnaffected(event.target.checked)} />
+          {t('Nenhum alvo foi afetado', 'No targets were affected')}</label>}
+        {paragonDie && <label className="check-field"><input type="checkbox" checked={paragon} onChange={(event) => setParagon(event.target.checked)} />
+          {t(`Primeiro dano a inimigo na Aura · dado extra ${paragonDie}`, `First damage to an enemy in your Aura · extra die ${paragonDie}`)}</label>}
+        {canHarvest && <label className="check-field"><input type="checkbox" checked={harvest} onChange={(event) => setHarvest(event.target.checked)} />
+          {t('Registrar abates com Colheita sombria', 'Record kills with Grim Harvest')}</label>}
+        {canHarvest && harvest && <HarvestFields draft={harvestDraft} missingHp={(current.maxHp ?? 0) - (current.hp ?? 0)} onChange={setHarvestDraft} />}
+        {!!ready && ready.refund > 0 && <p className="mechanics" aria-live="polite"><strong className="mechanic-key">
+          {t('Recuperação de Mana', 'Quality Assurance')} · +{ready.refund} Mana</strong></p>}
         {!prepared && outcome === 'critical' && <SelectField id="play-cast-critical" label={t('Benefício do crítico', 'Critical benefit')}
           value={benefit ?? ''} options={criticalOptions} onChange={(value) => {
             if (value === 'luck' || value === 'damage' || value === 'spell') setCritical(value)
@@ -307,10 +401,15 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       <div className="play-tracker-buttons"><button className="button" type="button" disabled={!ready} onClick={() => {
         if (!ready) return
         act(action)
-        setLast({ spell, mana: ready.mana + ready.wardFocusMana, hp: ready.hp, prepared, extra: action.extra })
-        if (prepared) clearPreparationDraft()
+        setLast({ spell, mana: ready.mana + ready.wardFocusMana, refund: ready.refund, hp: ready.hp, prepared, extra: action.extra })
+        if (prepared) setDraft(emptyPreparation)
+        if (ready.paragon) setBonus(ready.paragon)
         if (preparation?.delivery === 'glyph') setPreparationId(undefined)
         setOutcome('')
+        setUnaffected(false)
+        setParagon(false)
+        setHarvest(false)
+        setHarvestDraft(initialHarvestDraft)
         setExtra('')
         setAttuned(false)
         setFocus(false)

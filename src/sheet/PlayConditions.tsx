@@ -57,6 +57,11 @@ export function PlayConditions({ sheet, state, current, act }: Props) {
         })}
       </ul>}
       {current.immune.length > 0 && <p className="quiet">{t('Imunidades', 'Immunities')} · {current.immune.map((id) => statusRules[id][language].name).join(', ')}</p>}
+      {sheet.heroClass?.id === 'pugilist' && sheet.level >= 4 && <p className="mechanics">
+        <strong className="mechanic-key">{t('Coragem', 'Moxie')}</strong>{' · '}<MechanicalText text={t(
+          'Vantagem em resistências contra Atordoado, Amedrontado, ser agarrado e Contido.',
+          'Favor on Saves against being Dazed, Frightened, Grappled, or Restrained.',
+        )} /></p>}
       <ApplyCondition state={state} act={act} immune={current.immune} />
       <PlayFocus sheet={sheet} current={current} act={act} />
     </div>

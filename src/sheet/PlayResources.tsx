@@ -7,6 +7,7 @@ import { classFeatureTitles } from '../catalog/editorial-names'
 import type { Character } from '../domain/character'
 import { playResources, recoveryOptions, usedAttunement } from '../domain/play'
 import type { PlayAction, PlayState } from '../domain/play'
+import { moxieDamageDie, validMoxieRoll } from '../domain/pugilist-play'
 import { regenerationNotation } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
 import { ResourceStrip } from './CharacterHeader'
@@ -15,12 +16,15 @@ import { displayName, useLanguage, useT } from './language'
 import { PlayRecovery } from './PlayRecovery'
 import { PlayConditions } from './PlayConditions'
 import { PlayClassActions } from './PlayClassActions'
-import { PlayDamage } from './PlayDamage'
+import { PlayDamage, PlaySacrifice } from './PlayDamage'
 import { PlaySpellCasting } from './PlaySpellCasting'
 import { PlayHealing, ReceiveLife } from './PlayHealing'
 import { ActiveBeastForm, PlayBeastForm } from './PlayBeastForm'
 import { PlayResearch } from './PlayResearch'
 import type { ResearchAccess } from './PlayResearch'
+import { MoxieRollField } from './MoxieRollField'
+import { PlayAllySupport } from './PlayAllySupport'
+import { PlayHarvest } from './PlayHarvest'
 
 export function PlayResources({ sheet, state, act, children, research }: {
   sheet: Character; state: PlayState; act: (action: PlayAction) => void; children?: ReactNode; research: ResearchAccess
@@ -32,16 +36,19 @@ export function PlayResources({ sheet, state, act, children, research }: {
   const [hpAmount, setHpAmount] = useState('1')
   const [manaAmount, setManaAmount] = useState('1')
   const [fromAbility, setFromAbility] = useState(false)
+  const [moxie, setMoxie] = useState('')
   const powers = state.sorcery?.powers.length ?? 0
   const studied = studiedCount(state.studyDice)
   const attuned = usedAttunement(state)
-  const preparations = state.preparedSpells?.entries.length ?? 0
+  const preparations = current.preparations.length
   const momentum = sheet.heroClass?.id === 'fighter' && state.momentum
   const deadeye = sheet.heroClass?.id === 'gunslinger' ? state.gunslinger?.deadeye ?? 0 : 0
   const resistances = resistanceElements.filter((element) => state.resistanceEffects?.[element])
   const damage = Number(hpAmount)
   const manaChange = Number(manaAmount)
   const validDamage = Number.isSafeInteger(damage) && damage > 0
+  const moxieDie = moxieDamageDie(current, damage)
+  const moxieRoll = moxieDie && moxie ? Number(moxie) : undefined
   const validMana = Number.isSafeInteger(manaChange) && manaChange > 0
   const { rogue } = recoveryOptions(state, sheet, current)
   const visibleStatuses = [...conditions].filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id)
@@ -51,6 +58,8 @@ export function PlayResources({ sheet, state, act, children, research }: {
     <ResourceStrip sheet={sheet} current={current} fatigue={state.fatigue} />
     {state.sorcery?.vaporized ? <p className="warning" role="status">{t('Corpo vaporizado.', 'Body vaporized.')}</p>
       : dead && <p className="warning" role="status">{t('Personagem a 0 PV.', 'Character at 0 HP.')}</p>}
+    {current.moxie && <p className="warning" role="status"><strong>{t('Coragem', 'Moxie')} · Cd{current.moxie.sides}</strong>
+      {' · '}{t('Vivo a 0 PV. Registre a contagem a cada rodada e ao sofrer dano.', 'Alive at 0 HP. Record the countdown each Round and on taking damage.')}</p>}
     {dead && <ReceiveLife sheet={sheet} state={state} current={current} act={act} />}
     {state.sorcery?.doomed && <p className="warning" role="status">{t(
       'Poder avassalador mantém o personagem vivo até a contagem terminar.',
@@ -58,13 +67,13 @@ export function PlayResources({ sheet, state, act, children, research }: {
     )}</p>}
     {dead && state.forcePending && sheet.heroClass?.id === 'druid' &&
       <PlayBeastForm level={sheet.level} current={current} act={act} forced />}
-    {dead && (state.plotArmorPending || state.forcePending) && <div className="play-tracker-buttons">
+    {(dead || current.moxie) && (state.plotArmorPending || state.forcePending) && <div className="play-tracker-buttons">
       {state.plotArmorPending && state.plotArmor && <button className="button" type="button" onClick={() => act({ type: 'plot-armor' })}>
         {t('Usar Proteção do Enredo', 'Use Plot Armor')}
       </button>}
-      <button className="text-button" type="button" onClick={() => act({ type: 'accept-death' })}>
+      {dead && <button className="text-button" type="button" onClick={() => act({ type: 'accept-death' })}>
         {t('Encerrar resolução da queda', 'Resolve the fall')}
-      </button>
+      </button>}
     </div>}
     {state.revivifyUsed && sheet.heroClass?.id === 'luminary' && <p className="quiet play-tracker-note" role="status">
       {t('Reviver já foi usado neste dia.', 'Revivify has been used today.')}</p>}
@@ -72,7 +81,7 @@ export function PlayResources({ sheet, state, act, children, research }: {
       {t('Reviver · reanimação no início do próximo turno', 'Life · revival at the start of your next Turn')}</p>}
     {rushBlocked && <p className="quiet play-tracker-note">{t('Correr indisponível.', 'Rush unavailable.')}</p>}
     {(visibleStatuses.length > 0 || focuses.length > 0 || !!state.regenerations?.length || powers > 0 || !!state.sorcery?.spentHp
-      || studied > 0 || !!state.alchemy?.mixtures?.length || attuned || preparations > 0 || current.wards.length > 0 || resistances.length > 0 || momentum || deadeye > 0)
+      || studied > 0 || !!state.alchemy?.mixtures?.length || attuned || preparations > 0 || current.wards.length > 0 || resistances.length > 0 || momentum || deadeye > 0 || state.paragonUsed)
       && <ul className="play-status-summary" aria-label={t('Efeitos ativos', 'Active effects')}>
       {visibleStatuses.map((id) => {
         const sources = (state.effects?.filter((effect) => effect.id === id).length ?? 0) + Number(state.conditions.includes(id))
@@ -88,6 +97,7 @@ export function PlayResources({ sheet, state, act, children, research }: {
       {deadeye > 0 && <li>{t('Mira letal', 'Deadeye')} · {deadeye}/3</li>}
       {resistances.map((element) => <li key={element}>{t('Poção de resistência', 'Resistance potion')} · {elementName(element, language === 'en')}</li>)}
       {preparations > 0 && <li>{t('Preparos de feitiço', 'Spell preparations')} · {preparations}</li>}
+      {state.paragonUsed && <li>{t('Aura exemplar usada nesta rodada', 'Paragon’s Aura used this Round')}</li>}
       {current.wards.some(({ self }) => self) && <li>{t('Proteção · +1 Armadura', 'Ward · +1 Armor')}</li>}
       {!current.wards.some(({ self }) => self) && current.wards.length > 0 && <li>{t('Proteção ativa', 'Ward active')}</li>}
       {state.alchemy?.mixtures?.length ? <li>{t('Misturas ativas', 'Active mixtures')} · {state.alchemy.mixtures.length}</li> : null}
@@ -103,6 +113,8 @@ export function PlayResources({ sheet, state, act, children, research }: {
         <div className="play-tracker-body">
           <PlayClassActions sheet={sheet} state={state} current={current} act={act} />
           <PlayDamage sheet={sheet} state={state} current={current} act={act} />
+          <PlaySacrifice sheet={sheet} state={state} current={current} act={act} />
+          <PlayHarvest sheet={sheet} current={current} act={act} />
           <PlayResearch research={research} method="recall" sheet={sheet} current={current} />
           <PlayHealing sheet={sheet} state={state} current={current} act={act} />
           {powers > 0 && <label className="check-field">
@@ -112,12 +124,17 @@ export function PlayResources({ sheet, state, act, children, research }: {
           {hp !== null && <div>
             <QuantityField label={t('PV a ajustar', 'HP to adjust')} min={1} value={hpAmount} onChange={setHpAmount} />
             <p className="quiet">{t('Registre o valor final de dano ou cura confirmado na mesa.', 'Record the final damage or healing confirmed at the table.')}</p>
+            <MoxieRollField id="play-direct-moxie" sides={moxieDie} value={moxie} onChange={setMoxie} />
             <div className="play-tracker-buttons">
-              <button className="button" type="button" disabled={dead || !validDamage} onClick={() => {
-                act({ type: 'damage', amount: damage, fromAbility: powers > 0 && fromAbility })
+              <button className="button" type="button" disabled={dead || !validDamage || !validMoxieRoll(moxieDie, moxieRoll)} onClick={() => {
+                act({ type: 'damage', amount: damage, fromAbility: powers > 0 && fromAbility, moxieRoll })
                 setFromAbility(false)
+                setMoxie('')
               }}>{t('Sofrer dano', 'Take damage')}</button>
-              <button className="button" type="button" disabled={dead || hp === maxHp || !validDamage} onClick={() => act({ type: 'heal', amount: damage })}>{t('Curar PV', 'Heal HP')}</button>
+              <button className="button" type="button" disabled={dead || hp === maxHp || !validDamage} onClick={() => {
+                act({ type: 'heal', amount: damage })
+                setMoxie('')
+              }}>{t('Curar PV', 'Heal HP')}</button>
               {dead && maxHp !== 0 && <button className="button" type="button" disabled={!validDamage || state.plotArmorPending || state.forcePending}
                 onClick={() => act({ type: 'revive', amount: damage })}>{t('Registrar retorno à vida', 'Record revival')}</button>}
             </div>
@@ -153,6 +170,7 @@ export function PlayResources({ sheet, state, act, children, research }: {
           </label>
         </div>
       </details>
+      <PlayAllySupport sheet={sheet} state={state} current={current} act={act} />
       <PlayRecovery sheet={sheet} state={state} current={current} act={act} research={research} />
       <PlayConditions sheet={sheet} state={state} current={current} act={act} />
       {children}

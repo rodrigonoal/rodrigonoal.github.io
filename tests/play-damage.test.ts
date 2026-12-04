@@ -78,6 +78,36 @@ describe('Dano recebido no Alpha 4', () => {
     expect(plot.plotArmorPending).toBe(true)
   })
 
+  it('transfere o dano inteiro com Sacrifício, rejeita duplicatas e encerra Concentração', () => {
+    const base = advancedPlayClass('sorcerer', 10)
+    const hero: Decisions = { ...base, spells: { ...base.spells, 'class-3': 'bless' }, armor: 'light-armor',
+      purchases: [{ id: 'light-armor', quantity: 1 }], perks: { initial: { id: 'selfless' } } }
+    const sheet = deriveCharacter(hero)
+    expect(sheet.issues).toEqual([])
+    const start: PlayState = { ...initialPlay, hp: 11, focuses: ['bless'], resistanceEffects: { fire: 8 } }
+    const sacrifice = { type: 'sacrifice-damage', amount: 5 } as const
+    const taken = applyPlayAction(start, sheet, sacrifice)
+    expect(taken).toMatchObject({ hp: 6, sacrificeUsed: true, resistanceEffects: start.resistanceEffects, focuses: undefined })
+    expect(serializeMarkdown({ ...hero, play: taken }, true)).toContain('Selfless used this Turn')
+    const reloaded = JSON.parse(JSON.stringify(taken)) as PlayState
+    expect(isPlayState(reloaded)).toBe(true)
+    expect(isPlayState({ ...reloaded, sacrificeUsed: 'yes' })).toBe(false)
+    expect(applyPlayAction(reloaded, sheet, sacrifice)).toBe(reloaded)
+    expect(applyPlayAction(start, sheet, { ...sacrifice, amount: 0 })).toBe(start)
+    expect(applyPlayAction(start, deriveCharacter(base), sacrifice)).toBe(start)
+    const stunned = { ...start, conditions: ['incapacitated'] } satisfies PlayState
+    expect(applyPlayAction(stunned, sheet, sacrifice)).toBe(stunned)
+    for (const reset of ['next-other-turn', 'end-combat-turn', 'next-shift'] as const) {
+      const next = applyPlayAction(taken, sheet, { type: reset })
+      expect(applyPlayAction(next, sheet, sacrifice)).toMatchObject({ hp: 1, sacrificeUsed: true })
+    }
+    expect(applyPlayAction(taken, sheet, { ...round, effects: [] }).sacrificeUsed).toBeUndefined()
+    const empowered = applyPlayAction({ ...start, hp: 3 }, sheet, { type: 'sorcery-cast', mana: 0, hp: 0, empower: true })
+    const doomed = applyPlayAction(empowered, sheet, sacrifice)
+    expect(doomed).toMatchObject({ hp: 0, sacrificeUsed: true, sorcery: { doomed: true } })
+    expect(playResources(doomed, sheet).dead).toBe(false)
+  })
+
   it('resolve dano de condição por fonte, distingue o dado bruto do total final e exige o dado extra contra Fraqueza', () => {
     const sheet = deriveCharacter({ ...advancedPlayClass('druid', 10), resistance: 'fire' })
     const form = applyPlayAction({ ...initialPlay, hp: 8 }, sheet, { type: 'druid-form', beast: 'wolf-winter', duration: 'continual', mana: 0 })

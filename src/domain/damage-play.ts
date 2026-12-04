@@ -33,6 +33,7 @@ export type IncomingDamage = {
   ignoresArmor?: number; relic?: boolean; affinity?: 'weak' | 'immune'; weakDie?: number; fromAbility?: boolean
   weaponDefense?: WeaponDefense; shootingIrons?: ShootingIrons; enemyAttack?: boolean; passedSave?: boolean
   target?: 'self' | 'close-ally'
+  moxieRoll?: number
 }
 
 type DamageDefense = { armor: number; beast?: Beast; berserk: boolean; resistance?: ResistanceEffects; weapon?: number; irons?: number }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '../src/domain/character'
-import { applyPlayAction, isPlayState, playResources, spellCastPreview, usedAttunement } from '../src/domain/play'
-import type { PlayState } from '../src/domain/play'
+import { applyPlayAction, isPlayState, playResources, spellCastPreview, twinnedSpellFavored, usedAttunement } from '../src/domain/play'
+import type { PlayAction, PlayState } from '../src/domain/play'
 import { spellCastCost } from '../src/domain/spell-casting'
 import type { SpellCast } from '../src/domain/spell-casting'
+import { serializeMarkdown } from '../src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
 
@@ -114,6 +115,83 @@ describe('Conjuração comum no Alpha 4', () => {
     expect(spellCastCost({ ...cast, spell: 'enchant', mode: 'effect', effectMana: 1 })).toBeUndefined()
     expect(spellCastCost({ ...cast, spell: 'enchant', mode: 'effect', effectMana: 3 })?.total).toBe(4)
     expect(spellCastCost({ ...cast, spell: 'tempo', mode: 'effect', effectMana: 1 })?.total).toBe(2)
+  })
+
+  it('devolve metade da Mana gasta quando o teste falha ou nenhum alvo é afetado', () => {
+    const hero = { ...advancedPlayClass('sorcerer', 10), perks: { initial: { id: 'quality-assurance' } } }
+    const sheet = deriveCharacter(hero)
+    expect(sheet.issues).toEqual([])
+    const start = { ...play, mana: 12, luck: 4 }
+    const expensive = { ...cast, damageMana: 5 }
+    const failed = { ...expensive, outcome: 'failed', sorcery: { hp: 2 } } as const
+    expect(spellCastPreview(start, sheet, failed)).toMatchObject({ total: 7, mana: 5, hp: 2, refund: 2 })
+    expect(applyPlayAction(start, sheet, failed)).toMatchObject({ mana: 9, hp: 2, sorcery: { spentHp: 2 }, turnCasts: { burn: 1 } })
+    expect(applyPlayAction(start, sheet, { ...expensive, unaffected: true })).toMatchObject({ mana: 8, turnCasts: { burn: 1 } })
+    expect(applyPlayAction(start, sheet, { ...expensive, unaffected: true, focus: true })).toBe(start)
+    expect(applyPlayAction(start, sheet, { ...expensive, unaffected: true, outcome: 'critical', critical: 'luck' })).toMatchObject({ mana: 8, luck: 5 })
+    expect(applyPlayAction(start, sheet, expensive)).toMatchObject({ mana: 5 })
+    expect(applyPlayAction(start, deriveCharacter({ ...hero, perks: {} }), failed).mana).toBe(7)
+    expect(applyPlayAction({ ...start, mana: 4 }, sheet, failed).mana).toBe(4)
+    expect(spellCastPreview(start, sheet, { ...failed, delivery: 'touch', mode: 'effect', damageMana: 0, sorcery: undefined })?.refund).toBe(0)
+    const ward = applyPlayAction(start, sheet, { ...cast, spell: 'ward', mode: 'effect', delivery: 'touch',
+      ward: { self: false, count: 1, unwilling: false } })
+    expect(applyPlayAction(ward, sheet, { type: 'ward-reaction', id: 1, source: 'attack', target: 'other',
+      mana: 5, damage: 9, outcome: 'failed' })).toMatchObject({ mana: 9 })
+    expect(applyPlayAction(ward, sheet, { type: 'ward-reaction', id: 1, source: 'attack', target: 'other',
+      mana: 5, damage: 9, outcome: 'passed', reduction: 7 })).toMatchObject({ mana: 7 })
+  })
+
+  it('reserva Vantagem à segunda conjuração de cada feitiço em um turno', () => {
+    const hero = advancedPlayClass('sorcerer', 6)
+    const sheet = deriveCharacter(hero)
+    const double = { ...cast, delivery: 'touch', mode: 'effect' } as const
+    const wrong = { ...double, outcome: 'failed' } as const
+    const first = applyPlayAction(play, sheet, wrong)
+    expect(first.turnCasts).toEqual({ burn: 1 })
+    expect(serializeMarkdown({ ...hero, play: first }, true)).toContain('Twinned Spell · Favor on second casting this Turn · Burn')
+    const loaded = JSON.parse(JSON.stringify(first)) as PlayState
+    expect(isPlayState(loaded)).toBe(true)
+    expect(isPlayState({ ...loaded, turnCasts: { burn: 3 } })).toBe(false)
+    expect(isPlayState({ ...loaded, turnCasts: { invalid: 1 } })).toBe(false)
+    const other = applyPlayAction(loaded, sheet, { ...double, spell: 'sleep' })
+    expect(twinnedSpellFavored(other, sheet, 'sleep')).toBe(true)
+    expect(twinnedSpellFavored(other, sheet, 'ward')).toBe(false)
+    expect(spellCastPreview(other, sheet, { ...double, sorcery: { hp: 0, quicken: true } })?.favored).toBe(true)
+    const second = applyPlayAction(other, sheet, double)
+    expect(second.turnCasts).toEqual({ burn: 2, sleep: 1 })
+    expect(spellCastPreview(second, sheet, double)?.favored).toBe(false)
+    expect(applyPlayAction(second, sheet, double).turnCasts).toEqual(second.turnCasts)
+    const resets: PlayAction[] = [{ type: 'end-combat-turn' }, { type: 'next-other-turn' },
+      { type: 'resolve-round', round: 0, elapsed: 1, effects: [] }, { type: 'next-shift' }, { type: 'rest' }]
+    for (const action of resets) {
+      const next = applyPlayAction(second, sheet, action)
+      expect(twinnedSpellFavored(next, sheet, 'sleep')).toBe(false)
+      expect(next.turnCasts).toBeUndefined()
+    }
+    expect(applyPlayAction(play, deriveCharacter(advancedPlayClass('sorcerer', 4)), double).turnCasts).toBeUndefined()
+  })
+
+  it('confere 1.632 combinações de Mana e PV entre falha, alvo não afetado e sucesso', () => {
+    const sheet = deriveCharacter({ ...advancedPlayClass('sorcerer', 10), perks: { initial: { id: 'quality-assurance' } } })
+    for (let mana = 0; mana < 16; mana++) for (let cost = 1; cost <= 8; cost++) {
+      for (let hp = 0; hp <= Math.min(4, cost); hp++) {
+        const state = { ...play, mana, hp: 5 }
+        for (const result of ['failed', 'unaffected', 'passed'] as const) {
+          const action: SpellCast = { ...cast, mode: 'damage', delivery: 'touch', damageMana: cost,
+            outcome: result === 'failed' ? 'failed' : 'passed', unaffected: result === 'unaffected' ? true : undefined,
+            sorcery: { hp } }
+          const next = applyPlayAction(state, sheet, action)
+          if (mana < cost - hp) {
+            expect(next).toBe(state)
+          } else {
+            const paid = cost - hp
+            expect(next.mana).toBe(mana - paid + (result === 'passed' ? 0 : Math.floor(paid / 2)))
+            expect(next.hp).toBe(5 - hp)
+            expect(isPlayState(JSON.parse(JSON.stringify(next)))).toBe(true)
+          }
+        }
+      }
+    }
   })
 
   it('verifica 3.072 dimensões de Linha, arredondamento inválido e custos fora da faixa', () => {

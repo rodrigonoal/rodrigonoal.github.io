@@ -7,7 +7,7 @@ export type WardPlay = { next: number; entries: WardEffect[] }
 export type WardUpkeep = { id: number; outcome: 'mana' | 'passed' | 'failed' | 'end'; usesAction?: boolean }
 export type WardReaction = {
   type: 'ward-reaction'; id: number; source: 'attack' | 'spell'; target: 'self' | 'other'
-  mana: number; damage: number; outcome: 'passed' | 'failed'; reduction?: number
+  mana: number; damage: number; outcome: 'passed' | 'failed'; reduction?: number; moxieRoll?: number
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
