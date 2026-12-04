@@ -13,3 +13,19 @@ export function druidLevelForBeast(hitDice: number) {
 }
 
 export const highestBeastLevel = 10
+
+// Venom delivered by the attack in the Alpha 4 stat block, including venom that
+// applies a condition. A bite that transmits a disease is a different case.
+export const beastsWithVenomousAttacks = new Set([
+  'centipede-giant',
+  'scorpion-giant',
+  'snake-cobra',
+  'snake-pit-viper',
+  'snake-giant-poisonous',
+  'spider-giant-black-widow',
+  'spider-giant-crab',
+  'spider-giant-tarantella',
+  'spider-giant',
+])
+
+export const mountSizes = new Set(['Large', 'Huge', 'Giant', 'Colossal'])

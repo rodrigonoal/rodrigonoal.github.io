@@ -74,6 +74,10 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   expect(await perkList.locator('.reference-card-title').allTextContents()).toEqual(
     perks.map(({ name }) => name).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
+  await expect(perkList.locator('.reference-title-line .rule-markers > [role="img"]:first-child')).toHaveCount(perks.length)
+  const ritualDagger = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Adaga ritual', exact: true }) })
+  await expect(ritualDagger.getByRole('img', { name: 'Conjuração e efeitos mágicos' })).toBeVisible()
+  await expect(ritualDagger.getByRole('img')).toHaveCount(1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(perkList.getByRole('heading', { name: 'Magia divina', exact: true })).toHaveCount(0)
   await expect(perkList.getByRole('heading', { name: 'Conjurador de guerra', exact: true })).toBeVisible()
@@ -84,6 +88,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(perkList.getByRole('heading', { name: 'Guia infalível', exact: true })).toHaveCount(1)
   await perkSearch.fill('PROTECAO')
   const abjurer = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Abjurador', exact: true }) })
+  await expect(abjurer.getByRole('img').nth(0)).toHaveAccessibleName('Defesa, cura e proteção')
   await expect(abjurer.getByRole('img', { name: 'Exige feitiço' })).toBeVisible()
   await expect(abjurer.getByText('Feitiço: Proteção', { exact: false })).toBeHidden()
   await abjurer.getByRole('button', { name: 'Ler talento Abjurador' }).click()

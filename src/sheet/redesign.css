@@ -398,6 +398,10 @@
 .formula-title, .spell-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; min-width: 0; }
 .reference-marker { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent); font-size: .79rem; font-weight: 700; }
 .reference-marker-magic { color: #814e89; }
+.reference-marker-exploration { color: var(--olive); }
+.reference-marker-social { color: #8a620a; }
+.reference-marker-requirement { color: var(--muted); }
+.reference-marker-requirement svg { width: .8rem; height: .8rem; }
 .reference-marker-buff { color: light-dark(#42762e, #a4d17e); }
 .reference-marker-debuff { color: light-dark(#a54b22, #ffa272); }
 .reference-marker-utility { color: var(--muted); }

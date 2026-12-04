@@ -35,6 +35,8 @@ import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
 import { BeastReference, beastSize } from './BeastReference'
+import { useBeastMarkers } from './BeastIndicators'
+import { isSpellRequirement, usePerkMarkers } from './PerkIndicators'
 
 const referenceCatalogs = ['spells', 'perks', 'alchemy', 'classes', 'beasts'] as const
 export type ReferenceCatalog = typeof referenceCatalogs[number]
@@ -58,7 +60,6 @@ const defaultAlchemyFilters = { kind: '', maxPrice: '' }
 const alchemyKinds = Object.keys(alchemyItemUse) as AlchemyKind[]
 const alchemyPriceLimits = [5_000, 10_000, 50_000]
 const requiredSpellIds = new Set(perks.flatMap(({ requires }) => requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : [])))
-const isSpellRequirement = (rule: Perk['requires'][number]) => rule.kind === 'spell' || rule.kind === 'object-spell'
 
 function matchesPerkFilters({ requires }: Perk, filters: typeof defaultPerkFilters) {
   const { training, stat, spell } = filters
@@ -76,16 +77,15 @@ function matchesPerkFilters({ requires }: Perk, filters: typeof defaultPerkFilte
   return matchingTraining && matchingStat && matchingSpell
 }
 
-function ReferenceCard({ title, preview, kind, needsSpell, markers, metadata, open }: {
-  title: string; preview: string; kind: ReferenceCatalog; needsSpell?: boolean;
+function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
+  title: string; preview: string; kind: ReferenceCatalog;
   markers?: RuleMarker[]; metadata?: ReactNode; open: () => void
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
-  const visibleMarkers = markers ?? (needsSpell ? [{ icon: Sparkles, tone: 'magic', label: t('Exige feitiço', 'Requires a spell') }] : [])
   const markerId = useId()
   const metadataId = useId()
-  const descriptions = visibleMarkers.map(({ label }) => label)
+  const descriptions = markers.map(({ label }) => label)
   const action = {
     spells: t('Ler feitiço', 'Read spell'),
     perks: t('Ler talento', 'Read perk'),
@@ -96,13 +96,13 @@ function ReferenceCard({ title, preview, kind, needsSpell, markers, metadata, op
   return <Card component="li" variant="outlined" className="reference-card">
     <div className="reference-title-line">
       <h2 className="reference-card-title">{title}</h2>
-      <RuleMarkers markers={visibleMarkers} id={markerId} />
+      <RuleMarkers markers={markers} id={markerId} />
     </div>
     <p className="reference-preview">{distanceText(preview, english)}</p>
     {metadata && <div className="reference-metadata" id={metadataId}>{metadata}</div>}
     <button className="reference-card-action" type="button" aria-haspopup="dialog"
       aria-label={`${action} ${title}`}
-      aria-describedby={[visibleMarkers.length && markerId, metadata && metadataId].filter(Boolean).join(' ') || undefined}
+      aria-describedby={[markers.length && markerId, metadata && metadataId].filter(Boolean).join(' ') || undefined}
       title={descriptions.join(' · ') || action}
       onClick={open}><BookOpen size={17} aria-hidden="true" /></button>
   </Card>
@@ -125,6 +125,8 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const words = distanceText(query, english).trim().split(/\s+/).filter(Boolean)
   const effectLabels = useSpellEffectLabels()
   const spellMarkersFor = useSpellMarkers()
+  const perkMarkersFor = usePerkMarkers()
+  const beastMarkersFor = useBeastMarkers()
   const markersFor = useFormulaMarkers()
   const classMarkersFor = useClassMarkers()
   const matches = (searchable: (string | null | undefined)[]) => {
@@ -283,7 +285,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           open={() => setDetail({ title, content: <SpellText entry={entry} /> })} />
       })}
       {perkResults.map(({ entry, name, requirements, description }) => <ReferenceCard key={entry.id} title={name} preview={description} kind="perks"
-        needsSpell={entry.requires.some(isSpellRequirement)}
+        markers={perkMarkersFor(entry)}
         open={() => setDetail({ title: name, content: <>
           <p className="mechanics"><MechanicalText text={description} /></p>
           {requirements.length > 0 && <p className="reference-requirements">
@@ -300,7 +302,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       {beastResults.map((entry) => {
         const title = displayName(language, entry)
         const type = `${t('Fera', 'Beast')} · ${beastSize(entry.size, english)}`
-        return <ReferenceCard key={entry.id} title={title} kind="beasts" preview={entry.description[language] || type}
+        return <ReferenceCard key={entry.id} title={title} kind="beasts" preview={entry.description[language] || type} markers={beastMarkersFor(entry)}
           metadata={`${entry.hitDice} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}
           open={() => setDetail({ title, content: <BeastReference beast={entry} /> })} />
       })}
