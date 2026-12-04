@@ -13,7 +13,7 @@ body { margin: 0; min-width: 20rem; line-height: 1.55; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select, summary { cursor: pointer; }
 input, select, textarea { width: 100%; min-width: 0; }
-button:disabled, select:disabled { cursor: default; }
+button:disabled, select:disabled { cursor: not-allowed; }
 a { color: inherit; text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h1, h2, h3, h4, p, dl, dd { margin: 0; }
@@ -52,7 +52,8 @@ section, [id] { scroll-margin-top: 6rem; }
 .masthead .export-button:hover:not(:disabled) { background: var(--gold); filter: brightness(1.09); }
 .masthead .export-button:disabled { color: #e0e7dc; background: #334940; }
 
-.status { display: flex; align-items: baseline; gap: .42rem; color: var(--warning); font-size: .87rem; font-weight: 700; }
+.status { display: flex; align-items: center; gap: .42rem; color: var(--muted); font-size: .87rem; font-weight: 700; }
+.status.has-errors { color: var(--error); }
 .status span { width: .56rem; height: .56rem; flex: none; background: var(--accent); border-radius: 50%; }
 .status.ready { color: var(--evergreen); }
 .status.ready span { background: var(--olive); }
@@ -144,7 +145,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .reference > .rule-table { margin: .2rem .72rem .72rem; }
 .text-blocks > details > button { margin: .2rem .72rem .6rem; }
 .hint { color: var(--ink); background: var(--warm); padding: .55rem .65rem; border-left: 2px solid var(--gold); margin-block: .7rem; font-size: .94rem; }
-.field-issues { display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .22rem; padding-left: 1.1rem; margin: .85rem 0 0; color: var(--warning); font-size: .875rem; }
+.field-issues { display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .22rem; padding-left: 1.1rem; margin: .85rem 0 0; color: var(--muted); font-size: .875rem; }
 .field-issues .error { color: var(--error); }
 .text-button { padding: .32rem .12rem; border: 0; color: var(--accent); background: transparent; text-align: left; text-decoration: underline; text-underline-offset: .18em; font-weight: 650; justify-self: start; }
 .text-button:hover { color: var(--warning); }

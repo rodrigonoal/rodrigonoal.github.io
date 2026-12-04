@@ -5,9 +5,7 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
   await page.goto('/')
   const sections = await page.locator('section:is(#equipamento, #combate)').evaluateAll((nodes) => nodes.map(({ id }) => id))
   expect(sections).toEqual(['equipamento', 'combate'])
-  const navigation = await page.locator('a:is([href="#equipamento"], [href="#combate"])').evaluateAll((nodes) =>
-    nodes.map((node) => node.getAttribute('href')))
-  expect(navigation).toEqual(['#equipamento', '#combate'])
+  await expect(page.getByRole('navigation', { name: 'Seções da ficha' })).toHaveCount(0)
 
   await openCatalog(page, 'heroClass')
   const fighter = page.getByRole('option').and(page.locator('[data-option-id="fighter"]'))

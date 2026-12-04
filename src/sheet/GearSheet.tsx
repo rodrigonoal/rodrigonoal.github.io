@@ -10,7 +10,7 @@ import { attackCrit, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
 import { CatalogPicker, Section, SelectField } from './controls'
-import { englishSource, Issues } from './PeopleSheet'
+import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { FormulaText } from './FormulaText'
 import { MechanicalText } from './MechanicalText'
@@ -52,8 +52,11 @@ function Shop({ state, sheet, change }: SheetProps) {
   const item = itemById.get(id)
   const metalRule = `metal-${itemKey({ id, metal, quantity: 1 })}`
   const price = item ? purchasePrice({ id, metal: metal || undefined, quantity: 1 }, state.rulings) : null
-  const buyTotal = price === null ? null : price * Number(quantity)
-  const canBuy = buyTotal !== null && Number.isSafeInteger(buyTotal) && Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 1 && buyTotal <= sheet.gear.balance
+  const amount = Number(quantity)
+  const buyTotal = price !== null && Number.isSafeInteger(amount) && amount >= 1 ? price * amount : null
+  const buyIssue = price === null ? t('Preço de compra indisponível.', 'Purchase price unavailable.')
+    : buyTotal === null || !Number.isSafeInteger(buyTotal) ? t('Informe uma quantidade inteira válida.', 'Enter a valid whole quantity.')
+    : buyTotal > sheet.gear.balance ? t('Saldo insuficiente para essa compra.', 'Insufficient funds for this purchase.') : null
   const categories = [...new Set(itemCatalog.map(({ category }) => category))].map((id) => ({ id, name: english ? gearCategoriesEn[id] ?? id : id === 'alchemy' ? 'Alquimia' : id }))
   const options = itemCatalog.filter((entry) => !category || entry.category === category || entry.id === id)
     .map((entry) => ({ entry, price: purchasePrice({ id: entry.id, quantity: 1 }, state.rulings) }))
@@ -82,14 +85,14 @@ function Shop({ state, sheet, change }: SheetProps) {
           onChange={(value) => change({ rulings: { ...state.rulings, 'bucket-price': value } })} />}
         <div className="purchase-row">
           <label className="field"><span>{t('Quantidade', 'Quantity')}</span><input type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
-          <Button type="button" variant="contained" disabled={!canBuy} onClick={() => {
-            const entry = { id, quantity: Number(quantity), metal: metal || undefined }
+          <Button type="button" variant="contained" disabled={Boolean(buyIssue)} aria-describedby={buyIssue ? 'purchase-status' : undefined} onClick={() => {
+            const entry = { id, quantity: amount, metal: metal || undefined }
             const existing = state.purchases.find((purchase) => itemKey(purchase) === itemKey(entry))
             const purchases = existing ? state.purchases.map((purchase) => purchase === existing ? { ...purchase, quantity: purchase.quantity + entry.quantity } : purchase) : [...state.purchases, entry]
             change({ purchases })
           }}>{t('Comprar', 'Buy')}{buyTotal !== null && Number.isSafeInteger(buyTotal) ? ` · ${money(buyTotal, english)}` : ''}</Button>
         </div>
-        {buyTotal !== null && buyTotal > sheet.gear.balance && <p className="warning">{t('Saldo insuficiente para essa compra.', 'Insufficient funds for this purchase.')}</p>}
+        {buyIssue && <p className="unavailable-reason" id="purchase-status">{buyIssue}</p>}
       </article>}
     </div>
   </details>
@@ -119,7 +122,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
           const item = itemById.get(id)
           return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}{materialValue !== undefined && ` (${money(materialValue, english)})`}</li>
         })}</ul>
-        <p className="hint">{t('Selecionar este pacote substitui os itens e o saldo iniciais do pacote anterior. As compras avulsas continuam registradas.', 'Selecting this pack replaces the previous pack’s items and starting balance. Individual purchases stay on the sheet.')}</p>
+        <p className="quiet">{t('Selecionar este pacote substitui os itens e o saldo iniciais do pacote anterior. As compras avulsas continuam registradas.', 'Selecting this pack replaces the previous pack’s items and starting balance. Individual purchases stay on the sheet.')}</p>
       </>} />
     <Shop state={state} sheet={sheet} change={change} />
     <EquippedGear state={state} sheet={sheet} change={change} />
@@ -181,8 +184,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       <summary>{t('Usar itens alquímicos', 'Using Alchemical Items')}</summary>
       {(english ? englishAlchemyUseRules : alchemyUseRules).map((text) => <p key={text}>{text}</p>)}
     </details>}
-    {gear.metalConfirmations.map(({ id, pt, en }) => <p key={id} className="hint">{t(pt, en)}</p>)}
-    <Issues sheet={sheet} area="equipamento" />
+    {gear.metalConfirmations.map(({ id, pt, en }) => <p key={id} className="quiet">{t(pt, en)}</p>)}
   </Section>
 }
 
@@ -372,7 +374,7 @@ function AttackChecks({ attack, compact = false }: { attack: SheetProps['sheet']
   const canThrow = attack.properties.some(({ id, active }) => id === 'thrown' && active)
   const knifeJuggler = attack.notes.some(({ id }) => id === 'knife-juggler')
   return <>
-    <div>{checkLabel}{compact && best.trained && <small>{t('Treinada', 'Trained')}</small>}</div>
+    <div>{checkLabel}{compact && best.trained && <small className="attack-training">{t('Treinada', 'Trained')}</small>}</div>
     {compact
       ? canThrow && <div className="attack-maneuver"><small>{t('Arremesso', 'Throw')} · {knifeJuggler
         ? t('Próximo ou Distante', 'Near or Far')

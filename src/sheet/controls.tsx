@@ -75,10 +75,12 @@ export function SelectField({ id, label, value, options, onChange, blank, disabl
 export function RandomSelectField({ randomLabel, randomChoices, ...field }: ComponentProps<typeof SelectField> & {
   randomLabel: string; randomChoices?: string[]
 }) {
+  const t = useT()
   const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => id !== field.value)
   return <div className="rollable-field">
     <SelectField {...field} />
-    <button type="button" className="dice-button" disabled={field.disabled || !choices.length} onClick={() => {
+    <button type="button" className="dice-button" disabled={field.disabled || !choices.length}
+      title={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined} onClick={() => {
       const choice = choices[Math.floor(Math.random() * choices.length)]
       field.onChange(choice)
     }}><Dices aria-hidden="true" size={17} />{randomLabel}</button>
@@ -126,7 +128,9 @@ function SearchField<T extends Option>({ id, label, value, options, onChange, di
         onClick={blocked ? () => showUnavailable(item) : props.onClick}>
         <span className="catalog-option"><strong>{item.name}</strong>
           {item.indicators}
-          {description && <small>{description}</small>}
+          {description && <small className={blocked ? 'catalog-blocked' : undefined}>
+            {blocked && `${t('Indisponível', 'Unavailable')} · `}{description}
+          </small>}
         </span>
       </li>
     }}

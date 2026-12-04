@@ -6,6 +6,7 @@ test('mantém o tema claro com o seletor de tema oculto', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 238, 229)')
+  await expect(page.locator('.theme-toggle, .lucide-moon')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Tema escuro desativado' })).toHaveCount(0)
 
   await page.evaluate(() => localStorage.setItem('vagabond-color-mode', 'dark'))
@@ -40,7 +41,9 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
     await page.locator('#compras summary').first().click()
     await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
-    await expect(page.locator('.hero-metrics')).toBeVisible()
+    const metrics = page.locator('.hero-metrics')
+    if (layout === 'desktop') await expect(metrics).toBeVisible()
+    else await expect(metrics).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
     await page.screenshot({ path: `docs/ui-review/${reviewCycle}-${layout}-light.png`, animations: 'disabled' })

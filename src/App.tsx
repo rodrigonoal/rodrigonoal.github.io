@@ -8,7 +8,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, LibraryBig, ListChecks } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, LibraryBig } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
@@ -18,7 +18,7 @@ import type { Decisions, Issue, Skill } from './domain/choices'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
-import { FieldIssues, focusIssue, Section, SectionJump } from './sheet/controls'
+import { FieldIssues, focusIssue, Section } from './sheet/controls'
 import { LanguageContext, displayName, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
@@ -236,7 +236,7 @@ function Resources({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?:
     </details>}
     {!play && <SaveTooltips saves={sheet.saves} />}
     <div className="text-blocks secondary-facts">
-      {sheet.conditions.length > 0 && <p className="warning">{t('Contido: velocidade 0 e Vulnerável. Seus ataques e testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem.', 'Restrained: Speed 0 and Vulnerable. Your attacks and saves against attacks are hindered. Attacks against you and saves against your attacks are favored.')}</p>}
+      {play && sheet.conditions.length > 0 && <p className="warning">{t('Contido: velocidade 0 e Vulnerável. Seus ataques e testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem.', 'Restrained: Speed 0 and Vulnerable. Your attacks and saves against attacks are hindered. Attacks against you and saves against your attacks are favored.')}</p>}
       {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
       {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
       {!play && resourceNotes}
@@ -340,6 +340,7 @@ export default function App() {
   const [saved, setSaved] = useState(true)
   const [resetOpen, setResetOpen] = useState(false)
   const [downloadError, setDownloadError] = useState<SheetFormat>()
+  const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
   const lastDraft = useRef(state)
@@ -380,16 +381,12 @@ export default function App() {
     if (field && mode === 'create') requestAnimationFrame(() => { focusIssue({ area: 'identidade', field }) })
     else document.getElementById('ficha')?.focus({ preventScroll: true })
   }
-  const links = [
-    ['identidade', t('Identidade', 'Identity')], ['atributos', t('Atributos', 'Stats')], ['recursos', t('Recursos', 'Resources')], ['treinos', t('Treinamentos', 'Training')],
-    ['habilidades', t('Talentos', 'Perks')], ...(sheet.spellSlots.length || sheet.spells.length ? [['magia', t('Feitiços', 'Spells')]] : []),
-    ...(sheet.maxFormulas ? [['alquimia', t('Fórmulas', 'Formulas')]] : []), ['equipamento', t('Equipamento', 'Equipment')], ['combate', t('Combate', 'Combat')],
-  ] as const
-  const firstIssues = sheet.issues.filter((issue, index) => issue.severity === 'error' || sheet.issues.findIndex(
+  const errors = sheet.issues.filter(({ severity }) => severity === 'error')
+  const pending = sheet.issues.filter((issue, index) => issue.severity === 'pending' && sheet.issues.findIndex(
     ({ area, severity }) => area === issue.area && severity === 'pending',
   ) === index)
-  const errorCount = firstIssues.filter(({ severity }) => severity === 'error').length
-  const pendingCount = firstIssues.length - errorCount
+  const errorCount = errors.length
+  const pendingCount = pending.length
   const progress = sheet.ready ? t('Ficha completa', 'Sheet complete') : [
     pendingCount && `${pendingCount} ${pendingCount === 1 ? t('seção a concluir', 'section to complete') : t('seções a concluir', 'sections to complete')}`,
     errorCount && `${errorCount} ${errorCount === 1 ? t('erro', 'error') : t('erros', 'errors')}`,
@@ -398,20 +395,12 @@ export default function App() {
     if (issue.severity === 'pending') {
       if (issue.field === 'ancestryGrant') return t('Resolva o treino de ancestralidade.', 'Resolve the ancestry training.')
       if (statIds.some((id) => id === issue.field)) return t('Distribua os atributos.', 'Assign the stat values.')
+      if (issue.field.startsWith('spell-') && issue.field !== 'spell-overlap') return t('Escolha os feitiços restantes.', 'Finish choosing spells.')
+      if (issue.area === 'alquimia') return t('Escolha as fórmulas restantes.', 'Finish choosing formulas.')
     }
     return english ? englishIssue(issue) : issue.text
   }
-  const issueLinks = firstIssues.map((issue) => ({ ...issue, text: pendingLink(issue) }))
-  const magicLinks = [
-    ...(sheet.spells.length ? [['magia-jogo', t('Feitiços', 'Spells')]] : []),
-    ...(sheet.formulas.length ? [['alquimia-jogo', t('Fórmulas', 'Formulas')]] : []),
-  ]
-  const skillsLink = ['pericias-jogo', t('Perícias', 'Skills')] as const
-  const playLinks = [
-    ['combate', t('Ataques', 'Attacks')],
-    ...(narrowPlay ? [skillsLink, ...magicLinks] : [...magicLinks, skillsLink]),
-    ['recursos', t('Resistências', 'Saves')], ['equipamento-jogo', t('Inventário', 'Inventory')],
-  ] as const
+  const issueLinks = [...errors, ...pending].map((issue) => ({ ...issue, text: pendingLink(issue) }))
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={`#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
     <header className="masthead">
@@ -438,19 +427,19 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} mode={mode} switchMode={setMode} />
-        <nav className={`sheet-navigation ${mode === 'play' ? 'play-navigation' : 'create-navigation'}`} aria-label={t('Seções da ficha', 'Sheet sections')}>
-          {(mode === 'create' ? links : playLinks).map(([id, name]) => <a key={id} href={`#${id}`} onClick={() => {
-            const target = document.getElementById(id)
-            if (target instanceof HTMLDetailsElement) target.open = true
-          }}>{name}</a>)}
-        </nav>
-        {mode === 'create' && <div className="create-mobile-tools">
-          <SectionJump label={t('Ir para seção', 'Jump to section')} links={links} />
-          <div className="create-mobile-progress">
-            <p className={`status ${sheet.ready ? 'ready' : ''}`} role="status">{progress}</p>
-            <FieldIssues issues={issueLinks.slice(0, 1)} />
-          </div>
+        {mode === 'create' && <div className="creation-progress">
+          <p className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
+            {sheet.ready && <Check size={16} aria-hidden="true" />}{progress}
+          </p>
+          <FieldIssues issues={issueLinks.slice(0, 1)} />
+          {issueLinks.length > 1 && <details className="creation-more-issues">
+            <summary>{t('Outras pendências', 'Other remaining choices')}</summary>
+            <FieldIssues issues={issueLinks.slice(1)} />
+          </details>}
         </div>}
+        {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
+          {t('Conclua a ficha em Criar para exportar.', 'Complete the sheet in Create to export it.')}
+        </p>}
         {removed.length > 0 && <Alert severity="info" role="status" sx={{ mb: 2 }} action={
           <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
         }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
@@ -461,21 +450,16 @@ export default function App() {
         {mode === 'create' ? <div className="editor-grid">
           <div className="editor-first"><Identity {...props} selectClass={selectClass} /><Attributes {...props} /></div>
           <aside className="editor-aside" aria-label={t('Resumo da criação', 'Creation summary')}>
-            <section aria-labelledby="editor-summary">
-              <h2 id="editor-summary">{t('Resumo da ficha', 'Sheet summary')}</h2>
-              <ResourceStrip sheet={sheet} compact />
-            </section>
-            <section aria-labelledby="editor-pending">
-              <h2 id="editor-pending">{t('Criação', 'Creation')}</h2>
-              <div className={`status ${sheet.ready ? 'ready' : ''}`} role="status">
-                {sheet.ready ? <Check size={17} aria-hidden="true" /> : <ListChecks size={17} aria-hidden="true" />}
-                {progress}
-              </div>
-              <FieldIssues issues={issueLinks} />
-              {state !== initialDecisions && <button className="text-button draft-reset" type="button" onClick={() => setResetOpen(true)}>
-                {t('Novo personagem', 'New character')}
-              </button>}
-            </section>
+            <details className="editor-overview" open={!narrowSheet}>
+              <summary>{t('Resumo da ficha', 'Sheet summary')}</summary>
+              <section aria-labelledby="editor-summary">
+                <h2 id="editor-summary">{t('Resumo da ficha', 'Sheet summary')}</h2>
+                <ResourceStrip sheet={sheet} compact />
+                {state !== initialDecisions && <button className="text-button draft-reset" type="button" onClick={() => setResetOpen(true)}>
+                  {t('Novo personagem', 'New character')}
+                </button>}
+              </section>
+            </details>
           </aside>
           <div className="editor-more">
             <Resources {...props} />

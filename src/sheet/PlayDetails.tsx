@@ -50,12 +50,16 @@ export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: 
     </dl>}
     <details className="reference play-skill-details">
       <summary>{t('Todas as perícias', 'All skills')}</summary>
+      {pins.length >= 3 && <p className="unavailable-reason" id="skill-pin-status">
+        {t('Desafixe uma perícia para fixar outra.', 'Unpin a skill to pin another.')}
+      </p>}
       <ul className="play-skill-list">{sortedSkills.map((skill) => {
         const name = nameOf(skill)
         const pinned = pins.includes(skill.id)
         const label = pinned ? t(`Desafixar ${name}`, `Unpin ${name}`) : t(`Fixar ${name}`, `Pin ${name}`)
         return <li key={skill.id}>
           <button type="button" className="icon-action skill-pin" aria-label={label} aria-pressed={pinned} title={label}
+            aria-describedby={!pinned && pins.length >= 3 ? 'skill-pin-status' : undefined}
             disabled={!pinned && pins.length >= 3} onClick={() => togglePin(skill.id)}>
             <Star aria-hidden="true" size={18} fill={pinned ? 'currentColor' : 'none'} />
           </button>
@@ -109,6 +113,7 @@ export function PlayDetails({ sheet }: { sheet: Character }) {
         <span>{t('Inventário', 'Inventory')}</span>
         <small>{t('Ocupação', 'Carried slots')} {sheet.gear.occupied ?? '—'} / {sheet.gear.capacity ?? '—'} · {money(sheet.gear.balance, english)}</small>
       </summary>
+      <p className="play-inventory-weapons quiet">{sheet.gear.hands}/2 {t('mãos', 'hands')} · {sheet.gear.weaponSlots}/3 {t('espaços de armas', 'weapon slots')}</p>
       <ul className="play-inventory">{sheet.gear.lines.map((line) => <li key={line.key}>
         <span>{line.quantity} × {displayName(language, line.item)}{line.metal && ` · ${displayName(language, line.metal)}`}</span>
         {line.key === sheet.gear.wornArmor?.key || line.key === sheet.gear.wornBackpack?.key || line.key === sheet.gear.wornClothing?.key

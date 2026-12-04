@@ -408,7 +408,7 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
   expect(data.escolhas.formulas).toEqual(['acid-basic', 'acid-oxidizing', 'oil-basic', 'oil-anointing'])
   expect(data.inventario.itens.map(({ id }: { id: string }) => id)).not.toContain('acid-basic')
   await page.getByRole('button', { name: 'Jogar', exact: true }).click()
-  await page.getByRole('link', { name: 'Fórmulas', exact: true }).click()
+  await page.locator('#alquimia-jogo').scrollIntoViewIfNeeded()
   await expect(page.locator('#alquimia-jogo')).toBeInViewport()
   await expect(page.locator('#alquimia-jogo').getByRole('img', { name: 'Dano ao tocar as chamas: Fogo · d6', exact: true })).toHaveCount(2)
 })
