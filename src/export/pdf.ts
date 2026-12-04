@@ -154,6 +154,10 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   })
   if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
     .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')]]))
+  if (recursos.preparosDeFeitico) resources.stack.push(factRows([[t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
+    .map(({ nome, entrega, localOuArma }) => `${localOuArma} · ${entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue')} · ${nome}`).join(' / ')]]))
+  if (recursos.protecao) resources.stack.push(factRows([[t('Proteção', 'Ward'), recursos.protecao
+    .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')]]))
   if (recursos.limitesDeRecuperacao) resources.stack.push(factRows([[t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')]]))
   if (recursos.rodadasSemRespirar !== undefined) resources.stack.push(factRows([[t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar]]))
   if (recursos.dadosDeRegeneracao) resources.stack.push(factRows([[t('Regeneração', 'Regeneration'),
@@ -163,6 +167,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     recursos.misturas.map((items) => items.map(({ nome }) => nome).join(' + ')).join(' · ')]]))
   if (recursos.limiteDeConjuracaoRapida !== undefined) resources.stack.push(factRows([[t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida]]))
   if (recursos.efeitosDeClasse) resources.stack.push(factRows([[t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')]]))
+  if (recursos.resistenciasTemporarias?.length) resources.stack.push(factRows([[t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
+    .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')]]))
   if (sheet.imunidades.length) resources.stack.push(factRows([[t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')]]))
   const movement: Content = {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([

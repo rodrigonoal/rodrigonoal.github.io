@@ -16,6 +16,7 @@ import { arrays, initialDecisions, statIds } from './domain/choices'
 import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
 import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './domain/play'
+import { resistanceElements } from './domain/damage-play'
 import type { PlayAction } from './domain/play'
 import { moveSupplies, supplyCatalog } from './domain/supplies'
 import type { SupplyMove } from './domain/supplies'
@@ -299,6 +300,8 @@ function Resources({ sheet, play = false, compact = false, current }: Pick<Sheet
     <div className="text-blocks secondary-facts">
       {play && sheet.conditions.length > 0 && <p className="warning">{t('Contido: velocidade 0 e Vulnerável. Seus ataques e testes de resistência contra ataques têm Desvantagem. Ataques contra você e testes de resistência contra seus ataques têm Vantagem.', 'Restrained: Speed 0 and Vulnerable. Your attacks and saves against attacks are hindered. Attacks against you and saves against your attacks are favored.')}</p>}
       {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
+      {play && resistanceElements.filter((element) => current?.resistanceEffects?.[element]).map((element) => <p key={element}>
+        {t('Poção de resistência', 'Resistance potion')} · {elementName(element, language === 'en')} · {t('+2 em Resistências contra ataques e feitiços do elemento.', '+2 to Saves against attacks and magic of this element.')}</p>)}
       {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
       {!play && resourceNotes}
     </div>
@@ -434,7 +437,8 @@ export default function App() {
   }, [page])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const play = state.play ?? initialPlay
-  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} current={playResources(play, sheet)} /></div>
+  const currentPlay = playResources(play, sheet)
+  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} current={currentPlay} /></div>
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -562,7 +566,9 @@ export default function App() {
           <div className="play-grid">
             {narrowPlay && playSaves}
             <div className="play-primary">
-              <Combat {...props} play spendAmmo={(id) => dispatch({ play: { type: 'spend-supply', id, quantity: 1 } })} />
+              <Combat {...props} play berserk={currentPlay.conditions.has('berserk')} incapacitated={currentPlay.conditions.has('incapacitated')}
+                deadeye={sheet.heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined}
+                spendAmmo={(id) => dispatch({ play: { type: 'spend-supply', id, quantity: 1 } })} />
               {!narrowPlay && <PlayMagic sheet={sheet} />}
             </div>
             <div className="play-secondary">

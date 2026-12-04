@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { statusRules } from '../catalog/status'
+import { elementName } from '../catalog/draconic'
+import { resistanceElements } from '../domain/damage-play'
 import { classFeatureTitles } from '../catalog/editorial-names'
 import type { Character } from '../domain/character'
-import { playResources, recoveryOptions } from '../domain/play'
+import { playResources, recoveryOptions, usedAttunement } from '../domain/play'
 import type { PlayAction, PlayState } from '../domain/play'
 import { regenerationNotation } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
@@ -13,6 +15,8 @@ import { displayName, useLanguage, useT } from './language'
 import { PlayRecovery } from './PlayRecovery'
 import { PlayConditions } from './PlayConditions'
 import { PlayClassActions } from './PlayClassActions'
+import { PlayDamage } from './PlayDamage'
+import { PlaySpellCasting } from './PlaySpellCasting'
 import { PlayHealing, ReceiveLife } from './PlayHealing'
 import { ActiveBeastForm, PlayBeastForm } from './PlayBeastForm'
 import { PlayResearch } from './PlayResearch'
@@ -30,13 +34,18 @@ export function PlayResources({ sheet, state, act, children, research }: {
   const [fromAbility, setFromAbility] = useState(false)
   const powers = state.sorcery?.powers.length ?? 0
   const studied = studiedCount(state.studyDice)
+  const attuned = usedAttunement(state)
+  const preparations = state.preparedSpells?.entries.length ?? 0
+  const momentum = sheet.heroClass?.id === 'fighter' && state.momentum
+  const deadeye = sheet.heroClass?.id === 'gunslinger' ? state.gunslinger?.deadeye ?? 0 : 0
+  const resistances = resistanceElements.filter((element) => state.resistanceEffects?.[element])
   const damage = Number(hpAmount)
   const manaChange = Number(manaAmount)
   const validDamage = Number.isSafeInteger(damage) && damage > 0
   const validMana = Number.isSafeInteger(manaChange) && manaChange > 0
   const { rogue } = recoveryOptions(state, sheet, current)
   const visibleStatuses = [...conditions].filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id)
-    || id === 'restrained' && !current.beast && sheet.gear.restrained || id === 'suffocating')
+    || id === 'restrained' && !current.beast && sheet.gear.restrained || id === 'suffocating' || id === 'berserk' && current.rage)
 
   return <section className="play-tracker" aria-label={t('Acompanhar a sessão', 'Track the session')}>
     <ResourceStrip sheet={sheet} current={current} fatigue={state.fatigue} />
@@ -63,16 +72,24 @@ export function PlayResources({ sheet, state, act, children, research }: {
       {t('Reviver · reanimação no início do próximo turno', 'Life · revival at the start of your next Turn')}</p>}
     {rushBlocked && <p className="quiet play-tracker-note">{t('Correr indisponível.', 'Rush unavailable.')}</p>}
     {(visibleStatuses.length > 0 || focuses.length > 0 || !!state.regenerations?.length || powers > 0 || !!state.sorcery?.spentHp
-      || studied > 0 || !!state.alchemy?.mixtures?.length)
+      || studied > 0 || !!state.alchemy?.mixtures?.length || attuned || preparations > 0 || current.wards.length > 0 || resistances.length > 0 || momentum || deadeye > 0)
       && <ul className="play-status-summary" aria-label={t('Efeitos ativos', 'Active effects')}>
       {visibleStatuses.map((id) => {
         const sources = (state.effects?.filter((effect) => effect.id === id).length ?? 0) + Number(state.conditions.includes(id))
-        return <li key={id}>{statusRules[id][language].name}{sources > 1 && ` · ${sources}`}</li>
+        return <li key={id}>{statusRules[id][language].name}{sources > 1 && ` · ${sources}`}
+          {id === 'berserk' && current.rage && ` · ${current.rage.remaining} ${t(current.rage.remaining === 1 ? 'rodada' : 'rodadas', current.rage.remaining === 1 ? 'round' : 'rounds')}`}</li>
       })}
       {focuses.map((spell) => <li key={spell.id}>{t('Concentração', 'Focus')} · {displayName(language, spell)}
         {spell.additionalEffect && ` + ${displayName(language, spell.additionalEffect)}`}</li>)}
       {state.regenerations?.length ? <li>{t('Regeneração', 'Regeneration')} · {state.regenerations.map(regenerationNotation).join(', ')}</li> : null}
       {studied > 0 && <li>{t('Estudo', 'Study')} · {studied}d6</li>}
+      {attuned && <li>{t('Afinidade mágica usada nesta rodada', 'Naturally Attuned used this round')}</li>}
+      {momentum && <li>{t('Ímpeto · Vantagem no próximo ataque', 'Momentum · Favor on next attack')}</li>}
+      {deadeye > 0 && <li>{t('Mira letal', 'Deadeye')} · {deadeye}/3</li>}
+      {resistances.map((element) => <li key={element}>{t('Poção de resistência', 'Resistance potion')} · {elementName(element, language === 'en')}</li>)}
+      {preparations > 0 && <li>{t('Preparos de feitiço', 'Spell preparations')} · {preparations}</li>}
+      {current.wards.some(({ self }) => self) && <li>{t('Proteção · +1 Armadura', 'Ward · +1 Armor')}</li>}
+      {!current.wards.some(({ self }) => self) && current.wards.length > 0 && <li>{t('Proteção ativa', 'Ward active')}</li>}
       {state.alchemy?.mixtures?.length ? <li>{t('Misturas ativas', 'Active mixtures')} · {state.alchemy.mixtures.length}</li> : null}
       {powers > 0 && <li>{t('Poder avassalador', 'Overpowered')} · {powers === 1 ? 'Cd4!' : `${powers} × Cd4!`}</li>}
       {state.sorcery?.spentHp ? <li>{t(`${classFeatureTitles.tap} · −${state.sorcery.spentHp} PV máximos`,
@@ -80,10 +97,12 @@ export function PlayResources({ sheet, state, act, children, research }: {
     </ul>}
     <div className="play-tracker-panels">
       <ActiveBeastForm current={current} state={state} level={sheet.level} act={act} />
+      <PlaySpellCasting key={sheet.heroClass?.id} sheet={sheet} state={state} current={current} act={act} />
       <details className="reference play-tracker-panel">
         <summary>{t('Ajustar recursos', 'Adjust resources')}</summary>
         <div className="play-tracker-body">
           <PlayClassActions sheet={sheet} state={state} current={current} act={act} />
+          <PlayDamage sheet={sheet} state={state} current={current} act={act} />
           <PlayResearch research={research} method="recall" sheet={sheet} current={current} />
           <PlayHealing sheet={sheet} state={state} current={current} act={act} />
           {powers > 0 && <label className="check-field">

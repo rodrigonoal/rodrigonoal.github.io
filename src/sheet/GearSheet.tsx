@@ -6,7 +6,7 @@ import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, 
 import { alchemyItems, alchemyUseRules } from '../catalog/magic'
 import { englishAlchemyUseRules } from '../catalog/magic-en'
 import { elementName, traitText } from '../catalog/draconic'
-import { attackCrit, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
+import { attackCrit, attackInPlay, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
 import { FilterableSelectField, QuantityField, Section, SelectField } from './controls'
@@ -271,7 +271,9 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false, spendAmmo }: Pick<SheetProps, 'sheet'> & { play?: boolean; spendAmmo?: (id: string) => void }) {
+export function Combat({ sheet, play = false, berserk = false, incapacitated = false, deadeye = 0, spendAmmo }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; berserk?: boolean; incapacitated?: boolean; deadeye?: number; spendAmmo?: (id: string) => void
+}) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -281,7 +283,10 @@ export function Combat({ sheet, play = false, spendAmmo }: Pick<SheetProps, 'she
     ? <>{t(breathSave.name, breathSave.id === 'endure' ? 'Endure' : 'Will')} <strong>{breathSave.difficulty}</strong></>
     : '—'
   const { gear } = sheet
-  const attacks = [...gear.attacks].sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
+  const attacks = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye }))
+    .sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
+  const gunslinger = play && sheet.heroClass?.id === 'gunslinger'
+  const badMedicine = gunslinger ? Math.floor((sheet.level + 2) / 4) : 0
   const attackName = (attack: typeof gear.attacks[number]) => {
     if (!english) return attack.name
     if (attack.id === 'unarmed') return 'Unarmed'
@@ -310,7 +315,22 @@ export function Combat({ sheet, play = false, spendAmmo }: Pick<SheetProps, 'she
           <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>
           {attack.properties.map(({ id, active }) => <span key={id}>{properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}</span>)}
         </p>
-        {attack.ammunition && <PlayAmmunition sheet={sheet} ammo={attack.ammunition} weapon={attackName(attack)} spend={spendAmmo} />}
+        {badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged') && <p className="play-attack-tags quiet">
+          {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
+          {sheet.level >= 6 && ` · ${t('dados explosivos', 'exploding dice')}`}</p>}
+        {attack.ammunition && <PlayAmmunition sheet={sheet} ammo={attack.ammunition} weapon={attackName(attack)} spend={gunslinger ? undefined : spendAmmo} />}
+        {gunslinger && attack.skills.some(({ id }) => id === 'ranged') && <div className="play-ammunition">
+          <button type="button" className="text-button" aria-label={t(`Registrar ataque · ${attackName(attack)}`, `Record attack · ${attackName(attack)}`)}
+            onClick={() => {
+              const details = document.getElementById('play-gunslinger')
+              if (!(details instanceof HTMLDetailsElement)) return
+              const parent = details.closest('.play-tracker-panel')
+              if (parent instanceof HTMLDetailsElement) parent.open = true
+              details.open = true
+              details.querySelector('summary')?.focus({ preventScroll: true })
+              details.scrollIntoView({ block: 'center' })
+            }}>{t('Registrar ataque', 'Record attack')}</button>
+        </div>}
       </li>)}
       {sheet.natural && <li>
         <div className="play-attack-profile">

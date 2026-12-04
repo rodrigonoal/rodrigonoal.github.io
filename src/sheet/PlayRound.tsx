@@ -3,14 +3,17 @@ import { statusRules } from '../catalog/status'
 import type { Character } from '../domain/character'
 import { isOverpowerRoll } from '../domain/class-play'
 import { between, natural, roundsPer, roundsWithoutAir } from '../domain/condition-effects'
+import { damageAffinity } from '../domain/damage-play'
 import { roundRequirements } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
 import { regenerationPotency, regenerationSides, resolveRegeneration } from '../domain/potion-play'
+import { validWardUpkeep } from '../domain/ward-play'
+import type { WardUpkeep } from '../domain/ward-play'
 import { integerOptions, QuantityField, SelectField } from './controls'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 
-type Answers = Record<string, { roll?: string; damage?: string }>
+type Answers = Record<string, { roll?: string; damage?: string; weakDie?: string }>
 const resultNumber = (value?: string) => value ? Number(value) : undefined
 
 export function PlayRound({ sheet, state, current, act }: {
@@ -23,18 +26,25 @@ export function PlayRound({ sheet, state, current, act }: {
   const [healingDice, setHealingDice] = useState<{ first?: string; total?: string }[]>([])
   const [powerDice, setPowerDice] = useState<{ first?: string; total?: string }[]>([])
   const [time, setTime] = useState('')
+  const [wardResults, setWardResults] = useState<Record<number, Omit<WardUpkeep, 'id'>>>({})
   const round = state.rounds ?? 0
-  const { effects, regenerations, powers, suffocating, maxElapsed } = roundRequirements(state, current)
+  const { effects, regenerations, powers, suffocating, maxElapsed, wardUpkeep } = roundRequirements(state, current)
+  const wards = wardUpkeep.flatMap(({ id }) => wardResults[id] ? [{ id, ...wardResults[id] }] : [])
   const hasDuration = state.effects?.some(({ duration }) => duration?.kind === 'rounds') || !!state.wizard?.learned?.length
-  const change = (key: string, field: 'roll' | 'damage', value: string) =>
+    || !!current.rage || !!state.resistanceEffects
+  const change = (key: string, field: keyof Answers[string], value: string) =>
     setResults((previous) => ({ ...previous, [key]: { ...previous[key], [field]: value } }))
-  const answers = effects.map(({ key, sides, damage }) => ({
+  const needsWeakDie = effects.map(({ key, damage, damageType }) => damage === 'countdown' && !results[key]?.damage
+    && damageAffinity({ kind: damageType ?? 'other' }, current.beast).weak)
+  const answers = effects.map(({ key, sides, damage }, index) => ({
     key, roll: sides ? resultNumber(results[key]?.roll) : undefined,
     damage: damage ? resultNumber(results[key]?.damage) : undefined,
+    weakDie: needsWeakDie[index] ? resultNumber(results[key]?.weakDie) : undefined,
   }))
   const complete = effects.every(({ sides, damage }, index) => (
     (!sides || between(answers[index].roll, 1, sides))
       && (damage === 'table' ? natural(answers[index].damage) : answers[index].damage === undefined || natural(answers[index].damage))
+      && (!needsWeakDie[index] || between(answers[index].weakDie, 1, Number.MAX_SAFE_INTEGER))
   ))
   const healing = regenerations.map((effect, index) => {
     const first = Number(healingDice[index]?.first)
@@ -61,6 +71,7 @@ export function PlayRound({ sheet, state, current, act }: {
   }
   const ready = complete && powerResults.every(isOverpowerRoll) && regenerations.every((effect, index) => resolveRegeneration(effect, healing[index], false))
     && (!suffocating || sheet.attributes.might !== undefined && between(Number(airDie), 1, 8))
+    && validWardUpkeep(wardUpkeep, wards, !!current.focusNeedsAction)
   const elapsedOptions = maxElapsed <= 1 ? [] : state.breath !== undefined ? [{
     id: String(maxElapsed), name: t(`Até começar a sufocar · ${maxElapsed} rodadas`, `Until suffocating begins · ${maxElapsed} rounds`),
   }] : hasDuration ? [
@@ -101,6 +112,8 @@ export function PlayRound({ sheet, state, current, act }: {
             value={results[key]?.roll ?? ''} options={integerOptions(1, sides)} onChange={(value) => change(key, 'roll', value)} />}
           {damage === 'table' && <QuantityField id={`${inputId}-damage`} label={t('Dano final', 'Final damage')} min={0}
             value={results[key]?.damage ?? ''} onChange={(value) => change(key, 'damage', value)} />}
+          {needsWeakDie[index] && <QuantityField id={`${inputId}-weak-die`} label={t('Resultado do dado extra da Fraqueza', 'Weakness extra damage die result')}
+            min={1} value={results[key]?.weakDie ?? ''} onChange={(value) => change(key, 'weakDie', value)} />}
           {damage === 'countdown' && <details className="reference play-recovery-source">
             <summary>{t('Ajustar dano', 'Adjust damage')}</summary>
             <div className="play-tracker-body">
@@ -141,18 +154,43 @@ export function PlayRound({ sheet, state, current, act }: {
         <SelectField id="play-suffocation" label={t('Resultado do d8 de sufocamento', 'Suffocation d8 result')}
           value={airDie} options={integerOptions(1, 8)} onChange={setAirDie} disabled={current.dead || sheet.attributes.might === undefined} />
       </div>}
+      {wardUpkeep.map(({ id, count, unwilling }, index) => <fieldset className="play-round-effect" key={id}>
+        <legend>{t('Manter Proteção', 'Maintain Ward')}{wardUpkeep.length > 1 && ` · ${index + 1}`}</legend>
+        <p className="quiet">{t(`Custo nesta rodada · ${count} Mana`, `Cost this round · ${count} Mana`)}</p>
+        <SelectField id={`play-round-ward-${id}`} label={t('Decisão sobre Proteção', 'Ward decision')}
+          value={wardResults[id]?.outcome ?? ''} options={[
+            ...(unwilling ? [{ id: 'passed', name: t('Manter · teste bem-sucedido', 'Maintain · passed check') },
+              { id: 'failed', name: t('Falha no teste', 'Failed check') }]
+              : [{ id: 'mana', name: t('Manter', 'Maintain') }]),
+            { id: 'end', name: t('Encerrar Concentração', 'End Focus') },
+          ]} onChange={(value) => {
+            const outcome = value === 'mana' || value === 'passed' || value === 'failed' || value === 'end' ? value : undefined
+            setWardResults((previous) => {
+              const next = { ...previous }
+              if (outcome) next[id] = { outcome }
+              else delete next[id]
+              return next
+            })
+          }} />
+        {current.focusNeedsAction && wardResults[id] && wardResults[id].outcome !== 'end' && <label className="check-field">
+          <input type="checkbox" checked={!!wardResults[id].usesAction} onChange={(event) => {
+            const usesAction = event.target.checked
+            setWardResults((previous) => ({ ...previous, [id]: { ...previous[id], usesAction } }))
+          }} />{t('Usar uma ação para se Concentrar (Atordoado)', 'Use an Action to Focus (Dazed)')}</label>}
+      </fieldset>)}
       {elapsedOptions.length > 0 && <SelectField id="play-round-elapsed" label={t('Tempo transcorrido', 'Elapsed time')}
         value={selectedTime} blank={t('1 rodada', '1 round')} options={elapsedOptions} onChange={setTime} />}
       <div className="play-tracker-buttons">
         <button className="button" type="button" disabled={!ready || current.dead || !between(elapsed, 1, Number.MAX_SAFE_INTEGER - round)}
           onClick={() => {
             act({ type: 'resolve-round', round, elapsed, effects: answers, suffocation: suffocating ? Number(airDie) : undefined,
-              regeneration: healing, overpower: powerResults })
+              regeneration: healing, overpower: powerResults, wards })
             setResults({})
             setAirDie('')
             setHealingDice([])
             setPowerDice([])
             setTime('')
+            setWardResults({})
           }}>{elapsed === 1 ? t('Registrar rodada', 'Record round') : t('Registrar tempo', 'Record elapsed time')}</button>
       </div>
     </div>

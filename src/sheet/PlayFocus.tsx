@@ -19,7 +19,8 @@ export function PlayFocus({ sheet, current, act }: {
   const singleFocus = focusLimit === 1
   const enabled = canFocus && (!focusNeedsAction || usesAction)
   const eligible = sheet.spells.map(({ entry }) => entry).filter(({ id }) => singleFocus || !focusIds.includes(id))
-  const chosen = focuses.find(({ id }) => id === maintenanceSpell) ?? (focuses.length === 1 ? focuses[0] : undefined)
+  const maintainable = focuses.filter(({ id }) => !current.wards.some(({ focus }) => focus === id))
+  const chosen = maintainable.find(({ id }) => id === maintenanceSpell) ?? (maintainable.length === 1 ? maintainable[0] : undefined)
 
   if (!sheet.spells.length) return null
 
@@ -53,15 +54,15 @@ export function PlayFocus({ sheet, current, act }: {
       onClick={() => act({ type: 'release-focus', spell: focuses[0].id })}>{t('Encerrar Concentração', 'End Focus')}</button>}
     {selfPolymorph && <p className="quiet">{t('Sua Metamorfose mantém a Concentração sem gastar Mana.',
       'Your own Polymorph maintains Focus without spending Mana.')}</p>}
-    {focuses.length > 0 && !selfPolymorph && <details className="reference play-recovery-source">
+    {maintainable.length > 0 && !selfPolymorph && <details className="reference play-recovery-source">
       <summary>{t('Manutenção de Concentração', 'Focus maintenance')}</summary>
       <div className="play-tracker-body">
         <p className="mechanics"><MechanicalText text={t(
           'Registre a manutenção quando a regra pedir. Contra alvos involuntários, gaste 1 Mana e passe no teste de conjuração a cada rodada e na primeira vez na rodada em que um ser involuntário se tornar alvo. Sem Mana suficiente, a Concentração acaba.',
           'Record maintenance when the rule calls for it. Against unwilling targets, spend 1 Mana and pass a Cast Check each round and the first time in the round an unwilling being becomes a target. Focus ends if you cannot pay.',
         )} /></p>
-        {focuses.length > 1 && <SelectField id="play-maintenance-spell" label={t('Feitiço a manter', 'Spell to maintain')}
-          value={chosen?.id ?? ''} options={focuses.map((spell) => ({ id: spell.id, name: displayName(language, spell) }))}
+        {maintainable.length > 1 && <SelectField id="play-maintenance-spell" label={t('Feitiço a manter', 'Spell to maintain')}
+          value={chosen?.id ?? ''} options={maintainable.map((spell) => ({ id: spell.id, name: displayName(language, spell) }))}
           onChange={setMaintenanceSpell} />}
         <SelectField id="play-maintenance-outcome" label={t('Manutenção exigida', 'Maintenance required')}
           value={outcome} options={[

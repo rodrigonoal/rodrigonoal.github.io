@@ -6,7 +6,7 @@ import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '../catalog/
 import { metalsEn } from '../catalog/gear-en'
 import { alchemyItems } from '../catalog/magic'
 import { check, skills } from './choices'
-import type { Decisions, IssueReporter, Purchase } from './choices'
+import type { Decisions, Grip, IssueReporter, Purchase } from './choices'
 import type { deriveAbilities } from './abilities'
 
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems].map((item) => [item.id, item]))
@@ -15,6 +15,13 @@ export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const rangeNames = glossary.ranges
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
+const shieldIds = new Set(['shield', 'greatshield', 'spiked-shield'])
+
+export function weaponGrips(item: GearItem, armoredTitan: boolean): Grip[] {
+  const grip = item.weapon?.grip
+  if (!grip) return []
+  return grip === 'versatile' || grip === '2h' && armoredTitan && shieldIds.has(item.id) ? ['1h', '2h'] : [grip]
+}
 
 export function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
   return [...options].sort((a, b) => {
@@ -74,6 +81,8 @@ export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = 
 export const outsideInventory = (item: GearItem) => item.service || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter) {
+  const vanguard = abilities.heroClass?.id === 'vanguard'
+  const armoredTitan = vanguard && abilities.level >= 6
   const pack = packById.get(state.pack)
   if (state.pack && !pack) issue('equipamento', 'pack', 'O pacote escolhido não existe no catálogo.', 'error')
   const lines = new Map<string, Line>()
@@ -216,7 +225,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const profile = line?.item.weapon
     const instance = `${weapon.item}-${weapon.copy}`
     if (!line || !profile || !Number.isSafeInteger(weapon.copy) || weapon.copy < 1 || weapon.copy > line.carried || used.has(instance)
-      || !['1h', '2h'].includes(weapon.grip) || (profile.grip !== 'versatile' && profile.grip !== weapon.grip)) {
+      || !weaponGrips(line.item, armoredTitan).includes(weapon.grip)) {
       issue('equipamento', 'wielding', 'Revise a arma equipada, a quantidade e a empunhadura.', 'error')
       continue
     }
@@ -256,9 +265,11 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
     && weaponSlots <= inventoryRules.equippedWeaponSlots
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
+  const indestructible = vanguard && wornArmor ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
-    ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines, Boolean(restrained), line.metal, akimbo)),
+    ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
+      Boolean(restrained), line.metal, akimbo, { indestructible, largeShieldDie: armoredTitan && shieldIds.has(line.item.id) })),
   ]
 
   const rulingNotes = [...lines.values()].flatMap(({ key, item }) => {
@@ -280,32 +291,54 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
+    armoredTitan,
   }
+}
+
+export type WeaponDie = { sides: number; bonus: number; exploding?: boolean; countdown?: boolean }
+
+function weaponDie(base: number, steps: number, bonus: number, options: Pick<WeaponDie, 'exploding' | 'countdown'> = {}): WeaponDie {
+  const sizes = [1, 4, 6, 8, 10, 12]
+  const index = Math.max(0, sizes.indexOf(base) + steps)
+  return { sides: sizes[Math.min(sizes.length - 1, index)], bonus: Math.max(0, index - sizes.length + 1) + bonus, ...options }
+}
+
+export function weaponDieText({ sides, bonus, countdown, exploding }: WeaponDie) {
+  const notation = sides === 1 ? '1' : `${countdown ? 'Cd' : 'd'}${sides}${exploding ? '!' : ''}`
+  return `${notation}${bonus ? ` + ${bonus}` : ''}`
 }
 
 function dice(base: number, hasDie: boolean, steps: number, bonus: number, { countdown, exploding }: {
   countdown?: boolean; exploding?: boolean
 } = {}) {
   if (!hasDie && !steps) return String(base + bonus)
-  const sizes = [1, 4, 6, 8, 10, 12]
-  const index = Math.max(0, sizes.indexOf(base) + steps)
-  const size = sizes[Math.min(sizes.length - 1, index)]
-  const finalBonus = Math.max(0, index - sizes.length + 1) + bonus
-  const notation = size === 1 ? '1' : `${countdown ? 'Cd' : 'd'}${size}${exploding ? '!' : ''}`
-  return `${notation}${finalBonus ? ` + ${finalBonus}` : ''}`
+  return weaponDieText(weaponDie(base, steps, bonus, { countdown, exploding }))
 }
 
-function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>, restrained: boolean, metal?: Metal, akimbo = false) {
+function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
+  restrained: boolean, metal?: Metal, akimbo = false, { indestructible = 0, largeShieldDie = false } = {}) {
   const trained = profile.skills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
   if (brawl && abilities.heroClass?.id === 'pugilist') properties.add('vicious')
   const active = [...properties].filter((id) => trained || id === 'thrown')
-  const steps = Number(profile.grip === 'versatile' && grip === '2h')
-    + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0)
-  const damage = dice(profile.damage, profile.die, steps, metal?.damage ?? 0, { countdown: metal?.countdown })
+  const defenseWeapon = properties.has('defense')
+  const wall = defenseWeapon && abilities.heroClass?.id === 'vanguard' ? Math.floor((abilities.level + 2) / 4) : 0
+  const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
+    + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
+  const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
+  const damage = dice(profile.damage, profile.die, steps, bonus, { countdown: metal?.countdown })
+  const defenseDie = active.includes('defense') ? weaponDie(profile.damage, steps, bonus, { countdown: metal?.countdown }) : undefined
   const alternativeDamage = brawl && abilities.countPerk('dusted-knuckle')
     ? dice(4, true, steps, metal?.damage ?? 0, { countdown: metal?.countdown, exploding: true }) : null
+  const isBarbarian = abilities.heroClass?.id === 'barbarian'
+  const murderBonus = Math.floor(abilities.level / 4)
+  const rageDamage = isBarbarian && (profile.die || steps > 0) ? dice(profile.damage, profile.die, steps + 1,
+    (metal?.damage ?? 0) + murderBonus, { countdown: metal?.countdown, exploding: murderBonus > 0 && !metal?.countdown }) : undefined
+  const rageDefenseDie = isBarbarian && defenseDie ? weaponDie(profile.damage, steps + 1, metal?.damage ?? 0,
+    { countdown: metal?.countdown, exploding: murderBonus > 0 && !metal?.countdown }) : undefined
+  const rageAlternative = isBarbarian && alternativeDamage ? dice(4, true, steps + 1, (metal?.damage ?? 0) + murderBonus,
+    { countdown: metal?.countdown, exploding: !metal?.countdown }) : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
   const ranged = profile.skills.includes('ranged')
@@ -318,7 +351,9 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : (profile.range === 'near' ? 30 : 5) * (active.includes('long') ? 2 : 1)
   return {
-    id, name, damage, alternativeDamage, range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
+    id, name, damage, alternativeDamage, ...(isBarbarian && { rageDamage, rageAlternative }),
+    ...(defenseWeapon && { defenseDie, rageDefenseDie, indestructible }),
+    range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
     critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
     criticEffect: attackCrit.pt,
@@ -328,6 +363,14 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     ammunition: ammo?.map(({ item, carried }) => ({ name: item.name, quantity: carried, unlimitedTracking: item.ammunition?.container })),
     notes,
   }
+}
+
+export function attackInPlay({ rageDamage, rageAlternative, defenseDie, rageDefenseDie: _rageDefenseDie, indestructible, ...attack }: ReturnType<typeof describeAttack>,
+  berserk: boolean, { incapacitated = false, deadeye = 0 } = {}) {
+  const damage = incapacitated && defenseDie && indestructible ? weaponDieText({ ...defenseDie, bonus: defenseDie.bonus - indestructible }) : attack.damage
+  return { ...attack, damage: (berserk ? rageDamage : undefined) ?? damage,
+    critic: attack.critic - (attack.skills.some(({ id }) => id === 'ranged') ? deadeye : 0),
+    alternativeDamage: (berserk ? rageAlternative : undefined) ?? attack.alternativeDamage }
 }
 
 export function baseMovement(dexterity: number | undefined) {

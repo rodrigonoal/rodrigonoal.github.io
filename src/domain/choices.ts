@@ -32,6 +32,14 @@ export const arrays = [
 ] as const
 
 export const elements = { acid: 'Ácido', cold: 'Frio', fire: 'Fogo', shock: 'Choque' } as const
+
+export const damageKindNames = {
+  other: ['Outro', 'Other'], acid: ['Ácido', 'Acid'], blunt: ['Contusão', 'Blunt'], cold: ['Frio', 'Cold'], fire: ['Fogo', 'Fire'],
+  piercing: ['Perfuração', 'Piercing'], poison: ['Veneno', 'Poison'], shock: ['Choque', 'Shock'], slashing: ['Corte', 'Slashing'],
+} as const
+export type DamageKind = keyof typeof damageKindNames
+export const damageKinds = Object.keys(damageKindNames) as DamageKind[]
+export const isDamageKind = (value: unknown): value is DamageKind => typeof value === 'string' && Object.hasOwn(damageKindNames, value)
 export const beingTypes = {
   artificial: 'Artificial', beast: 'Fera', cryptid: 'Criptídeo', fae: 'Feérico',
   humanlike: 'Humanoide', outer: 'Extraplanar', primordial: 'Primordial', undead: 'Morto-vivo',

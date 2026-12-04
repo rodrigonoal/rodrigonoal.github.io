@@ -1,4 +1,4 @@
-import { between, countdownSizes, natural } from './condition-effects'
+import { between, countdownSizes, natural, roundsPer } from './condition-effects'
 import type { TrackedCondition } from './condition-effects'
 
 export type Sorcery = {
@@ -23,6 +23,14 @@ export function isSorcery(value: unknown): value is Sorcery {
 
 export const divineResolve: readonly TrackedCondition[] = ['blinded', 'paralyzed', 'sickened']
 export const revelations = (classId: string | undefined, level: number) => classId === 'revelator' && level >= 6 ? divineResolve : []
+export const murderMode: readonly TrackedCondition[] = ['charmed', 'confused', 'frightened']
+export type Rage = { remaining: number; exerted: boolean }
+
+export function isRage(value: unknown): value is Rage {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { remaining, exerted } = value as Record<string, unknown>
+  return between(remaining, 1, roundsPer.minute) && typeof exerted === 'boolean'
+}
 export const fourLevelSteps = (level: number, first: number) => Math.floor((level - first) / 4)
 export const quickeningLimit = (level: number) => level >= 2 ? fourLevelSteps(level, 2) : null
 export const overtunedThreshold = (level: number) => level >= 2 ? 21 - fourLevelSteps(level, 2) : null

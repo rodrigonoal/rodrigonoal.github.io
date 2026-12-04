@@ -11,6 +11,7 @@ import { MechanicalText } from './MechanicalText'
 import { PlayBeastForm } from './PlayBeastForm'
 import { PlayAlchemy } from './PlayAlchemy'
 import { PlayWizard } from './PlayWizard'
+import { PlayGunslinger, PlayMomentum } from './PlayDefenses'
 
 type Props = {
   sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
@@ -21,6 +22,9 @@ export function PlayClassActions(props: Props) {
   const t = useT()
   switch (sheet.heroClass?.id) {
     case 'alchemist': return <PlayAlchemy {...props} />
+    case 'barbarian': return <BarbarianRage {...props} />
+    case 'fighter': return <PlayMomentum {...props} />
+    case 'gunslinger': return <PlayGunslinger {...props} />
     case 'wizard': return <PlayWizard {...props} />
     case 'sorcerer': return <SorceryCasting {...props} />
     case 'druid': return <PlayBeastForm level={sheet.level} current={current} act={act} />
@@ -41,6 +45,34 @@ export function PlayClassActions(props: Props) {
     </details> : null
     default: return null
   }
+}
+
+function BarbarianRage({ sheet, state, current, act }: Props) {
+  const t = useT()
+  const rage = current.rage
+  const ableToAttack = !current.dead && !current.conditions.has('incapacitated')
+  const armor = sheet.gear.wornArmor?.item.id
+  const reduction = Number(!armor || armor === 'light-armor') + Number(sheet.level >= 10)
+
+  return <details className="reference play-recovery-source">
+    <summary>{t(classFeatureTitles.rage, 'Rage')}{rage && ` · ${rage.remaining}`}</summary>
+    <div className="play-tracker-body">
+      <p className="mechanics"><MechanicalText text={t('Entre em Fúria ao atacar um inimigo ou sofrer dano. A Fúria dura até 1 minuto. Registre o fim do turno para encerrá-la se você passou o turno sem atacar ou sofrer dano desde o turno anterior.',
+        'Rage when you attack an enemy or take damage. Rage lasts up to 1 minute. Record the end of your Turn to end it if you have neither attacked nor taken damage since your last Turn.')} /></p>
+      {rage && <p className="quiet" role="status">{rage.exerted ? t('Ataque ou dano registrado desde o turno anterior.', 'Attack or damage recorded since your last Turn.')
+        : t('Até agora, nenhum ataque ou dano desde o turno anterior.', 'No attack or damage recorded since your last Turn.')}</p>}
+      {reduction > 0 && <p className="mechanics"><MechanicalText text={t(`Em Fúria, reduza em ${reduction} o dano recebido por dado.`,
+        `While Berserk, reduce damage taken by ${reduction} per damage die.`)} /></p>}
+      <div className="play-tracker-buttons">
+        <button type="button" className="button" disabled={!ableToAttack} onClick={() => act({ type: 'barbarian-rage', trigger: 'attack' })}>
+          {rage ? t('Registrar ataque a inimigo', 'Record attack against an enemy') : t('Entrar em Fúria ao atacar', 'Rage when attacking')}</button>
+        {!rage && <button type="button" className="text-button" disabled={current.dead || !state.barbarianHurt}
+          onClick={() => act({ type: 'barbarian-rage', trigger: 'damage' })}>{t('Entrar em Fúria após sofrer dano', 'Rage after taking damage')}</button>}
+        {(rage || state.barbarianHurt) && <button type="button" className="text-button" onClick={() => act({ type: 'end-barbarian-turn' })}>
+          {t('Encerrar turno do Bárbaro', 'End Barbarian Turn')}</button>}
+      </div>
+    </div>
+  </details>
 }
 
 function SorceryCasting({ sheet, state, current, act }: Props) {

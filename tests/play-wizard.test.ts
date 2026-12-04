@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '../src/domain/character'
 import { roundsPer } from '../src/domain/condition-effects'
-import { applyPlayAction, isPlayState, playResources, wizardCastPreview } from '../src/domain/play'
+import { applyPlayAction, isPlayState, playResources, spellCastPreview } from '../src/domain/play'
 import type { PlayAction, PlayState } from '../src/domain/play'
 import { finishResearch } from '../src/domain/research'
-import { wizardCastCost, wizardDeliveryDiscount } from '../src/domain/wizard-play'
-import type { WizardCast } from '../src/domain/wizard-play'
+import { spellCastCost } from '../src/domain/spell-casting'
+import type { SpellCast } from '../src/domain/spell-casting'
+import { wizardDeliveryDiscount } from '../src/domain/wizard-play'
 import { serializeMarkdown, serializeSheet } from '../src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 
@@ -13,7 +14,7 @@ const wizard = advancedPlayClass('wizard', 10)
 const studying: PlayState = {
   hp: 12, mana: 8, fatigue: 0, conditions: [], breatherUsed: false, studyDice: [1, 0, 0, 1], focuses: ['ward'],
 }
-const conjure: WizardCast = { type: 'wizard-cast', spell: 'freeze', delivery: 'touch', mode: 'effect', outcome: 'passed' }
+const conjure: SpellCast = { type: 'cast-spell', spell: 'freeze', delivery: 'touch', mode: 'effect', outcome: 'passed' }
 const learn = { type: 'learn-wizard-spell', spell: 'freeze' } as const
 const currentSheet = (play: PlayState) => deriveCharacter({ ...wizard, play })
 
@@ -93,12 +94,17 @@ describe('Mestre dos grimórios e conjuração do Mago no Alpha 4', () => {
   it('cobra Glifo no preparo e Imbuir ao atingir os alvos, com limite de conjuração', () => {
     const apprentice = deriveCharacter(advancedPlayClass('wizard', 1))
     const base = { ...conjure, spell: 'burn' }
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'glyph', phase: 'prepare', mode: undefined })?.total).toBe(2)
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'glyph', phase: 'trigger' })?.total).toBe(0)
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'imbue', phase: 'prepare', mode: undefined })?.total).toBe(0)
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'imbue', phase: 'trigger', targets: 3 })?.total).toBe(3)
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'imbue', phase: 'trigger', targets: 8 })).toBeUndefined()
-    expect(wizardCastPreview(studying, apprentice, { ...base, delivery: 'imbue', phase: 'trigger', targets: 0 })).toBeUndefined()
+    const placed = applyPlayAction(studying, apprentice, { ...base, delivery: 'glyph', phase: 'prepare', mode: undefined,
+      preparation: { label: 'Alpendre', clearSpace: true } })
+    expect(placed).toMatchObject({ mana: 2, preparedSpells: { entries: [{ id: 1, spell: 'burn' }] } })
+    expect(spellCastPreview(placed, apprentice, { ...base, delivery: 'glyph', phase: 'trigger', preparation: { id: 1 } })?.total).toBe(0)
+    const imbued = applyPlayAction(studying, apprentice, { ...base, delivery: 'imbue', phase: 'prepare', mode: undefined,
+      preparation: { label: 'Lança da aliada' } })
+    expect(imbued).toMatchObject({ mana: 4, preparedSpells: { entries: [{ id: 1, spell: 'burn', delivery: 'imbue' }] } })
+    const trigger = { ...base, delivery: 'imbue', phase: 'trigger', preparation: { id: 1 } } as const
+    expect(spellCastPreview(imbued, apprentice, { ...trigger, targets: 3 })?.total).toBe(3)
+    expect(spellCastPreview(imbued, apprentice, { ...trigger, targets: 8 })).toBeUndefined()
+    expect(spellCastPreview(imbued, apprentice, { ...trigger, targets: 0 })).toBeUndefined()
   })
 
   it('confere patamares, 12.096 combinações de Mana e o desconto de Afinidade mágica', () => {
@@ -108,7 +114,8 @@ describe('Mestre dos grimórios e conjuração do Mago no Alpha 4', () => {
       for (const [delivery, base] of shapes) {
         for (let deliveryMana = 0; deliveryMana <= 11; deliveryMana++) {
           for (let damageMana = 0; damageMana <= 11; damageMana++) {
-            const cost = wizardCastCost({ ...conjure, spell: 'burn', delivery, mode: 'both', deliveryMana, damageMana }, level, true, false)
+            const cost = spellCastCost({ ...conjure, spell: 'burn', delivery, mode: 'both', deliveryMana, damageMana },
+              { deliveryDiscount: wizardDeliveryDiscount(level) })
             const expected = base + Math.max(0, deliveryMana - Math.floor(level / 4)) + damageMana + 1
             expect(cost?.total).toBe(delivery === 'cone' && deliveryMana % 2 ? undefined : expected)
           }
@@ -118,9 +125,9 @@ describe('Mestre dos grimórios e conjuração do Mago no Alpha 4', () => {
     const elf = deriveCharacter({ ...wizard, ancestry: 'elf', resistance: '', ancestryTraining: 'detect', spells: { ...wizard.spells, elf: 'freeze' } })
     const attuned = { ...conjure, delivery: 'cube', deliveryMana: 2, attuned: true }
     const cast = applyPlayAction(studying, elf, attuned)
-    expect(cast).toMatchObject({ mana: 8, wizard: { attunedUsed: true } })
+    expect(cast).toMatchObject({ mana: 8, attunedUsed: true })
     expect(applyPlayAction(cast, elf, attuned)).toBe(cast)
     const next = applyPlayAction(cast, elf, { type: 'resolve-round', round: 0, elapsed: 1, effects: [] })
-    expect(wizardCastPreview(next, elf, attuned)?.total).toBe(0)
+    expect(spellCastPreview(next, elf, attuned)?.total).toBe(0)
   })
 })

@@ -1,4 +1,6 @@
 import { statusRules } from '../catalog/status'
+import { isDamageKind } from './choices'
+import type { DamageKind } from './choices'
 
 export type TrackedCondition = Exclude<keyof typeof statusRules, 'fatigued'>
 export const trackedConditions = (Object.keys(statusRules) as (keyof typeof statusRules)[])
@@ -17,9 +19,10 @@ export type ConditionEffect = {
   source: string
   duration?: EffectDuration
   damage?: 'table' | 'countdown'
+  damageType?: DamageKind
   detail?: string
 }
-export type EffectResult = { key: string; roll?: number; damage?: number }
+export type EffectResult = { key: string; roll?: number; damage?: number; weakDie?: number }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 export const natural = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
@@ -33,7 +36,8 @@ export const effectKey = ({ id, source }: Pick<ConditionEffect, 'id' | 'source'>
 export function isConditionEffect(value: unknown): value is ConditionEffect {
   if (!isRecord(value) || !trackedCondition(value.id) || typeof value.source !== 'string' || !value.source.trim()
     || value.detail !== undefined && typeof value.detail !== 'string') return false
-  const { id, duration, damage } = value
+  const { id, duration, damage, damageType } = value
+  if (damageType !== undefined && (damage !== 'countdown' || !isDamageKind(damageType))) return false
   if (duration !== undefined && (!isRecord(duration) || (
     duration.kind === 'rounds' ? !natural(duration.remaining) || duration.remaining === 0
       : duration.kind !== 'countdown' || !isCountdownDie(duration.sides)
@@ -66,14 +70,17 @@ export function resolveEffects(
   if (elapsed !== 1 && inputs.length > 0) return null
   const reported = new Map(results.map((result) => [result.key, result]))
   if (reported.size !== inputs.length || reported.size !== results.length) return null
-  const damage: number[] = []
+  const damage: ({ amount: number; final: true } | { amount: number; final: false; kind: DamageKind; weakDie?: number })[] = []
   for (const input of inputs) {
     const result = reported.get(input.key)
     if (!result || (input.sides ? !between(result.roll, 1, input.sides) : result.roll !== undefined)) return null
     if (input.damage === 'table' && !natural(result.damage)
       || input.damage === undefined && result.damage !== undefined
       || result.damage !== undefined && !natural(result.damage)) return null
-    if (input.damage) damage.push(result.damage ?? result.roll!)
+    const raw = input.damage === 'countdown' && result.damage === undefined
+    if (result.weakDie !== undefined && (!raw || !between(result.weakDie, 1, Number.MAX_SAFE_INTEGER))) return null
+    if (raw) damage.push({ amount: result.roll!, final: false, kind: input.damageType ?? 'other', weakDie: result.weakDie })
+    else if (input.damage) damage.push({ amount: result.damage!, final: true })
   }
   const remaining = effects.flatMap((effect): ConditionEffect[] => {
     const { duration } = effect

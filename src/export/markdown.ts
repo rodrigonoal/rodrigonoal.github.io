@@ -55,9 +55,15 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
   if (recursos.limiteDeConjuracaoRapida !== undefined) resources.push([t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida])
   if (recursos.efeitosDeClasse) resources.push([t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')])
+  if (recursos.resistenciasTemporarias?.length) resources.push([t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
+    .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
   if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
   if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
     .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
+  if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
+    .map(({ nome, entrega, localOuArma }) => `${localOuArma} · ${entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue')} · ${nome}`).join(' / ')])
+  if (recursos.protecao) resources.push([t('Proteção', 'Ward'), recursos.protecao
+    .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')])
   if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])
   if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar])
   if (recursos.dadosDeRegeneracao) resources.push([t('Regeneração', 'Regeneration'),

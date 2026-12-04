@@ -2,7 +2,7 @@ import type { Decisions } from '../../src/domain/choices'
 import type { LevelChoices, RecordedAdvance } from '../../src/domain/progress'
 import { buyer } from './purchases'
 
-export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' | 'rogue' | 'druid' | 'luminary' | 'alchemist' | 'wizard', toLevel: number): Decisions {
+export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' | 'rogue' | 'druid' | 'luminary' | 'alchemist' | 'wizard' | 'barbarian' | 'vanguard' | 'gunslinger', toLevel: number): Decisions {
   const firstSpells = {
     sorcerer: ['burn', 'ward', 'sleep', 'light'],
     wizard: ['burn', 'ward', 'sleep', 'light'],
@@ -12,6 +12,9 @@ export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' |
     bard: [],
     rogue: [],
     alchemist: [],
+    barbarian: [],
+    vanguard: [],
+    gunslinger: [],
   }[heroClass]
   const spells = Object.fromEntries(firstSpells.map((id, index) => [`class-${index + 1}`, id]))
   const attributes = ['might', 'might', 'might', 'dexterity', 'awareness', 'presence', 'presence'] as const
@@ -28,7 +31,7 @@ export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' |
   return {
     ...buyer, heroClass, spells,
     ...(heroClass === 'alchemist' && { formulas: ['acid-basic', 'acid-oxidizing', 'oil-basic', 'oil-anointing'] }),
-    trainings: { 0: 'brawl', 1: heroClass === 'druid' ? 'detect' : 'survival' },
+    trainings: { 0: heroClass === 'vanguard' ? 'detect' : 'brawl', 1: heroClass === 'druid' ? 'detect' : heroClass === 'barbarian' ? 'medicine' : 'survival' },
     perks: { ...buyer.perks, ...(heroClass === 'bard' && { 'class-bard': { id: 'bookworm' } }) },
     play: { hp: 4, luck: 4, mana: heroClass === 'sorcerer' || heroClass === 'luminary' || heroClass === 'wizard' ? 4 : heroClass === 'revelator' || heroClass === 'druid' ? 2 : undefined,
       fatigue: 0, conditions: [], breatherUsed: false },

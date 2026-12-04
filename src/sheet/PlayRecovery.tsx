@@ -7,6 +7,7 @@ import { integerOptions, QuantityField, SelectField } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { PlayPotion } from './PlayPotion'
+import { PlayResistance } from './PlayResistance'
 import { PlayStudy } from './PlayStudy'
 import type { ResearchAccess } from './PlayResearch'
 import { studiedCount } from '../domain/study-play'
@@ -33,7 +34,8 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
   const shiftUses = state.breatherUsed || state.secondWindUsed || state.medicUsed || state.forceUsed
     || current.beast && state.beastForm?.duration === 'round' || state.healing?.life || state.healing?.bonusUsed
     || state.healing?.overflowUsed || state.healing?.revived?.pending || studiedCount(state.studyDice) > 0
-    || state.diplomatUsed || !!state.alchemy?.mixtures?.length || !!state.wizard?.learned?.length || state.wizard?.attunedUsed
+    || state.diplomatUsed || !!state.alchemy?.mixtures?.length || !!state.wizard?.learned?.length || state.wizard?.attunedUsed || state.attunedUsed
+    || current.wards.length > 0 || current.rage || state.barbarianHurt || state.resistanceEffects || state.momentum || state.gunslinger
   const dailyRecovery = sheet.countPerk('endless-stamina') > 0 || sheet.heroClass?.id === 'luminary' && sheet.level >= 6
   const medicHealing = Number(medicHp)
   const removable = [{ id: 'blinded', name: t('Cego', 'Blinded') }, { id: 'sickened', name: t('Enjoado', 'Sickened') }]
@@ -131,6 +133,7 @@ export function PlayRecovery({ sheet, state, current, act, research }: {
       {current.hp !== null && <PlayPotion family="healing" sheet={sheet} state={state} current={current}
         enabled={!current.dead && (current.hp !== current.maxHp || sheet.heroClass?.id === 'luminary' && sheet.level >= 2 && !state.healing?.overflowUsed)} act={act} />}
       {current.hp !== null && <PlayPotion family="regeneration" sheet={sheet} state={state} current={current} enabled={!current.dead} act={act} />}
+      {current.hp !== null && <PlayResistance sheet={sheet} state={state} current={current} act={act} />}
       {!current.dead && antitoxins > 0 && removable.some(({ id }) => id === 'sickened') && <div className="play-tracker-buttons">
         <button className="button" type="button" onClick={() => act({ type: 'antitoxin', carried: true })}>
           {t(`Usar Antitoxina da carga · ${antitoxins}`, `Use carried Antitoxin · ${antitoxins}`)}

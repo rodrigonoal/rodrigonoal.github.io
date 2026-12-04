@@ -289,6 +289,7 @@
 .play-tracker-buttons :is(.button, .text-button) { min-height: 2.75rem; }
 .play-status-list { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
 .play-status-list li { padding: .3rem .6rem; border-inline-start: 2px solid var(--accent); background: var(--paper); }
+.play-spell-casting .play-status-list, .play-spell-casting .play-tracker-buttons > strong { min-width: 0; overflow-wrap: anywhere; }
 .play-status-summary { display: flex; flex-wrap: wrap; gap: .32rem; margin: .35rem 0 .55rem; padding: 0; list-style: none; }
 .play-status-summary li { padding: .12rem .45rem; border: 1px solid var(--rule); border-radius: .24rem; background: var(--panel); font-size: .88rem; }
 .play-focus { display: grid; gap: .55rem; }

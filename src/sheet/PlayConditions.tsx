@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { statusRules } from '../catalog/status'
 import type { Character } from '../domain/character'
+import { damageKindNames, damageKinds, isDamageKind } from '../domain/choices'
+import type { DamageKind } from '../domain/choices'
 import { countdownSizes, effectKey, isConditionEffect, roundsPer, trackedCondition, trackedConditions } from '../domain/condition-effects'
 import type { ConditionEffect, CountdownDie, TrackedCondition } from '../domain/condition-effects'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
@@ -9,6 +11,7 @@ import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { PlayFocus } from './PlayFocus'
 import { PlayRound } from './PlayRound'
+import { PlayWardReaction } from './PlayWardReaction'
 
 type Props = {
   sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
@@ -24,6 +27,7 @@ export function PlayConditions({ sheet, state, current, act }: Props) {
     <summary>{t('Condições e Concentração', 'Statuses and Focus')}</summary>
     <div className="play-tracker-body">
       <PlayRound sheet={sheet} state={state} current={current} act={act} />
+      <PlayWardReaction sheet={sheet} state={state} current={current} act={act} />
       {statuses.length > 0 && <ul className="play-status-list">
         {statuses.map((id) => {
           const { name, text } = statusRules[id][language]
@@ -69,18 +73,20 @@ function ApplyCondition({ state, act, immune }: Pick<Props, 'state' | 'act'> & {
   const [durationCount, setDurationCount] = useState('1')
   const [die, setDie] = useState('')
   const [damage, setDamage] = useState('')
+  const [damageType, setDamageType] = useState<DamageKind>()
   const [detail, setDetail] = useState('')
   const burning = condition === 'burning'
   const sickened = condition === 'sickened'
   const sourceRequired = burning || hasSource
   const timed = duration !== '' && duration !== 'countdown'
   const remaining = timed ? Number(durationCount) * roundsPer[duration as keyof typeof roundsPer] : 0
+  const recurringDamage = burning ? duration === 'countdown' && damage !== 'table' ? 'countdown' : 'table'
+    : sickened && (damage === 'table' || damage === 'countdown') ? damage : undefined
   const effect: ConditionEffect | undefined = condition ? {
     id: condition, source, detail: detail.trim() || undefined,
     duration: timed ? { kind: 'rounds', remaining }
       : duration === 'countdown' ? { kind: 'countdown', sides: Number(die) as CountdownDie } : undefined,
-    damage: burning ? duration === 'countdown' && damage !== 'table' ? 'countdown' : 'table'
-      : sickened && (damage === 'table' || damage === 'countdown') ? damage : undefined,
+    damage: recurringDamage, damageType: recurringDamage === 'countdown' ? damageType : undefined,
   } : undefined
   const duplicate = sourceRequired && effect
     ? state.effects?.some((existing) => effectKey(existing) === effectKey(effect))
@@ -94,6 +100,7 @@ function ApplyCondition({ state, act, immune }: Pick<Props, 'state' | 'act'> & {
       options={options} onChange={(value) => {
         setCondition(trackedCondition(value) ? value : '')
         setDamage('')
+        setDamageType(undefined)
       }} />
     {condition && !burning && <label className="check-field"><input type="checkbox" checked={hasSource}
       onChange={(event) => setHasSource(event.target.checked)} />{t('Registrar fonte ou duração', 'Record source or duration')}</label>}
@@ -121,6 +128,10 @@ function ApplyCondition({ state, act, immune }: Pick<Props, 'state' | 'act'> & {
           { id: 'table', name: t('Valor final informado pela mesa', 'Final amount from the table') },
           ...(sickened && duration === 'countdown' ? [{ id: 'countdown', name: t('Igual ao resultado do dado regressivo', 'Use the countdown die result') }] : []),
         ]} onChange={setDamage} />}
+      {recurringDamage === 'countdown' && <SelectField id="play-condition-damage-kind" label={t('Tipo de dano da condição', 'Status damage type')}
+        value={damageType ?? ''} blank={t('Sem tipo definido', 'No specific type')}
+        options={damageKinds.filter((id) => id !== 'other').map((id) => ({ id, name: t(damageKindNames[id][0], damageKindNames[id][1]) }))}
+        onChange={(value) => setDamageType(isDamageKind(value) ? value : undefined)} />}
       {burning && duration !== 'countdown' && <p className="quiet">{t('Informe o dano final desta fonte ao registrar a rodada.', 'Enter this source’s final damage when recording the round.')}</p>}
       <label className="field">
         <span>{t('Efeito adicional (opcional)', 'Additional effect (optional)')}</span>
@@ -138,6 +149,7 @@ function ApplyCondition({ state, act, immune }: Pick<Props, 'state' | 'act'> & {
       setDurationCount('1')
       setDie('')
       setDamage('')
+      setDamageType(undefined)
       setDetail('')
     }}>{t('Aplicar condição', 'Apply status')}</button></div>
   </div>

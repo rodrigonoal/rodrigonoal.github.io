@@ -1,6 +1,6 @@
 import { inventoryRules } from '../catalog/gear'
 import type { Decisions, Grip, Hand } from './choices'
-import { itemKey } from './gear'
+import { itemKey, weaponGrips } from './gear'
 import type { deriveGear } from './gear'
 
 type Gear = ReturnType<typeof deriveGear>
@@ -56,9 +56,8 @@ export function handChoices(gear: Gear, loadout: Loadout, hand: Hand) {
   const allowedHands = other ? 1 : 2
   const otherSlots = other?.kind === 'weapon' ? other.line.equippedSlots ?? 0 : 0
   const weapons = gear.lines.flatMap((line) => {
-    const grip = line.item.weapon?.grip
-    if (!grip || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
-    const grips: Grip[] = grip === 'versatile' ? ['1h', '2h'] : [grip]
+    const grips = weaponGrips(line.item, gear.armoredTitan)
+    if (!grips.length || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
     const copies = new Set([
       ...Array.from({ length: Math.min(line.carried, 2) }, (_, index) => index + 1),
       ...gear.equipped.filter((weapon) => weapon.line === line).map(({ copy }) => copy),

@@ -1,6 +1,6 @@
 import { equipmentRules, startingPacks } from '../catalog/gear'
 import { traitTitles } from '../catalog/editorial-names'
-import { draconicName, traitText } from '../catalog/draconic'
+import { draconicName, elementName, traitText } from '../catalog/draconic'
 import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems, alchemyItemUse, alchemyUseRules } from '../catalog/magic'
 import { englishAlchemyItems, englishAlchemyItemUse, englishAlchemyUseRules } from '../catalog/magic-en'
@@ -9,10 +9,12 @@ import { englishPeopleNames } from '../catalog/character-names'
 import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishTypes } from '../catalog/locale'
 import { statusRules } from '../catalog/status'
 import { coreRules, deriveCharacter } from '../domain/character'
-import { attackCrit } from '../domain/gear'
-import { beingTypes, money, skills, stats } from '../domain/choices'
+import { spellById } from '../domain/abilities'
+import { attackCrit, attackInPlay } from '../domain/gear'
+import { beingTypes, damageKindNames, money, skills, stats } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
 import { initialPlay, playResources } from '../domain/play'
+import { resistanceElements } from '../domain/damage-play'
 import { regenerationNotation, regenerationPotency, regenerationSides } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
 import { alchemicalItems, carriedMaterials } from '../domain/alchemy-play'
@@ -44,15 +46,17 @@ function sheetPayload(state: Decisions, english: boolean) {
   const conditions = current.beast ? [] : english ? sheet.conditions.map(({ id }) => ({ id, ...statusRules.restrained.en })) : sheet.conditions
   const activeConditions = [...current.conditions].filter((id) => !conditions.some((condition) => condition.id === id))
     .map((id) => ({ id, ...statusRules[id][english ? 'en' : 'pt'] }))
-  const conditionEffects = play.effects?.map(({ id, source, duration, damage, detail }) => {
+  const conditionEffects = play.effects?.map(({ id, source, duration, damage, damageType, detail }) => {
     const time = duration?.kind === 'countdown' ? `Cd${duration.sides}`
       : duration?.kind === 'rounds' ? duration.remaining === 1 ? english ? '1 round left' : '1 rodada restante'
         : english ? `${duration.remaining} rounds left` : `${duration.remaining} rodadas restantes` : undefined
     const recurring = damage === 'table' ? english ? 'Damage recorded at the table' : 'Dano registrado pela mesa'
       : damage === 'countdown' ? english ? 'Countdown die damage' : 'Dano do dado regressivo' : undefined
     const nome = statusRules[id][english ? 'en' : 'pt'].name
-    const descricao = [source, time, recurring, detail].filter(Boolean).join(' · ')
-    return { id, nome, fonte: source, duracao: duration, dano: damage, detalhe: detail, descricao, ativa: current.conditions.has(id) }
+    const tipo = damageType ? damageKindNames[damageType][english ? 1 : 0] : undefined
+    const descricao = [source, time, recurring, tipo, detail].filter(Boolean).join(' · ')
+    return { id, nome, fonte: source, duracao: duration, dano: damage, ...(damageType && { tipoDeDano: damageType }),
+      detalhe: detail, descricao, ativa: current.conditions.has(id) }
   }) ?? []
   const { magic, alchemy } = exportMagic(sheet, english)
   const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
@@ -67,6 +71,11 @@ function sheetPayload(state: Decisions, english: boolean) {
   const lifeReturn = play.healing?.revived
   const beastName = current.beast && shownName(current.beast)
   const classNotes = [
+    current.rage ? english ? `Rage · ${current.rage.remaining} ${current.rage.remaining === 1 ? 'round' : 'rounds'} remaining`
+      : `Fúria · ${current.rage.remaining} ${current.rage.remaining === 1 ? 'rodada restante' : 'rodadas restantes'}` : '',
+    heroClass?.id === 'fighter' && play.momentum ? english ? 'Momentum · Favor on next attack' : 'Ímpeto · Vantagem no próximo ataque' : '',
+    heroClass?.id === 'gunslinger' && play.gunslinger?.deadeye ? `${english ? 'Deadeye' : 'Mira letal'} · ${play.gunslinger.deadeye}/3` : '',
+    heroClass?.id === 'gunslinger' && play.gunslinger?.ironsUsed ? english ? 'Shooting Irons already used this round' : 'Tiro defensivo já usado nesta rodada' : '',
     sorcery?.spentHp ? english ? `Tap reduces Max HP by ${sorcery.spentHp} until Rest` : `Sacrifício vital reduz os PV máximos em ${sorcery.spentHp} até o Descanso` : '',
     sorcery?.powers.length ? english ? `Overpowered · ${sorcery.powers.length} × Cd4!` : `Poder avassalador · ${sorcery.powers.length} × Cd4!` : '',
     sorcery?.doomed ? english ? 'Death delayed until the countdown ends' : 'Morte adiada até o fim da contagem' : '',
@@ -133,6 +142,10 @@ function sheetPayload(state: Decisions, english: boolean) {
         morteAdiada: sorcery.doomed ?? false, vaporizado: sorcery.vaporized ?? false,
       } }),
       ...(classNotes.length > 0 && { efeitosDeClasse: classNotes }),
+      ...(current.resistanceEffects && { resistenciasTemporarias: resistanceElements.flatMap((id) => {
+        const remaining = current.resistanceEffects?.[id]
+        return remaining ? [{ id, nome: elementName(id, english), rodadasRestantes: remaining, reducaoPorDado: 1, bonusDeResistencia: 2 }] : []
+      }) }),
       fadiga: play.fatigue, condicoes: state.play ? [...conditions, ...activeConditions] : conditions,
       ...(play.deathCause && { causaDaQueda: play.deathCause }),
       ...(conditionEffects.length > 0 && { fontesDeCondicao: conditionEffects }),
@@ -145,6 +158,12 @@ function sheetPayload(state: Decisions, english: boolean) {
       ...(studiedCount(play.studyDice) > 0 && { dadosDeEstudo: { total: studiedCount(play.studyDice), expiramPorJornada: play.studyDice } }),
       ...(play.alchemy?.mixtures?.length && { misturas: play.alchemy.mixtures.map(({ items }) =>
         items.map((id) => ({ id, nome: shownName(alchemicalItems.get(id)) }))) }),
+      ...(play.preparedSpells?.entries.length && { preparosDeFeitico: play.preparedSpells.entries.map(({ id, spell, delivery, label }) => ({
+        id, feitico: spell, nome: shownName(spellById.get(spell)), entrega: delivery, localOuArma: label,
+      })) }),
+      ...(current.wards.length > 0 && { protecao: current.wards.map(({ id, count, self, focus, unwilling }) => ({
+        id, alvos: count, incluiPersonagem: self, concentracao: focus, alvosInvoluntarios: unwilling,
+      })) }),
       ...(focus.length > 0 && { concentracao: focus[0], feiticosEmConcentracao: focus }),
       ...(state.play && { recuperacoes: {
         pausaComRacaoUsadaNaJornada: play.breatherUsed,
@@ -166,7 +185,12 @@ function sheetPayload(state: Decisions, english: boolean) {
     })),
     salvaguardas: english ? sheet.saves.map(localizeSave) : sheet.saves,
     modificadoresSituacionaisDeSalvaguarda: sheet.saveConditions.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
-    combate: { ataques: gear.attacks.map((attack) => english ? localizeAttack(attack, gear) : { ...attack, notes: attack.notes.map(({ pt }) => pt) }), ataqueNatural: sheet.natural && { ...feature(sheet.natural), text: traitText(sheet.natural, sheet.draconicElement, english) }, maosOcupadas: gear.hands, espacosDeArmas: gear.weaponSlots },
+    combate: { ataques: gear.attacks.map((attack) => attackInPlay(attack, current.conditions.has('berserk'), {
+      incapacitated: current.conditions.has('incapacitated'), deadeye: heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined,
+    }))
+      .map((attack) => english ? localizeAttack(attack, gear) : { ...attack, notes: attack.notes.map(({ pt }) => pt) }),
+    ataqueNatural: sheet.natural && { ...feature(sheet.natural), text: traitText(sheet.natural, sheet.draconicElement, english) },
+    maosOcupadas: gear.hands, espacosDeArmas: gear.weaponSlots },
     habilidades: { tracos: sheet.traits.map((entry) => ({ ...feature(entry), text: traitText(entry, sheet.draconicElement, english) })), habilidadesDeClasse: sheet.features.map(feature), talentos: talents },
     magia: magic, alquimia: alchemy,
     inventario: {
