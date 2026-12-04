@@ -1,0 +1,2417 @@
+{
+  "ancestries": [
+    {
+      "page": 23,
+      "original": "Human",
+      "features": [
+        "Aptitude",
+        "Strong Potential"
+      ],
+      "id": "human",
+      "featureIds": [
+        "aptitude",
+        "strong-potential"
+      ],
+      "type": "Humanoide",
+      "size": "Médio",
+      "trainings": [],
+      "grants": []
+    },
+    {
+      "page": 24,
+      "original": "Dwarf",
+      "features": [
+        "Darksight",
+        "Sturdy",
+        "Tough"
+      ],
+      "id": "dwarf",
+      "featureIds": [
+        "darksight",
+        "sturdy",
+        "dwarf-tough"
+      ],
+      "type": "Humanoide",
+      "size": "Médio",
+      "trainings": [],
+      "grants": [
+        "infravision",
+        "tough"
+      ]
+    },
+    {
+      "page": 24,
+      "original": "Elf",
+      "features": [
+        "Ascendancy",
+        "Elven Eyes",
+        "Naturally Attuned"
+      ],
+      "id": "elf",
+      "featureIds": [
+        "ascendancy",
+        "elven-eyes",
+        "naturally-attuned"
+      ],
+      "type": "Feérico",
+      "size": "Médio",
+      "trainings": [
+        "detect"
+      ],
+      "grants": []
+    },
+    {
+      "page": 25,
+      "original": "Halfling",
+      "features": [
+        "Fearless",
+        "Nimble",
+        "Tricksy"
+      ],
+      "id": "halfling",
+      "featureIds": [
+        "fearless",
+        "nimble",
+        "tricksy"
+      ],
+      "type": "Humanoide",
+      "size": "Médio",
+      "trainings": [],
+      "grants": [
+        "skirmisher"
+      ]
+    },
+    {
+      "page": 25,
+      "original": "Draken",
+      "features": [
+        "Breath Attack",
+        "Scale",
+        "Draconic Resilience"
+      ],
+      "id": "draken",
+      "featureIds": [
+        "breath-attack",
+        "scale",
+        "draconic-resilience"
+      ],
+      "type": "Criptídeo",
+      "size": "Médio",
+      "trainings": [],
+      "grants": []
+    },
+    {
+      "page": 26,
+      "original": "Goblin",
+      "features": [
+        "Darksight",
+        "Nimble",
+        "Scavenger"
+      ],
+      "id": "goblin",
+      "featureIds": [
+        "darksight",
+        "nimble",
+        "scavenger"
+      ],
+      "type": "Criptídeo",
+      "size": "Médio",
+      "trainings": [],
+      "grants": [
+        "infravision",
+        "skirmisher"
+      ]
+    },
+    {
+      "page": 26,
+      "original": "Orc",
+      "features": [
+        "Darksight",
+        "Beefy",
+        "Hulking"
+      ],
+      "id": "orc",
+      "featureIds": [
+        "darksight",
+        "beefy",
+        "hulking"
+      ],
+      "type": "Criptídeo",
+      "size": "Médio",
+      "trainings": [],
+      "grants": [
+        "infravision",
+        "bully"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "page": 29,
+      "original": "Alchemist",
+      "features": [
+        "Alchemy",
+        "Catalyze"
+      ],
+      "id": "alchemist",
+      "featureIds": [
+        "alchemy",
+        "catalyze"
+      ],
+      "trainings": [
+        "arcana",
+        "craft",
+        "medicine"
+      ],
+      "recommended": [
+        "alchemist",
+        "assassin"
+      ],
+      "grants": [
+        "deft-hands"
+      ],
+      "formulae": {
+        "count": 4,
+        "maxSilver": 50
+      }
+    },
+    {
+      "page": 31,
+      "original": "Barbarian",
+      "features": [
+        "Rage",
+        "Wrath"
+      ],
+      "id": "barbarian",
+      "featureIds": [
+        "rage",
+        "wrath"
+      ],
+      "trainings": [
+        "melee",
+        "survival"
+      ],
+      "recommended": [
+        "gladiator",
+        "warrior"
+      ],
+      "grants": [
+        "interceptor"
+      ]
+    },
+    {
+      "page": 33,
+      "original": "Bard",
+      "features": [
+        "Virtuoso",
+        "Well-Versed"
+      ],
+      "id": "bard",
+      "featureIds": [
+        "virtuoso",
+        "well-versed"
+      ],
+      "trainings": [
+        "finesse",
+        "influence",
+        "performance"
+      ],
+      "recommended": [
+        "musician"
+      ],
+      "perkChoice": "bard"
+    },
+    {
+      "page": 35,
+      "original": "Dancer",
+      "features": [
+        "Step Up",
+        "Footloose"
+      ],
+      "id": "dancer",
+      "featureIds": [
+        "step-up",
+        "footloose"
+      ],
+      "trainings": [
+        "finesse",
+        "performance"
+      ],
+      "recommended": [
+        "courtesan",
+        "musician"
+      ],
+      "grants": [
+        "fallaway-reverse"
+      ]
+    },
+    {
+      "page": 37,
+      "original": "Druid",
+      "features": [
+        "Primal Mystic",
+        "Feral Shift"
+      ],
+      "id": "druid",
+      "featureIds": [
+        "primal-mystic",
+        "feral-shift"
+      ],
+      "trainings": [
+        "mysticism",
+        "survival"
+      ],
+      "recommended": [
+        "hermit"
+      ],
+      "castingValues": [
+        2,
+        2,
+        2
+      ],
+      "grants": [
+        "shapechanger"
+      ],
+      "castSkill": "survival",
+      "requiredSpell": "polymorph"
+    },
+    {
+      "page": 39,
+      "original": "Fighter",
+      "features": [
+        "Fighting Style",
+        "Momentum"
+      ],
+      "id": "fighter",
+      "featureIds": [
+        "fighting-style",
+        "momentum"
+      ],
+      "trainings": [
+        "melee",
+        "ranged"
+      ],
+      "recommended": [
+        "gladiator",
+        "knight",
+        "warrior",
+        "watchman"
+      ],
+      "perkChoice": "fighter"
+    },
+    {
+      "page": 41,
+      "original": "Gunslinger",
+      "features": [
+        "Deadeye",
+        "Shooting Irons"
+      ],
+      "id": "gunslinger",
+      "featureIds": [
+        "deadeye",
+        "shooting-irons"
+      ],
+      "trainings": [
+        "detect",
+        "ranged"
+      ],
+      "recommended": [
+        "bounty-hunter",
+        "tinker"
+      ],
+      "grants": [
+        "quick-draw"
+      ]
+    },
+    {
+      "page": 43,
+      "original": "Hunter",
+      "features": [
+        "Hunter’s Mark",
+        "Survivalist"
+      ],
+      "id": "hunter",
+      "featureIds": [
+        "hunters-mark",
+        "survivalist"
+      ],
+      "trainings": [
+        "melee",
+        "ranged",
+        "survival"
+      ],
+      "recommended": [
+        "scout",
+        "warrior"
+      ],
+      "perkChoice": "hunter"
+    },
+    {
+      "page": 45,
+      "original": "Luminary",
+      "features": [
+        "Theurgy",
+        "Radiant Healer"
+      ],
+      "id": "luminary",
+      "featureIds": [
+        "theurgy",
+        "radiant-healer"
+      ],
+      "trainings": [
+        "influence",
+        "mysticism"
+      ],
+      "recommended": [
+        "devout"
+      ],
+      "castingValues": [
+        4,
+        4,
+        3
+      ],
+      "grants": [
+        "assured-healer"
+      ],
+      "castSkill": "mysticism",
+      "requiredSpell": "life"
+    },
+    {
+      "page": 47,
+      "original": "Magus",
+      "features": [
+        "Arcanum",
+        "Enspell"
+      ],
+      "id": "magus",
+      "featureIds": [
+        "arcanum",
+        "enspell"
+      ],
+      "trainings": [
+        "arcana",
+        "melee"
+      ],
+      "recommended": [
+        "knight",
+        "gladiator",
+        "warrior"
+      ],
+      "castingValues": [
+        2,
+        2,
+        2
+      ],
+      "grants": [
+        "gish"
+      ],
+      "castSkill": "arcana",
+      "damageBase": true
+    },
+    {
+      "page": 49,
+      "original": "Merchant",
+      "features": [
+        "Deep Pockets",
+        "Gold Sink"
+      ],
+      "id": "merchant",
+      "featureIds": [
+        "deep-pockets",
+        "gold-sink"
+      ],
+      "trainings": [
+        "craft",
+        "finesse",
+        "influence"
+      ],
+      "recommended": [
+        "blacksmith",
+        "cook",
+        "tinker"
+      ],
+      "grants": [
+        "deft-hands"
+      ],
+      "slotsBonus": 2
+    },
+    {
+      "page": 51,
+      "original": "Pugilist",
+      "features": [
+        "Fisticuffs",
+        "Rope-a-Dope"
+      ],
+      "id": "pugilist",
+      "featureIds": [
+        "fisticuffs",
+        "rope-a-dope"
+      ],
+      "trainings": [
+        "brawl",
+        "influence"
+      ],
+      "recommended": [
+        "brawler",
+        "monk"
+      ],
+      "grants": [
+        "dusted-knuckle"
+      ]
+    },
+    {
+      "page": 53,
+      "original": "Revelator",
+      "features": [
+        "Righteous",
+        "Nimbus"
+      ],
+      "id": "revelator",
+      "featureIds": [
+        "righteous",
+        "nimbus"
+      ],
+      "trainings": [
+        "leadership",
+        "melee"
+      ],
+      "recommended": [
+        "knight",
+        "warrior"
+      ],
+      "castingValues": [
+        2,
+        2,
+        2
+      ],
+      "grants": [
+        "gish"
+      ],
+      "castSkill": "leadership",
+      "damageBase": true
+    },
+    {
+      "page": 55,
+      "original": "Rogue",
+      "features": [
+        "Sneak Attack",
+        "Infiltrator"
+      ],
+      "id": "rogue",
+      "featureIds": [
+        "sneak-attack",
+        "infiltrator"
+      ],
+      "trainings": [
+        "ranged",
+        "finesse",
+        "sneak"
+      ],
+      "recommended": [
+        "assassin",
+        "conman",
+        "investigator",
+        "scout"
+      ],
+      "grants": [
+        "resourceful"
+      ]
+    },
+    {
+      "page": 57,
+      "original": "Sorcerer",
+      "features": [
+        "Glamour",
+        "Tap"
+      ],
+      "id": "sorcerer",
+      "featureIds": [
+        "glamour",
+        "tap"
+      ],
+      "trainings": [
+        "arcana",
+        "influence"
+      ],
+      "recommended": [
+        "mage",
+        "occultist"
+      ],
+      "castingValues": [
+        4,
+        4,
+        3
+      ],
+      "grants": [
+        "vehement-magic"
+      ],
+      "castSkill": "influence"
+    },
+    {
+      "page": 59,
+      "original": "Vanguard",
+      "features": [
+        "Crowd Control",
+        "Stalwart"
+      ],
+      "id": "vanguard",
+      "featureIds": [
+        "crowd-control",
+        "stalwart"
+      ],
+      "trainings": [
+        "brawl",
+        "melee"
+      ],
+      "recommended": [
+        "sentinel"
+      ],
+      "grants": [
+        "protector"
+      ]
+    },
+    {
+      "page": 61,
+      "original": "Witch",
+      "features": [
+        "Occultist",
+        "Hex"
+      ],
+      "id": "witch",
+      "featureIds": [
+        "occultist",
+        "hex"
+      ],
+      "trainings": [
+        "craft",
+        "mysticism"
+      ],
+      "recommended": [
+        "fortune-teller",
+        "mage"
+      ],
+      "castingValues": [
+        4,
+        4,
+        3
+      ],
+      "perkChoice": "witch",
+      "castSkill": "mysticism"
+    },
+    {
+      "page": 63,
+      "original": "Wizard",
+      "features": [
+        "Spellcaster",
+        "Page Master"
+      ],
+      "id": "wizard",
+      "featureIds": [
+        "spellcaster",
+        "page-master"
+      ],
+      "trainings": [
+        "arcana",
+        "craft",
+        "mysticism"
+      ],
+      "recommended": [
+        "astronomer",
+        "mage"
+      ],
+      "castingValues": [
+        4,
+        4,
+        3
+      ],
+      "grants": [
+        "bookworm"
+      ],
+      "castSkill": "arcana"
+    }
+  ],
+  "perks": [
+    {
+      "page": 64,
+      "original": "Abjurer",
+      "id": "abjurer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "ward"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Advancement",
+      "id": "advancement",
+      "requires": [
+        {
+          "kind": "chosen-stat"
+        }
+      ],
+      "repeat": "unlimited",
+      "choice": "attribute"
+    },
+    {
+      "page": 64,
+      "original": "Akimbo Trigger",
+      "id": "akimbo-trigger",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Ambusher",
+      "id": "ambusher",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "sneak"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Animal Companion",
+      "id": "animal-companion",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Arcane Artisan",
+      "id": "arcane-artisan",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        },
+        {
+          "kind": "training",
+          "any": [
+            "arcana"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Archaeologist",
+      "id": "archaeologist",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Assured Healer",
+      "id": "assured-healer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "life"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Athame",
+      "id": "athame",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 64,
+      "original": "Beat Rush",
+      "id": "beat-rush",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Bookworm",
+      "id": "bookworm",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 4
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 67,
+      "original": "Bravado",
+      "id": "bravado",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "brawl",
+            "finesse",
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Briar Healer",
+      "id": "briar-healer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "life"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Bully",
+      "id": "bully",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Cardistry",
+      "id": "cardistry",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        },
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Cat-Like Reflexes",
+      "id": "cat-like-reflexes",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 67,
+      "original": "Celestial Illuminator",
+      "id": "celestial-illuminator",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "light"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Check Hook",
+      "id": "check-hook",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Chicanery",
+      "id": "chicanery",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "sneak"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Climber",
+      "id": "climber",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Conjurer",
+      "id": "conjurer",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "influence",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Cross Counter",
+      "id": "cross-counter",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl",
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Cryptozoologist",
+      "id": "cryptozoologist",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "mysticism"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ],
+      "repeat": "unlimited",
+      "choice": "being-type"
+    },
+    {
+      "page": 68,
+      "original": "Deft Hands",
+      "id": "deft-hands",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Diplomat",
+      "id": "diplomat",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Drunken Master",
+      "id": "drunken-master",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "brawl",
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Dusted Knuckle",
+      "id": "dusted-knuckle",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Endless Stamina",
+      "id": "endless-stamina",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Esoteric Recall",
+      "id": "esoteric-recall",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        },
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Extrovert",
+      "id": "extrovert",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "influence"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Fallaway Reverse",
+      "id": "fallaway-reverse",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Familiar",
+      "id": "familiar",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Favors the Bold",
+      "id": "favors-the-bold",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "luck",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Fluid Motion",
+      "id": "fluid-motion",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Gish",
+      "id": "gish",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee",
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Grim Harvest",
+      "id": "grim-harvest",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "raise"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Guardian Angel",
+      "id": "guardian-angel",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee",
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Harmonic Resonance",
+      "id": "harmonic-resonance",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        },
+        {
+          "kind": "training",
+          "any": [
+            "performance"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Heavy Arms",
+      "id": "heavy-arms",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Heightened Cognition",
+      "id": "heightened-cognition",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Heightened Intellect",
+      "id": "heightened-intellect",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Heightened Magnetism",
+      "id": "heightened-magnetism",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Ice Knife",
+      "id": "ice-knife",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "freeze"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Impersonator",
+      "id": "impersonator",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "influence"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Infesting Burst",
+      "id": "infesting-burst",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "raise"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Infravision",
+      "id": "infravision",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Inspiring Presence",
+      "id": "inspiring-presence",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Instant Weapon",
+      "id": "instant-weapon",
+      "requires": [
+        {
+          "kind": "object-spell"
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Interceptor",
+      "id": "interceptor",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Knife Juggler",
+      "id": "knife-juggler",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Limit Break",
+      "id": "limit-break",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Mage Slayer",
+      "id": "mage-slayer",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Magical Secret",
+      "id": "magical-secret",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "influence",
+            "mysticism"
+          ]
+        }
+      ],
+      "repeat": "unlimited",
+      "choice": "spell"
+    },
+    {
+      "page": 70,
+      "original": "Marksmanship",
+      "id": "marksmanship",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Master Artisan",
+      "id": "master-artisan",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Master Breaker",
+      "id": "master-breaker",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Master Chef",
+      "id": "master-chef",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Medic",
+      "id": "medic",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "medicine",
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Medium",
+      "id": "medium",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Mesmer",
+      "id": "mesmer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "charm",
+            "fear"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Mithridatism",
+      "id": "mithridatism",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "medicine"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Mounted Combatant",
+      "id": "mounted-combatant",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "Necromancer",
+      "id": "necromancer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "raise"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 70,
+      "original": "New Training",
+      "id": "new-training",
+      "requires": [],
+      "repeat": "unlimited",
+      "choice": "training"
+    },
+    {
+      "page": 71,
+      "original": "Pack Mule",
+      "id": "pack-mule",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 71,
+      "original": "Panache",
+      "id": "panache",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl",
+            "finesse",
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Patience",
+      "id": "patience",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Peerless Athlete",
+      "id": "peerless-athlete",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Perfect Parry",
+      "id": "perfect-parry",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Poisoner",
+      "id": "poisoner",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Protector",
+      "id": "protector",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Provoker",
+      "id": "provoker",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "influence"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Quality Assurance",
+      "id": "quality-assurance",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Quick Draw",
+      "id": "quick-draw",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Rally",
+      "id": "rally",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Reanimator",
+      "id": "reanimator",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Resourceful",
+      "id": "resourceful",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "luck",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Ricochet",
+      "id": "ricochet",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Ritualist",
+      "id": "ritualist",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Sage",
+      "id": "sage",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Salbenist",
+      "id": "salbenist",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Scout",
+      "id": "scout",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Second Wind",
+      "id": "second-wind",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Secret of Mana",
+      "id": "secret-of-mana",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 72,
+      "original": "Selfless",
+      "id": "selfless",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "bless"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Sentinel",
+      "id": "sentinel",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "brawl",
+            "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Shapechanger",
+      "id": "shapechanger",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "polymorph"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Sharpshooter",
+      "id": "sharpshooter",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Silver Tongued",
+      "id": "silver-tongued",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "influence"
+          ]
+        }
+      ],
+      "repeat": 4
+    },
+    {
+      "page": 72,
+      "original": "Situational Awareness",
+      "id": "situational-awareness",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Sixth Sense",
+      "id": "sixth-sense",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 6
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Skirmisher",
+      "id": "skirmisher",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "finesse",
+            "melee"
+          ]
+        }
+      ],
+      "repeat": 3
+    },
+    {
+      "page": 72,
+      "original": "Snareroot Trapper",
+      "id": "snareroot-trapper",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "sprout"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Steady Aim",
+      "id": "steady-aim",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Storm Raiser",
+      "id": "storm-raiser",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Strategist",
+      "id": "strategist",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "leadership"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Swimmer",
+      "id": "swimmer",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        }
+      ],
+      "repeat": 2
+    },
+    {
+      "page": 73,
+      "original": "Telepath",
+      "id": "telepath",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "reason",
+          "min": 7
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Tough",
+      "id": "tough",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 73,
+      "original": "Transvection",
+      "id": "transvection",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "levitate"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Treads Lightly",
+      "id": "treads-lightly",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "sneak"
+          ]
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 73,
+      "original": "Unfailing Guidance",
+      "id": "unfailing-guidance",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "guide"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Ungarmax",
+      "id": "ungarmax",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "apoplex"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Vehement Magic",
+      "id": "vehement-magic",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Vigilance",
+      "id": "vigilance",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "detect"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Vituperation",
+      "id": "vituperation",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "presence",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "influence"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Wander the Wooded",
+      "id": "wander-the-wooded",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "dexterity",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "survival"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Water Walker",
+      "id": "water-walker",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "aqua"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 73,
+      "original": "Witchsight",
+      "id": "witchsight",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ]
+    }
+  ]
+}
