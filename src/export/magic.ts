@@ -1,4 +1,4 @@
-import { perkTitles, traitTitles } from '../catalog/editorial-names'
+import { classFeatureTitles, perkTitles, traitTitles } from '../catalog/editorial-names'
 import { alchemyItemUse, alchemyRules, castingLimitReference, castingRules, deliveries, spellReferences, trinketRules } from '../catalog/magic'
 import {
   englishAlchemyItems, englishAlchemyItemUse, englishAlchemyRules, englishCastingRules, englishDeliveries,
@@ -28,17 +28,19 @@ const redundancyNotes = {
 }
 
 export function exportMagic(sheet: Character, english: boolean) {
-  const sourceName = (source: string) => english ? englishPeopleNames.get(source) ?? source : source
+  const sourceName = (source: string) => english
+    ? source === classFeatureTitles['page-master'] ? 'Page Master' : englishPeopleNames.get(source) ?? source : source
   let redundancy: { pt: string; en: string } | undefined
   if (sheet.overlapRuling === 'elf-replacement') redundancy = redundancyNotes.replaceElf
   if (sheet.overlapRuling === 'class-replacement') redundancy = sheet.classReplacementSource === 'elf' ? redundancyNotes.keepElf : redundancyNotes.keepSecret
   if (sheet.overlapRuling === 'class-and-elf-replacement') redundancy = redundancyNotes.replaceBoth
   const magic = sheet.spells.length ? {
-    feiticos: sheet.spells.map(({ entry, source, casts }) => {
+    feiticos: sheet.spells.map(({ entry, source, casts, temporary }) => {
       const { original, page: _page, aliases: _aliases, ...publicSpell } = entry
       return {
         ...publicSpell, ...(english ? { ...englishSpells[entry.id], name: original } : {}),
         origem: sourceName(source),
+        ...(temporary && { temporario: true }),
         conjuracoes: casts.map((cast) => english
           ? { ...cast, name: cast.id[0].toUpperCase() + cast.id.slice(1), source: sourceName(cast.source) }
           : cast),

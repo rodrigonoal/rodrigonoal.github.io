@@ -1,6 +1,8 @@
 import type { HeroClass } from '../catalog/people'
 import { skillIds, statIds } from './choices'
 import type { PerkDecision, Skill, Stat } from './choices'
+import { isFeatureRevision } from './feature-revision'
+import type { FeatureRevision } from './feature-revision'
 
 export const xpPaces = ['quick', 'normal', 'epic', 'saga'] as const
 export type XpPace = typeof xpPaces[number]
@@ -20,7 +22,7 @@ export type LevelChoices = {
 }
 
 export type RecordedAdvance = { method: LevelingMethod; choices: LevelChoices }
-export type ProgressState = { method?: LevelingMethod; xp: number; milestones: number; advances?: RecordedAdvance[] }
+export type ProgressState = { method?: LevelingMethod; xp: number; milestones: number; advances?: RecordedAdvance[]; revisions?: FeatureRevision[] }
 export const initialProgress: ProgressState = { xp: 0, milestones: 0 }
 
 export type ProgressAction = { type: 'method'; method?: LevelingMethod }
@@ -43,11 +45,13 @@ export function isLevelChoices(value: unknown): value is LevelChoices {
 
 export function isProgressState(value: unknown): value is ProgressState {
   if (!record(value)) return false
-  const { method, xp, milestones, advances } = value
+  const { method, xp, milestones, advances, revisions } = value
   return (method === undefined || hasMethod(method)) && natural(xp) && natural(milestones) && milestones <= destinyMilestones
     && (advances === undefined || Array.isArray(advances)
       && advances.every((advance) => record(advance) && hasMethod(advance.method) && isLevelChoices(advance.choices))
       && advances.filter(({ method }) => method === 'destiny').length <= milestones)
+    && (revisions === undefined || Array.isArray(revisions) && revisions.every((item) => isFeatureRevision(item)
+      && item.level <= (Array.isArray(advances) ? advances.length + 1 : 1)))
 }
 
 export function xpToAdvance(pace: XpPace, nextLevel: number): number | null {

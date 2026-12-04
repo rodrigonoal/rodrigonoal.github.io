@@ -271,7 +271,7 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
+export function Combat({ sheet, play = false, spendAmmo }: Pick<SheetProps, 'sheet'> & { play?: boolean; spendAmmo?: (id: string) => void }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -310,6 +310,7 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
           <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>
           {attack.properties.map(({ id, active }) => <span key={id}>{properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}</span>)}
         </p>
+        {attack.ammunition && <PlayAmmunition sheet={sheet} ammo={attack.ammunition} weapon={attackName(attack)} spend={spendAmmo} />}
       </li>)}
       {sheet.natural && <li>
         <div className="play-attack-profile">
@@ -369,6 +370,26 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
       </div>}
     </details>
   </Section>
+}
+
+function PlayAmmunition({ sheet, ammo, weapon, spend }: {
+  sheet: SheetProps['sheet']; ammo: NonNullable<SheetProps['sheet']['gear']['attacks'][number]['ammunition']>;
+  weapon: string; spend?: (id: string) => void
+}) {
+  const t = useT()
+  const language = useLanguage()
+  const container = ammo.find(({ unlimitedTracking }) => unlimitedTracking)
+  const available = container ?? ammo[0]
+  const line = sheet.gear.lines.find(({ item }) => item.name === available?.name)
+  return <div className="play-ammunition">
+    <p className="quiet" role="status">{line ? container
+      ? t(`Munição sem contagem · ${displayName(language, line.item)}`, `Untracked ammunition · ${displayName(language, line.item)}`)
+      : `${available.quantity} × ${displayName(language, line.item)}` : t('Sem munição na carga.', 'No carried ammunition.')}</p>
+    {!container && line && spend && <button className="text-button" type="button"
+      aria-label={t(`Gastar 1 munição · ${weapon}`, `Spend 1 ammunition · ${weapon}`)} onClick={() => spend(line.key)}>
+      {t('Gastar 1 munição', 'Spend 1 ammunition')}
+    </button>}
+  </div>
 }
 
 function AttackChecks({ attack, compact = false }: { attack: SheetProps['sheet']['gear']['attacks'][number]; compact?: boolean }) {

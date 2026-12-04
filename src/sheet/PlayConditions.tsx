@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { statusRules } from '../catalog/status'
+import type { Character } from '../domain/character'
+import { countdownSizes, effectKey, isConditionEffect, roundsPer, trackedCondition, trackedConditions } from '../domain/condition-effects'
+import type { ConditionEffect, CountdownDie, TrackedCondition } from '../domain/condition-effects'
+import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { QuantityField, SelectField } from './controls'
+import { useLanguage, useT } from './language'
+import { MechanicalText } from './MechanicalText'
+import { PlayFocus } from './PlayFocus'
+import { PlayRound } from './PlayRound'
+
+type Props = {
+  sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
+}
+
+export function PlayConditions({ sheet, state, current, act }: Props) {
+  const language = useLanguage()
+  const t = useT()
+  const statuses = [...new Set([...current.conditions, ...state.conditions, ...state.effects?.map(({ id }) => id) ?? []])]
+    .filter((id) => !current.classImmune.includes(id))
+
+  return <details className="reference play-tracker-panel">
+    <summary>{t('Condições e Concentração', 'Statuses and Focus')}</summary>
+    <div className="play-tracker-body">
+      <PlayRound sheet={sheet} state={state} current={current} act={act} />
+      {statuses.length > 0 && <ul className="play-status-list">
+        {statuses.map((id) => {
+          const { name, text } = statusRules[id][language]
+          const effects = state.effects?.filter((effect) => effect.id === id) ?? []
+          return <li key={id}>
+            <strong>{name}</strong>
+            <p><MechanicalText text={current.conditions.has(id) ? text : current.formImmune.includes(id)
+              ? t('Efeito suspenso durante a forma de fera.', 'Effect suppressed during the Beast form.')
+              : t('Efeito suspenso enquanto estiver Em Fúria.', 'Effect suppressed while Berserk.')} /></p>
+            {effects.map((effect) => <div className="play-condition-source" key={effectKey(effect)}>
+              <div>
+                <b>{effect.source}</b>
+                {effect.duration?.kind === 'countdown' && <p className="quiet">Cd{effect.duration.sides}</p>}
+                {effect.duration?.kind === 'rounds' && <p className="quiet">
+                  {effect.duration.remaining === 1 ? t('1 rodada restante', '1 round left')
+                    : t(`${effect.duration.remaining} rodadas restantes`, `${effect.duration.remaining} rounds left`)}
+                </p>}
+                {effect.detail && <p>{effect.detail}</p>}
+              </div>
+              <button className="text-button play-focus-release" type="button"
+                aria-label={t(`Encerrar ${name} · ${effect.source}`, `End ${name} · ${effect.source}`)}
+                onClick={() => act({ type: 'remove-effect', key: effectKey(effect) })}>{t('Encerrar', 'End')}</button>
+            </div>)}
+            {state.conditions.includes(id) && <button className="text-button play-focus-release" type="button"
+              onClick={() => act({ type: 'remove-condition', id })}>{t(`Remover ${name}`, `Remove ${name}`)}</button>}
+          </li>
+        })}
+      </ul>}
+      {current.immune.length > 0 && <p className="quiet">{t('Imunidades', 'Immunities')} · {current.immune.map((id) => statusRules[id][language].name).join(', ')}</p>}
+      <ApplyCondition state={state} act={act} immune={current.immune} />
+      <PlayFocus sheet={sheet} current={current} act={act} />
+    </div>
+  </details>
+}
+
+function ApplyCondition({ state, act, immune }: Pick<Props, 'state' | 'act'> & { immune: readonly TrackedCondition[] }) {
+  const language = useLanguage()
+  const t = useT()
+  const [condition, setCondition] = useState<TrackedCondition | ''>('')
+  const [hasSource, setHasSource] = useState(false)
+  const [source, setSource] = useState('')
+  const [duration, setDuration] = useState('')
+  const [durationCount, setDurationCount] = useState('1')
+  const [die, setDie] = useState('')
+  const [damage, setDamage] = useState('')
+  const [detail, setDetail] = useState('')
+  const burning = condition === 'burning'
+  const sickened = condition === 'sickened'
+  const sourceRequired = burning || hasSource
+  const timed = duration !== '' && duration !== 'countdown'
+  const remaining = timed ? Number(durationCount) * roundsPer[duration as keyof typeof roundsPer] : 0
+  const effect: ConditionEffect | undefined = condition ? {
+    id: condition, source, detail: detail.trim() || undefined,
+    duration: timed ? { kind: 'rounds', remaining }
+      : duration === 'countdown' ? { kind: 'countdown', sides: Number(die) as CountdownDie } : undefined,
+    damage: burning ? duration === 'countdown' && damage !== 'table' ? 'countdown' : 'table'
+      : sickened && (damage === 'table' || damage === 'countdown') ? damage : undefined,
+  } : undefined
+  const duplicate = sourceRequired && effect
+    ? state.effects?.some((existing) => effectKey(existing) === effectKey(effect))
+    : condition !== '' && state.conditions.includes(condition)
+  const ready = !!condition && !immune.includes(condition) && !duplicate && (!sourceRequired || isConditionEffect(effect))
+  const options = trackedConditions.filter((id) => !immune.includes(id)).map((id) => ({ id, name: statusRules[id][language].name }))
+    .sort((a, b) => a.name.localeCompare(b.name, language === 'en' ? 'en' : 'pt-BR'))
+
+  return <div className="play-condition-entry">
+    <SelectField id="play-condition" label={t('Condição a aplicar', 'Status to apply')} value={condition}
+      options={options} onChange={(value) => {
+        setCondition(trackedCondition(value) ? value : '')
+        setDamage('')
+      }} />
+    {condition && !burning && <label className="check-field"><input type="checkbox" checked={hasSource}
+      onChange={(event) => setHasSource(event.target.checked)} />{t('Registrar fonte ou duração', 'Record source or duration')}</label>}
+    {condition && sourceRequired && <>
+      <label className="field">
+        <span>{t('Fonte da condição', 'Status source')}</span>
+        <input type="text" value={source} onChange={(event) => setSource(event.target.value)} />
+      </label>
+      <SelectField id="play-condition-duration" label={t('Duração da condição', 'Status duration')} value={duration}
+        blank={t('Até encerrar na mesa', 'Until ended at the table')} options={[
+          { id: 'round', name: t('Em rodadas', 'In rounds') }, { id: 'minute', name: t('Em minutos', 'In minutes') },
+          { id: 'scene', name: t('Em Cenas', 'In Scenes') }, { id: 'hour', name: t('Em horas', 'In hours') },
+          { id: 'shift', name: t('Em Jornadas', 'In Shifts') }, { id: 'countdown', name: t('Dado regressivo', 'Countdown die') },
+        ]} onChange={(value) => {
+          setDuration(value)
+          setDamage('')
+        }} />
+      {timed && <QuantityField label={t('Quantidade da duração', 'Duration amount')} min={1} value={durationCount} onChange={setDurationCount} />}
+      {duration === 'countdown' && <SelectField id="play-condition-die" label={t('Dado inicial', 'Starting die')}
+        value={die} options={countdownSizes.map((sides) => ({ id: String(sides), name: `Cd${sides}` }))} onChange={setDie} />}
+      {(sickened || burning && duration === 'countdown') && <SelectField id="play-condition-damage"
+        label={t('Dano por rodada', 'Damage per round')} value={damage}
+        blank={burning ? t('Igual ao resultado do dado regressivo', 'Use the countdown die result') : t('Nenhum', 'None')}
+        options={[
+          { id: 'table', name: t('Valor final informado pela mesa', 'Final amount from the table') },
+          ...(sickened && duration === 'countdown' ? [{ id: 'countdown', name: t('Igual ao resultado do dado regressivo', 'Use the countdown die result') }] : []),
+        ]} onChange={setDamage} />}
+      {burning && duration !== 'countdown' && <p className="quiet">{t('Informe o dano final desta fonte ao registrar a rodada.', 'Enter this source’s final damage when recording the round.')}</p>}
+      <label className="field">
+        <span>{t('Efeito adicional (opcional)', 'Additional effect (optional)')}</span>
+        <input type="text" value={detail} onChange={(event) => setDetail(event.target.value)} />
+      </label>
+    </>}
+    {duplicate && <p className="quiet" role="status">{t('Esta fonte já está registrada.', 'This source is already recorded.')}</p>}
+    <div className="play-tracker-buttons"><button className="button" type="button" disabled={!ready} onClick={() => {
+      if (!condition || !effect) return
+      act(sourceRequired ? { type: 'add-effect', effect } : { type: 'add-condition', id: condition })
+      setCondition('')
+      setHasSource(false)
+      setSource('')
+      setDuration('')
+      setDurationCount('1')
+      setDie('')
+      setDamage('')
+      setDetail('')
+    }}>{t('Aplicar condição', 'Apply status')}</button></div>
+  </div>
+}

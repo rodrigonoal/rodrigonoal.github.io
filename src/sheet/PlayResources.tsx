@@ -1,62 +1,105 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { statusRules } from '../catalog/status'
+import { classFeatureTitles } from '../catalog/editorial-names'
 import type { Character } from '../domain/character'
-import { playResources, trackedConditions } from '../domain/play'
-import type { PlayAction, PlayState, TrackedCondition } from '../domain/play'
+import { playResources, recoveryOptions } from '../domain/play'
+import type { PlayAction, PlayState } from '../domain/play'
+import { regenerationNotation } from '../domain/potion-play'
+import { studiedCount } from '../domain/study-play'
 import { ResourceStrip } from './CharacterHeader'
-import { QuantityField, SelectField } from './controls'
+import { QuantityField } from './controls'
 import { displayName, useLanguage, useT } from './language'
-import { MechanicalText } from './MechanicalText'
+import { PlayRecovery } from './PlayRecovery'
+import { PlayConditions } from './PlayConditions'
+import { PlayClassActions } from './PlayClassActions'
+import { PlayHealing, ReceiveLife } from './PlayHealing'
+import { ActiveBeastForm, PlayBeastForm } from './PlayBeastForm'
+import { PlayResearch } from './PlayResearch'
+import type { ResearchAccess } from './PlayResearch'
 
-export function PlayResources({ sheet, state, act, children }: {
-  sheet: Character; state: PlayState; act: (action: PlayAction) => void; children?: ReactNode
+export function PlayResources({ sheet, state, act, children, research }: {
+  sheet: Character; state: PlayState; act: (action: PlayAction) => void; children?: ReactNode; research: ResearchAccess
 }) {
   const language = useLanguage()
   const t = useT()
   const current = playResources(state, sheet)
-  const { hp, maxHp, mana, luck, dead, conditions, focus, rushBlocked, canFocus } = current
+  const { hp, maxHp, mana, luck, dead, conditions, focuses, rushBlocked } = current
   const [hpAmount, setHpAmount] = useState('1')
   const [manaAmount, setManaAmount] = useState('1')
-  const [condition, setCondition] = useState<TrackedCondition | ''>('')
+  const [fromAbility, setFromAbility] = useState(false)
+  const powers = state.sorcery?.powers.length ?? 0
+  const studied = studiedCount(state.studyDice)
   const damage = Number(hpAmount)
   const manaChange = Number(manaAmount)
   const validDamage = Number.isSafeInteger(damage) && damage > 0
   const validMana = Number.isSafeInteger(manaChange) && manaChange > 0
-  const useStamina = sheet.countPerk('endless-stamina') > 0
-  const statusOptions = trackedConditions.filter((id) => !state.conditions.includes(id))
-    .map((id) => ({ id, name: statusRules[id][language].name }))
-    .sort((a, b) => a.name.localeCompare(b.name, language === 'en' ? 'en' : 'pt-BR'))
-  const activeStatuses = [...conditions].map((id) => ({ id, ...statusRules[id][language] }))
-  const visibleStatuses = activeStatuses.filter(({ id }) => state.conditions.includes(id) || id === 'restrained' && sheet.gear.restrained)
+  const { rogue } = recoveryOptions(state, sheet, current)
+  const visibleStatuses = [...conditions].filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id)
+    || id === 'restrained' && !current.beast && sheet.gear.restrained || id === 'suffocating')
 
   return <section className="play-tracker" aria-label={t('Acompanhar a sessão', 'Track the session')}>
     <ResourceStrip sheet={sheet} current={current} fatigue={state.fatigue} />
-    {dead && <p className="warning" role="status">{t('Personagem a 0 PV.', 'Character at 0 HP.')}</p>}
-    {state.plotArmorPending && state.plotArmor && dead && <div className="play-tracker-buttons">
-      <button className="button" type="button" onClick={() => act({ type: 'plot-armor' })}>
+    {state.sorcery?.vaporized ? <p className="warning" role="status">{t('Corpo vaporizado.', 'Body vaporized.')}</p>
+      : dead && <p className="warning" role="status">{t('Personagem a 0 PV.', 'Character at 0 HP.')}</p>}
+    {dead && <ReceiveLife sheet={sheet} state={state} current={current} act={act} />}
+    {state.sorcery?.doomed && <p className="warning" role="status">{t(
+      'Poder avassalador mantém o personagem vivo até a contagem terminar.',
+      'Overpowered keeps the character alive until the countdown ends.',
+    )}</p>}
+    {dead && state.forcePending && sheet.heroClass?.id === 'druid' &&
+      <PlayBeastForm level={sheet.level} current={current} act={act} forced />}
+    {dead && (state.plotArmorPending || state.forcePending) && <div className="play-tracker-buttons">
+      {state.plotArmorPending && state.plotArmor && <button className="button" type="button" onClick={() => act({ type: 'plot-armor' })}>
         {t('Usar Proteção do Enredo', 'Use Plot Armor')}
-      </button>
+      </button>}
       <button className="text-button" type="button" onClick={() => act({ type: 'accept-death' })}>
         {t('Encerrar resolução da queda', 'Resolve the fall')}
       </button>
     </div>}
+    {state.revivifyUsed && sheet.heroClass?.id === 'luminary' && <p className="quiet play-tracker-note" role="status">
+      {t('Reviver já foi usado neste dia.', 'Revivify has been used today.')}</p>}
+    {state.healing?.revived?.pending && <p className="quiet play-tracker-note" role="status">
+      {t('Reviver · reanimação no início do próximo turno', 'Life · revival at the start of your next Turn')}</p>}
     {rushBlocked && <p className="quiet play-tracker-note">{t('Correr indisponível.', 'Rush unavailable.')}</p>}
-    {(visibleStatuses.length > 0 || focus) && <ul className="play-status-summary" aria-label={t('Efeitos ativos', 'Active effects')}>
-      {visibleStatuses.map(({ id, name }) => <li key={id}>{name}</li>)}
-      {focus && <li>{t('Concentração', 'Focus')} · {displayName(language, focus)}</li>}
+    {(visibleStatuses.length > 0 || focuses.length > 0 || !!state.regenerations?.length || powers > 0 || !!state.sorcery?.spentHp
+      || studied > 0 || !!state.alchemy?.mixtures?.length)
+      && <ul className="play-status-summary" aria-label={t('Efeitos ativos', 'Active effects')}>
+      {visibleStatuses.map((id) => {
+        const sources = (state.effects?.filter((effect) => effect.id === id).length ?? 0) + Number(state.conditions.includes(id))
+        return <li key={id}>{statusRules[id][language].name}{sources > 1 && ` · ${sources}`}</li>
+      })}
+      {focuses.map((spell) => <li key={spell.id}>{t('Concentração', 'Focus')} · {displayName(language, spell)}
+        {spell.additionalEffect && ` + ${displayName(language, spell.additionalEffect)}`}</li>)}
+      {state.regenerations?.length ? <li>{t('Regeneração', 'Regeneration')} · {state.regenerations.map(regenerationNotation).join(', ')}</li> : null}
+      {studied > 0 && <li>{t('Estudo', 'Study')} · {studied}d6</li>}
+      {state.alchemy?.mixtures?.length ? <li>{t('Misturas ativas', 'Active mixtures')} · {state.alchemy.mixtures.length}</li> : null}
+      {powers > 0 && <li>{t('Poder avassalador', 'Overpowered')} · {powers === 1 ? 'Cd4!' : `${powers} × Cd4!`}</li>}
+      {state.sorcery?.spentHp ? <li>{t(`${classFeatureTitles.tap} · −${state.sorcery.spentHp} PV máximos`,
+        `Tap · −${state.sorcery.spentHp} Max HP`)}</li> : null}
     </ul>}
     <div className="play-tracker-panels">
+      <ActiveBeastForm current={current} state={state} level={sheet.level} act={act} />
       <details className="reference play-tracker-panel">
         <summary>{t('Ajustar recursos', 'Adjust resources')}</summary>
         <div className="play-tracker-body">
+          <PlayClassActions sheet={sheet} state={state} current={current} act={act} />
+          <PlayResearch research={research} method="recall" sheet={sheet} current={current} />
+          <PlayHealing sheet={sheet} state={state} current={current} act={act} />
+          {powers > 0 && <label className="check-field">
+            <input type="checkbox" checked={fromAbility} onChange={(event) => setFromAbility(event.target.checked)} />
+            {t('Próximo dano ou Fadiga vem de uma habilidade própria', 'Next damage or Fatigue comes from your own Ability')}
+          </label>}
           {hp !== null && <div>
             <QuantityField label={t('PV a ajustar', 'HP to adjust')} min={1} value={hpAmount} onChange={setHpAmount} />
             <p className="quiet">{t('Registre o valor final de dano ou cura confirmado na mesa.', 'Record the final damage or healing confirmed at the table.')}</p>
             <div className="play-tracker-buttons">
-              <button className="button" type="button" disabled={dead || !validDamage} onClick={() => act({ type: 'damage', amount: damage })}>{t('Sofrer dano', 'Take damage')}</button>
+              <button className="button" type="button" disabled={dead || !validDamage} onClick={() => {
+                act({ type: 'damage', amount: damage, fromAbility: powers > 0 && fromAbility })
+                setFromAbility(false)
+              }}>{t('Sofrer dano', 'Take damage')}</button>
               <button className="button" type="button" disabled={dead || hp === maxHp || !validDamage} onClick={() => act({ type: 'heal', amount: damage })}>{t('Curar PV', 'Heal HP')}</button>
-              {dead && maxHp !== 0 && <button className="button" type="button" disabled={!validDamage || state.plotArmorPending}
+              {dead && maxHp !== 0 && <button className="button" type="button" disabled={!validDamage || state.plotArmorPending || state.forcePending}
                 onClick={() => act({ type: 'revive', amount: damage })}>{t('Registrar retorno à vida', 'Record revival')}</button>}
             </div>
           </div>}
@@ -70,57 +113,29 @@ export function PlayResources({ sheet, state, act, children }: {
           <div className="play-tracker-buttons">
             <button className="button" type="button" disabled={dead || !luck} onClick={() => act({ type: 'luck', delta: -1 })}>{t('Gastar 1 Sorte', 'Spend 1 Luck')}</button>
             <button className="button" type="button" disabled={dead || luck === null || luck === Number.MAX_SAFE_INTEGER} onClick={() => act({ type: 'luck', delta: 1 })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</button>
-            <button className="button" type="button" disabled={dead || state.fatigue === 5} onClick={() => act({ type: 'fatigue', delta: 1 })}>{t('Ganhar 1 Fadiga', 'Gain 1 Fatigue')}</button>
+            <button className="button" type="button" disabled={dead || state.fatigue === 5} onClick={() => {
+              act({ type: 'fatigue', delta: 1, fromAbility: powers > 0 && fromAbility })
+              setFromAbility(false)
+            }}>{t('Ganhar 1 Fadiga', 'Gain 1 Fatigue')}</button>
             <button className="button" type="button" disabled={state.fatigue === 0} onClick={() => act({ type: 'fatigue', delta: -1 })}>{t('Remover 1 Fadiga', 'Remove 1 Fatigue')}</button>
           </div>
+          {rogue && <div>
+            <p className="quiet">{t('Talento natural concede 1 Sorte em todo crítico, além do benefício escolhido.', 'Knack grants 1 Luck on every critical, in addition to the selected benefit.')}</p>
+            <div className="play-tracker-buttons">
+              <button className="button" type="button" disabled={dead || luck === null}
+                onClick={() => act({ type: 'critical', gainLuck: true })}>{t('Crítico com Sorte · +2', 'Critical with Luck · +2')}</button>
+              <button className="button" type="button" disabled={dead || luck === null}
+                onClick={() => act({ type: 'critical', gainLuck: false })}>{t('Crítico com outro benefício · +1', 'Critical with another benefit · +1')}</button>
+            </div>
+          </div>}
           <label className="check-field">
             <input type="checkbox" checked={state.plotArmor ?? false} onChange={(event) => act({ type: 'allow-plot-armor', enabled: event.target.checked })} />
             {t('Usar a variante Proteção do Enredo', 'Use the Plot Armor variant')}
           </label>
         </div>
       </details>
-      <details className="reference play-tracker-panel">
-        <summary>{t('Pausa e Descanso', 'Breather and Rest')}</summary>
-        <div className="play-tracker-body">
-          <p>{t('Uma vez por Jornada, coma uma ração e beba água durante uma Pausa para recuperar PV iguais à Força. Um Descanso exige uma Jornada de repouso e alimentação.',
-            'Once per Shift, eat a ration and drink water during a Breather to recover HP equal to your Might. Resting takes a Shift with food and rest.')}</p>
-          {state.breatherUsed && <p className="quiet">{t('A cura da Pausa já foi usada nesta Jornada.', 'Breather healing has been used this Shift.')}</p>}
-          <div className="play-tracker-buttons">
-            <button className="button" type="button" disabled={state.breatherUsed || hp === null || hp === maxHp || dead} onClick={() => act({ type: 'breather' })}>{t('Fazer Pausa com ração e água', 'Take a Breather with food and water')}</button>
-            <button className="button" type="button" disabled={hp === null || dead} onClick={() => act({ type: 'rest' })}>{t('Concluir Descanso', 'Finish Rest')}</button>
-            {useStamina && <button className="button" type="button" disabled={dead || state.staminaUsed || state.fatigue === 0}
-              onClick={() => act({ type: 'stamina-breather' })}>{t('Pausa de Vigor sem fim', 'Endless Stamina Breather')}</button>}
-            <button className="text-button" type="button" disabled={!state.breatherUsed} onClick={() => act({ type: 'next-shift' })}>{t('Iniciar nova Jornada', 'Start next Shift')}</button>
-            {useStamina && <button className="text-button" type="button" disabled={!state.staminaUsed && !state.breatherUsed}
-              onClick={() => act({ type: 'next-day' })}>{t('Iniciar novo dia', 'Start next day')}</button>}
-          </div>
-        </div>
-      </details>
-      <details className="reference play-tracker-panel">
-        <summary>{t('Condições e Concentração', 'Statuses and Focus')}</summary>
-        <div className="play-tracker-body">
-          {activeStatuses.length > 0 && <ul className="play-status-list">{activeStatuses.map(({ id, name, text }) => <li key={id}>
-            <strong>{name}</strong>
-            <p><MechanicalText text={text} /></p>
-            {state.conditions.includes(id) && <button className="text-button" type="button" onClick={() => act({ type: 'remove-condition', id })}>
-              {t(`Remover ${name}`, `Remove ${name}`)}
-            </button>}
-          </li>)}</ul>}
-          <SelectField id="play-condition" label={t('Condição a aplicar', 'Status to apply')} value={condition}
-            options={statusOptions} onChange={(value) => setCondition(value as TrackedCondition | '')} />
-          <div className="play-tracker-buttons">
-            <button className="button" type="button" disabled={!condition} onClick={() => {
-              if (!condition) return
-              act({ type: 'add-condition', id: condition })
-              setCondition('')
-            }}>{t('Aplicar condição', 'Apply status')}</button>
-          </div>
-          {sheet.spells.length > 0 && <SelectField id="play-focus" label={t('Feitiço em Concentração', 'Focused spell')}
-            value={focus?.id ?? ''} disabled={!canFocus} blank={t('Nenhum', 'None')}
-            options={sheet.spells.map(({ entry }) => ({ id: entry.id, name: displayName(language, entry) }))}
-            onChange={(spell) => act({ type: 'focus', spell: spell || undefined })} />}
-        </div>
-      </details>
+      <PlayRecovery sheet={sheet} state={state} current={current} act={act} research={research} />
+      <PlayConditions sheet={sheet} state={state} current={current} act={act} />
       {children}
     </div>
   </section>

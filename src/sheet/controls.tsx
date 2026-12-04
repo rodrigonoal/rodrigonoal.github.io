@@ -9,6 +9,10 @@ import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
 
 export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode }
+export const integerOptions = (min: number, max: number): Option[] => Array.from({ length: max - min + 1 }, (_, index) => {
+  const value = String(min + index)
+  return { id: value, name: value }
+})
 type Dice = 'd4' | 'd8' | 'd20' | 'd66'
 type OptionRoll = { dice: Dice; option: (result: number) => string | undefined }
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
@@ -115,21 +119,23 @@ export function FilterableSelectField({ searchLabel, options, ...field }: Compon
   </div>
 }
 
-export function QuantityField({ id, label, value, min, max, onChange }: {
-  id?: string; label: string; value: string | number; min: number; max?: number; onChange: (value: string) => void
+export function QuantityField({ id, label, value, min, max, step = 1, onChange }: {
+  id?: string; label: string; value: string | number; min: number; max?: number; step?: number; onChange: (value: string) => void
 }) {
   const t = useT()
   const generatedId = useId()
   const inputId = id ?? generatedId
   const amount = Number(value)
   const hasAmount = value !== '' && Number.isSafeInteger(amount)
-  const next = hasAmount && amount >= min ? amount + 1 : min
+  const steps = (amount - min) / step
+  const next = hasAmount && amount >= min ? min + (Math.floor(steps) + 1) * step : min
+  const previous = min + (Math.ceil(steps) - 1) * step
   return <div className="field quantity-field">
     <label htmlFor={inputId}>{label}</label>
     <div className="quantity-stepper">
       <button type="button" aria-label={`${t('Diminuir', 'Decrease')} · ${label}`} disabled={!hasAmount || amount <= min}
-        onClick={() => onChange(String(amount - 1))}><Minus size={17} aria-hidden="true" /></button>
-      <input id={inputId} type="number" inputMode="numeric" min={min} max={max} step="1" value={value}
+        onClick={() => onChange(String(previous))}><Minus size={17} aria-hidden="true" /></button>
+      <input id={inputId} type="number" inputMode="numeric" min={min} max={max} step={step} value={value}
         onChange={(event) => onChange(event.target.value)} />
       <button type="button" aria-label={`${t('Aumentar', 'Increase')} · ${label}`} disabled={next > (max ?? Number.MAX_SAFE_INTEGER)}
         onClick={() => onChange(String(next))}><Plus size={17} aria-hidden="true" /></button>

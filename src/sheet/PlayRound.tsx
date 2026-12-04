@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { statusRules } from '../catalog/status'
+import type { Character } from '../domain/character'
+import { isOverpowerRoll } from '../domain/class-play'
+import { between, natural, roundsPer, roundsWithoutAir } from '../domain/condition-effects'
+import { roundRequirements } from '../domain/play'
+import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { regenerationPotency, regenerationSides, resolveRegeneration } from '../domain/potion-play'
+import { integerOptions, QuantityField, SelectField } from './controls'
+import { useLanguage, useT } from './language'
+import { MechanicalText } from './MechanicalText'
+
+type Answers = Record<string, { roll?: string; damage?: string }>
+const resultNumber = (value?: string) => value ? Number(value) : undefined
+
+export function PlayRound({ sheet, state, current, act }: {
+  sheet: Character; state: PlayState; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
+}) {
+  const language = useLanguage()
+  const t = useT()
+  const [results, setResults] = useState<Answers>({})
+  const [airDie, setAirDie] = useState('')
+  const [healingDice, setHealingDice] = useState<{ first?: string; total?: string }[]>([])
+  const [powerDice, setPowerDice] = useState<{ first?: string; total?: string }[]>([])
+  const [time, setTime] = useState('')
+  const round = state.rounds ?? 0
+  const { effects, regenerations, powers, suffocating, maxElapsed } = roundRequirements(state, current)
+  const hasDuration = state.effects?.some(({ duration }) => duration?.kind === 'rounds') || !!state.wizard?.learned?.length
+  const change = (key: string, field: 'roll' | 'damage', value: string) =>
+    setResults((previous) => ({ ...previous, [key]: { ...previous[key], [field]: value } }))
+  const answers = effects.map(({ key, sides, damage }) => ({
+    key, roll: sides ? resultNumber(results[key]?.roll) : undefined,
+    damage: damage ? resultNumber(results[key]?.damage) : undefined,
+  }))
+  const complete = effects.every(({ sides, damage }, index) => (
+    (!sides || between(answers[index].roll, 1, sides))
+      && (damage === 'table' ? natural(answers[index].damage) : answers[index].damage === undefined || natural(answers[index].damage))
+  ))
+  const healing = regenerations.map((effect, index) => {
+    const first = Number(healingDice[index]?.first)
+    return regenerationPotency(effect) && first === regenerationSides(effect)
+      ? { first, total: Number(healingDice[index]?.total || first) } : first
+  })
+  const changeHealing = (index: number, patch: { first?: string; total?: string }) => {
+    setHealingDice((previous) => {
+      const next = [...previous]
+      next[index] = { ...next[index], ...patch }
+      return next
+    })
+  }
+  const powerResults = Array.from({ length: powers }, (_, index) => {
+    const first = Number(powerDice[index]?.first)
+    return { first, total: first === 4 ? Number(powerDice[index]?.total) : first }
+  })
+  const changePower = (index: number, patch: { first?: string; total?: string }) => {
+    setPowerDice((previous) => {
+      const next = [...previous]
+      next[index] = { ...previous[index], ...patch }
+      return next
+    })
+  }
+  const ready = complete && powerResults.every(isOverpowerRoll) && regenerations.every((effect, index) => resolveRegeneration(effect, healing[index], false))
+    && (!suffocating || sheet.attributes.might !== undefined && between(Number(airDie), 1, 8))
+  const elapsedOptions = maxElapsed <= 1 ? [] : state.breath !== undefined ? [{
+    id: String(maxElapsed), name: t(`Até começar a sufocar · ${maxElapsed} rodadas`, `Until suffocating begins · ${maxElapsed} rounds`),
+  }] : hasDuration ? [
+    { id: String(roundsPer.minute), name: t('1 minuto · 6 rodadas', '1 minute · 6 rounds') },
+    { id: String(roundsPer.scene), name: t('1 Cena · 60 rodadas', '1 Scene · 60 rounds') },
+    { id: String(roundsPer.hour), name: t('1 hora · 360 rodadas', '1 hour · 360 rounds') },
+    { id: String(roundsPer.shift), name: t('1 Jornada · 2.160 rodadas', '1 Shift · 2,160 rounds') },
+  ] : []
+  const selectedTime = elapsedOptions.find(({ id }) => id === time)?.id ?? ''
+  const elapsed = selectedTime ? Number(selectedTime) : 1
+
+  return <details className="reference play-recovery-source">
+    <summary>{t('Rodada e respiração', 'Round and breathing')}</summary>
+    <div className="play-tracker-body">
+      {round > 0 && <p className="quiet" role="status">{t(`Rodadas registradas · ${round}`, `Rounds recorded · ${round}`)}</p>}
+      <div className="play-tracker-buttons">
+        {state.breath !== undefined || suffocating
+          ? <button className="text-button" type="button" onClick={() => { act({ type: 'breathe' }); setAirDie('') }}>
+            {t('Voltei a respirar', 'Resume breathing')}
+          </button>
+          : <button className="text-button" type="button" disabled={current.dead} onClick={() => act({ type: 'hold-breath' })}>
+            {t('Registrar falta de ar', 'Start tracking time without air')}
+          </button>}
+      </div>
+      {state.breath !== undefined && <p className="quiet" role="status">{t(
+        `Sem respirar · ${state.breath} / ${roundsWithoutAir} rodadas`, `Without air · ${state.breath} / ${roundsWithoutAir} rounds`,
+      )}</p>}
+      {(effects.length > 0 || suffocating) && <p className="mechanics"><MechanicalText text={t(
+        'Use os resultados da mesa. Aplique Em Chamas no início do turno. Em um dado regressivo, 1 reduz o dado. No Cd4, encerra o efeito.',
+        'Use the results from the table. Apply Burning at the start of your turn. A 1 shrinks a countdown die. On a Cd4, it ends the effect.',
+      )} /></p>}
+      {(effects.length > 0 || regenerations.length > 0 || powers > 0) && <div className="play-round-effects">{effects.map(({ id, source, key, sides, damage }, index) => {
+        const label = source ? `${statusRules[id][language].name} · ${source}` : statusRules[id][language].name
+        const inputId = `play-round-effect-${index}`
+        return <fieldset className="play-round-effect" key={key}>
+          <legend>{label}</legend>
+          {sides && <SelectField id={`${inputId}-die`} label={t(`Resultado do Cd${sides}`, `Cd${sides} result`)}
+            value={results[key]?.roll ?? ''} options={integerOptions(1, sides)} onChange={(value) => change(key, 'roll', value)} />}
+          {damage === 'table' && <QuantityField id={`${inputId}-damage`} label={t('Dano final', 'Final damage')} min={0}
+            value={results[key]?.damage ?? ''} onChange={(value) => change(key, 'damage', value)} />}
+          {damage === 'countdown' && <details className="reference play-recovery-source">
+            <summary>{t('Ajustar dano', 'Adjust damage')}</summary>
+            <div className="play-tracker-body">
+              <QuantityField id={`${inputId}-damage`} label={t('Dano final ajustado', 'Adjusted final damage')} min={0}
+                value={results[key]?.damage ?? ''} onChange={(value) => change(key, 'damage', value)} />
+            </div>
+          </details>}
+        </fieldset>
+      })}
+        {regenerations.map((effect, index) => {
+          const sides = regenerationSides(effect)
+          const potency = regenerationPotency(effect)
+          const first = healingDice[index]?.first ?? ''
+          return <fieldset className="play-round-effect" key={index}>
+            <legend>{t('Regeneração', 'Regeneration')}{regenerations.length > 1 && ` · ${index + 1}`}</legend>
+            {potency > 0 && <p className="quiet">{t(`Potência · +${potency} PV por dado`, `Potency · +${potency} HP per die`)}</p>}
+            <SelectField id={`play-regeneration-${index}`} label={t(`Cura · resultado do Cd${sides}`, `Healing · Cd${sides} result`)}
+              value={first} options={integerOptions(1, sides)} onChange={(value) => changeHealing(index, { first: value, total: value })} />
+            {potency > 0 && Number(first) === sides && <QuantityField id={`play-regeneration-total-${index}`}
+              label={t(`Total do Cd${sides} com explosões`, `Cd${sides} total including explosions`)}
+              min={sides} value={healingDice[index]?.total ?? ''} onChange={(value) => changeHealing(index, { total: value })} />}
+          </fieldset>
+        })}
+        {powerResults.map(({ first }, index) => <fieldset className="play-round-effect" key={`overpower-${index}`}>
+          <legend>{t('Poder avassalador', 'Overpowered')}{powers > 1 && ` · ${index + 1}`}</legend>
+          <SelectField id={`play-overpower-first-${index}`} label={t('Primeiro resultado do Cd4!', 'First Cd4! result')}
+            value={powerDice[index]?.first ?? ''} options={integerOptions(1, 4)}
+            onChange={(value) => changePower(index, { first: value, total: '' })} />
+          {first === 4 && <QuantityField id={`play-overpower-total-${index}`} label={t('Total com explosões', 'Total with explosions')}
+            min={5} value={powerDice[index]?.total ?? ''} onChange={(value) => changePower(index, { total: value })} />}
+          {state.sorcery?.doomed && first === 1 && <p className="warning" role="status">{t(
+            'A contagem termina. O personagem morre e seu corpo é vaporizado.', 'The countdown ends. The character dies and their body is vaporized.',
+          )}</p>}
+        </fieldset>)}
+      </div>}
+      {suffocating && <div>
+        <p className="quiet">{t('Sufocando. Ganhe 1 Fadiga se o d8 igualar ou superar sua Força.', 'Suffocating. Gain 1 Fatigue if the d8 meets or exceeds your Might.')}</p>
+        <SelectField id="play-suffocation" label={t('Resultado do d8 de sufocamento', 'Suffocation d8 result')}
+          value={airDie} options={integerOptions(1, 8)} onChange={setAirDie} disabled={current.dead || sheet.attributes.might === undefined} />
+      </div>}
+      {elapsedOptions.length > 0 && <SelectField id="play-round-elapsed" label={t('Tempo transcorrido', 'Elapsed time')}
+        value={selectedTime} blank={t('1 rodada', '1 round')} options={elapsedOptions} onChange={setTime} />}
+      <div className="play-tracker-buttons">
+        <button className="button" type="button" disabled={!ready || current.dead || !between(elapsed, 1, Number.MAX_SAFE_INTEGER - round)}
+          onClick={() => {
+            act({ type: 'resolve-round', round, elapsed, effects: answers, suffocation: suffocating ? Number(airDie) : undefined,
+              regeneration: healing, overpower: powerResults })
+            setResults({})
+            setAirDie('')
+            setHealingDice([])
+            setPowerDice([])
+            setTime('')
+          }}>{elapsed === 1 ? t('Registrar rodada', 'Record round') : t('Registrar tempo', 'Record elapsed time')}</button>
+      </div>
+    </div>
+  </details>
+}

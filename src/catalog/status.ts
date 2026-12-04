@@ -1,4 +1,4 @@
-// Conditions from the Alpha 4 rules. Used as reading references, without a session simulation.
+// Conditions from the Alpha 4 rules.
 const condition = (name: string, text: string, englishName: string, englishText: string) => ({
   pt: { name, text }, en: { name: englishName, text: englishText },
 })

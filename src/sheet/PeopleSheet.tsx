@@ -227,7 +227,8 @@ export function Training({ state, sheet, change }: SheetProps) {
 const localizedPerkSlots: Record<string, string> = { initial: 'Starting perk', ancestry: 'Aptitude perk' }
 export function englishSource(source: string): string {
   return englishPeopleNames.get(source)
-    ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
+    ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Recebido em jogo': 'Received in play',
+      'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
     ?? (source.startsWith('Talento de ') ? `Class perk (${englishSource(source.slice('Talento de '.length))})`
       : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 }

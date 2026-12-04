@@ -9,6 +9,10 @@ import { displayName, useLanguage, useT } from './language'
 
 export type SheetMode = 'create' | 'play'
 
+function resourceValue(current: number | null, max: number | null) {
+  return <>{current} <span className="resource-cap">/ {max}</span></>
+}
+
 export function CharacterHeader({ state, sheet, change, mode, switchMode, onReset }: SheetProps & {
   mode: SheetMode; switchMode: (mode: SheetMode) => void; onReset?: () => void
 }) {
@@ -51,22 +55,23 @@ export function ResourceStrip({ sheet, compact = false, current, fatigue = 0 }: 
 }) {
   const t = useT()
   const hp = { key: 'hp', icon: Heart, label: compact ? t('Pontos de Vida', 'Hit points') : t('PV', 'HP'),
-    value: current && current.hp !== null ? `${current.hp} / ${current.maxHp}` : sheet.hp }
+    value: current && current.hp !== null ? resourceValue(current.hp, current.maxHp) : sheet.hp }
   const mana = sheet.mana === null ? [] : [{ key: 'mana', icon: Sparkles, label: 'Mana',
-    value: current ? `${current.mana} / ${sheet.mana}` : sheet.mana }]
+    value: current ? resourceValue(current.mana, sheet.mana) : sheet.mana }]
   const common = [
-    { key: 'armor', icon: Shield, label: t('Armadura', 'Armor'), value: sheet.gear.armorRating },
+    { key: 'armor', icon: Shield, label: t('Armadura', 'Armor'), value: current?.armor ?? sheet.gear.armorRating },
     { key: 'luck', icon: Clover, label: t('Sorte', 'Luck'), value: current?.luck ?? sheet.luck },
   ]
   const values = compact ? [hp, ...common, ...mana] : [hp, ...mana, ...common]
+  const castMax = current?.castMax ?? sheet.castMax
   return <div className={`resource-summary ${compact ? 'resource-summary-compact' : 'resource-summary-play'}`}>
     <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')} data-count={values.length + Number(!compact)}>
       {values.map(({ key, label, value, icon: Icon }) => <div key={key} className={`hero-metric metric-${key}`}>
         <dt><Icon size={17} aria-hidden="true" />{label}</dt>
-        <dd aria-live={current && (key === 'hp' || key === 'mana' || key === 'luck') ? 'polite' : undefined}>{value ?? '—'}</dd>
+        <dd aria-live={current ? 'polite' : undefined}>{value ?? '—'}</dd>
       </div>)}
       {!compact && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga', 'Fatigue')}</dt><dd aria-live="polite">{fatigue} / 5</dd></div>}
     </dl>
-    {!compact && sheet.castMax !== null && <p className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{sheet.castMax}</strong></p>}
+    {!compact && castMax !== null && <p className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
   </div>
 }

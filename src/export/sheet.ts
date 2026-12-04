@@ -13,6 +13,9 @@ import { attackCrit } from '../domain/gear'
 import { beingTypes, money, skills, stats } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
 import { initialPlay, playResources } from '../domain/play'
+import { regenerationNotation, regenerationPotency, regenerationSides } from '../domain/potion-play'
+import { studiedCount } from '../domain/study-play'
+import { alchemicalItems, carriedMaterials } from '../domain/alchemy-play'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
 
@@ -26,7 +29,8 @@ export function publicEntry<T extends { page: number; original: string; aliases?
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const namedSource = (source: string): string => englishPeopleNames.get(source)
-  ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
+  ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Recebido em jogo': 'Received in play', 'Fabricado em jogo': 'Crafted in play',
+    'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
   ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})`
     : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 
@@ -37,15 +41,52 @@ function sheetPayload(state: Decisions, english: boolean) {
   const play = state.play ?? initialPlay
   const current = playResources(play, sheet)
   const speed = state.play ? current.speed : sheet.speed
-  const conditions = english ? sheet.conditions.map(({ id }) => ({ id, ...statusRules.restrained.en })) : sheet.conditions
+  const conditions = current.beast ? [] : english ? sheet.conditions.map(({ id }) => ({ id, ...statusRules.restrained.en })) : sheet.conditions
   const activeConditions = [...current.conditions].filter((id) => !conditions.some((condition) => condition.id === id))
     .map((id) => ({ id, ...statusRules[id][english ? 'en' : 'pt'] }))
+  const conditionEffects = play.effects?.map(({ id, source, duration, damage, detail }) => {
+    const time = duration?.kind === 'countdown' ? `Cd${duration.sides}`
+      : duration?.kind === 'rounds' ? duration.remaining === 1 ? english ? '1 round left' : '1 rodada restante'
+        : english ? `${duration.remaining} rounds left` : `${duration.remaining} rodadas restantes` : undefined
+    const recurring = damage === 'table' ? english ? 'Damage recorded at the table' : 'Dano registrado pela mesa'
+      : damage === 'countdown' ? english ? 'Countdown die damage' : 'Dano do dado regressivo' : undefined
+    const nome = statusRules[id][english ? 'en' : 'pt'].name
+    const descricao = [source, time, recurring, detail].filter(Boolean).join(' · ')
+    return { id, nome, fonte: source, duracao: duration, dano: damage, detalhe: detail, descricao, ativa: current.conditions.has(id) }
+  }) ?? []
   const { magic, alchemy } = exportMagic(sheet, english)
   const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
     ...publicEntry(entry), ...(english ? { name: entry.original, text: englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text } : {}),
   })
   const sourceName = (source: string) => english ? namedSource(source) : source
   const shownName = (entry: { name: string; original: string } | undefined) => english ? entry?.original : entry?.name
+  const focus = current.focuses.map((entry) => ({ id: entry.id, nome: shownName(entry),
+    ...(entry.additionalEffect && { efeitoAdicional: { id: entry.additionalEffect.id, nome: shownName(entry.additionalEffect) } }),
+  }))
+  const sorcery = play.sorcery
+  const lifeReturn = play.healing?.revived
+  const beastName = current.beast && shownName(current.beast)
+  const classNotes = [
+    sorcery?.spentHp ? english ? `Tap reduces Max HP by ${sorcery.spentHp} until Rest` : `Sacrifício vital reduz os PV máximos em ${sorcery.spentHp} até o Descanso` : '',
+    sorcery?.powers.length ? english ? `Overpowered · ${sorcery.powers.length} × Cd4!` : `Poder avassalador · ${sorcery.powers.length} × Cd4!` : '',
+    sorcery?.doomed ? english ? 'Death delayed until the countdown ends' : 'Morte adiada até o fim da contagem' : '',
+    sorcery?.vaporized ? english ? 'Body vaporized' : 'Corpo vaporizado' : '',
+    beastName ? english ? `Beast form · ${beastName}` : `Forma de fera · ${beastName}` : '',
+    lifeReturn?.pending ? english ? 'Life revival pending at the start of your next Turn'
+      : 'Reanimação de Reviver pendente para o início do seu próximo turno' : '',
+  ].filter(Boolean)
+  const recoveryLimits = [
+    play.breatherUsed && (english ? 'Breather healing used this Shift' : 'Cura da Pausa usada na Jornada'),
+    play.staminaUsed && (english ? 'Endless Stamina used today' : 'Vigor incansável usado no dia'),
+    play.secondWindUsed && (english ? 'Second Wind used this Shift' : 'Retomar o fôlego usado na Jornada'),
+    play.medicUsed && (english ? 'Medic healing received this Shift' : 'Cura de Curandeiro recebida na Jornada'),
+    play.manaPotionUsed && (english ? 'Mana Potion waits for Mana recovery from a Rest' : 'Poção de Mana aguarda reposição de Mana por Descanso'),
+    play.forceUsed && (english ? 'Force of Nature used this Shift' : 'Força da natureza usada na Jornada'),
+    play.revivifyUsed && (english ? 'Revivify used today' : 'Reviver usado no dia'),
+    play.recallUsed && (english ? 'Esoteric Recall · 1 Fatigue for another use before Rest' : 'Repertório flexível · +1 Fadiga por uso antes do Descanso'),
+    play.healing?.bonusUsed && (english ? 'Overheal bonus used this Action' : 'Bônus de Cura excedente usado na ação'),
+    play.healing?.overflowUsed && (english ? 'Overheal redirected this Turn' : 'Cura excedente transferida no turno'),
+  ].filter((note): note is string => typeof note === 'string')
   const talents = sheet.perks.map(({ entry, source, slot, decision }) => {
     const variant = decision?.variant
     const choice = !variant ? undefined : entry.choice === 'attribute' ? (english ? englishStats : stats)[variant as keyof typeof stats]
@@ -78,17 +119,47 @@ function sheetPayload(state: Decisions, english: boolean) {
       ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size },
       classe: { id: heroClass?.id, nome: shownName(heroClass) }, tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize, notas: state.notes,
     },
-    ...(state.progress && { progressao: { metodo: state.progress.method, marcos: state.progress.milestones, avancos: state.progress.advances } }),
+    ...(state.progress && { progressao: { metodo: state.progress.method, marcos: state.progress.milestones,
+      avancos: state.progress.advances, revisoesDeHabilidade: state.progress.revisions,
+    } }),
     recursos: {
-      pv: { atual: current.hp, maximo: current.maxHp }, armadura: gear.armorRating, sorte: { atual: current.luck, atributo: sheet.luck },
-      mana: sheet.mana === null ? null : { atual: current.mana, maximo: sheet.mana }, limiteDeConjuracao: sheet.castMax,
+      pv: { atual: current.hp, maximo: current.maxHp }, armadura: current.armor, sorte: { atual: current.luck, atributo: sheet.luck },
+      ...(current.beast && play.beastForm && { formaDeFera: { id: current.beast.id, nome: beastName, duracao: play.beastForm.duration } }),
+      ...(lifeReturn && { ultimaReanimacao: { pv: lifeReturn.hp, fadiga: lifeReturn.fatigue, pendente: !!lifeReturn.pending } }),
+      mana: sheet.mana === null ? null : { atual: current.mana, maximo: sheet.mana }, limiteDeConjuracao: current.castMax,
+      ...(current.fastCastMax !== null && { limiteDeConjuracaoRapida: current.fastCastMax }),
+      ...(sorcery && { feiticaria: {
+        pvMaximosSacrificados: sorcery.spentHp, dadosDePoderAvassalador: sorcery.powers.length, bonusDeConjuracao: sorcery.burst,
+        morteAdiada: sorcery.doomed ?? false, vaporizado: sorcery.vaporized ?? false,
+      } }),
+      ...(classNotes.length > 0 && { efeitosDeClasse: classNotes }),
       fadiga: play.fatigue, condicoes: state.play ? [...conditions, ...activeConditions] : conditions,
-      ...(current.focus && { concentracao: { id: current.focus.id, nome: shownName(current.focus) } }),
+      ...(play.deathCause && { causaDaQueda: play.deathCause }),
+      ...(conditionEffects.length > 0 && { fontesDeCondicao: conditionEffects }),
+      ...(play.rounds !== undefined && { rodadasRegistradas: play.rounds }),
+      ...(play.breath !== undefined && { rodadasSemRespirar: play.breath }),
+      ...(play.regenerations?.length && { dadosDeRegeneracao: play.regenerations.map(regenerationSides) }),
+      ...(play.regenerations?.some(regenerationPotency) && { efeitosDeRegeneracao: play.regenerations.map((effect) => ({
+        dado: regenerationSides(effect), bonusPorDado: regenerationPotency(effect), notacao: regenerationNotation(effect),
+      })) }),
+      ...(studiedCount(play.studyDice) > 0 && { dadosDeEstudo: { total: studiedCount(play.studyDice), expiramPorJornada: play.studyDice } }),
+      ...(play.alchemy?.mixtures?.length && { misturas: play.alchemy.mixtures.map(({ items }) =>
+        items.map((id) => ({ id, nome: shownName(alchemicalItems.get(id)) }))) }),
+      ...(focus.length > 0 && { concentracao: focus[0], feiticosEmConcentracao: focus }),
+      ...(state.play && { recuperacoes: {
+        pausaComRacaoUsadaNaJornada: play.breatherUsed,
+        vigorIncansavelUsadoNoDia: play.staminaUsed ?? false,
+        retomarOFolegoUsadoNaJornada: play.secondWindUsed ?? false,
+        curaDeCurandeiroRecebidaNaJornada: play.medicUsed ?? false,
+        pocaoDeManaAguardaDescanso: play.manaPotionUsed ?? false,
+      } }),
+      ...(recoveryLimits.length > 0 && { limitesDeRecuperacao: recoveryLimits }),
     },
     movimento: { basePes: sheet.speedBase, bonusPes: sheet.speedBonus, efetivoPes: speed, exploracaoPes: sheet.crawl, viagemMilhasPorJornada: speed === null ? null : speed / 5, modos: english ? sheet.modes.map(localizeMode) : sheet.modes },
     sentidos: english ? sheet.senses.map(() => ({ name: 'Darksight', text: 'You can see in darkness.' })) : sheet.senses,
     resistencias: sheet.resistance && state.resistance ? [english ? `Half damage from ${englishElements[state.resistance]}.` : `Metade do dano de ${sheet.resistance.toLocaleLowerCase('pt-BR')}.`] : [],
-    imunidades: [], fraquezas: sheet.weaknesses.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
+    imunidades: current.immune.map((id) => statusRules[id][english ? 'en' : 'pt'].name),
+    fraquezas: sheet.weaknesses.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
     atributos: sheet.stats.map((stat) => ({ ...stat, name: english ? englishStats[stat.id] : stat.name, bonuses: stat.bonuses.map((bonus) => ({ ...bonus, source: sourceName(bonus.source) })) })),
     pericias: sheet.skillList.map((skill) => ({ ...skill, name: english ? englishSkills[skill.id] : skill.name, text: english ? englishSkillDescriptions[skill.id] : skill.text, sources: skill.sources.map(sourceName),
       ...(skill.id === 'craft' ? { valorFabricacaoPorJornadaCobre: sheet.craftLimit, requisitos: english ? 'Suitable tools or a workspace, plus materials worth at least half the value of the items.' : 'Ferramentas ou ambiente adequado e materiais no valor de pelo menos metade do valor dos itens.' } : {}),
@@ -99,6 +170,7 @@ function sheetPayload(state: Decisions, english: boolean) {
     habilidades: { tracos: sheet.traits.map((entry) => ({ ...feature(entry), text: traitText(entry, sheet.draconicElement, english) })), habilidadesDeClasse: sheet.features.map(feature), talentos: talents },
     magia: magic, alquimia: alchemy,
     inventario: {
+      ...(gear.lines.some(({ materialsRemaining }) => materialsRemaining !== undefined) && { materiaisNaCargaCobre: carriedMaterials(sheet) }),
       pacote: gear.pack && { id: gear.pack.id, nome: shownName(gear.pack), saldoInicialCobre: gear.pack.balance },
       riqueza: { cobre: gear.balance, valor: money(gear.balance, english) },
       espacos: { ocupados: gear.occupied, maximo: gear.capacity, base: gear.capacityBase, bonus: gear.slotBonus }, correrBloqueadoPelaCarga: gear.rushBlockedByLoad,
@@ -108,6 +180,9 @@ function sheetPayload(state: Decisions, english: boolean) {
         return {
         id: line.item.id, nome: shownName(line.item), categoria: english ? gearCategoriesEn[line.item.category] ?? line.item.category : line.item.category === 'alchemy' ? 'Alquimia' : line.item.category,
         chave: line.key, quantidade: line.quantity, quantidadeCarregada: line.carried, origens: line.sources.map((origin) => ({ ...origin, name: english ? startingPacks.find(({ name }) => name === origin.name)?.original ?? sourceName(origin.name) : origin.name })), espacosOcupados: line.occupancy,
+        ...(line.spent > 0 && { quantidadeGasta: line.spent }),
+        ...(line.materialsRemaining !== undefined && { materiaisRestantesCobre: line.materialsRemaining,
+          materiaisNaCargaCobre: line.carriedMaterials }),
         valorUnitarioCobre: line.buyEach ?? line.item.price, pagoCobre: line.paid, materialValorCobre: line.materialValue,
         material: line.metal && { ...publicEntry(line.metal), name: shownName(line.metal), description: english ? metalsEn[line.metal.id] : line.metal.description },
         uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] : line.item.description,

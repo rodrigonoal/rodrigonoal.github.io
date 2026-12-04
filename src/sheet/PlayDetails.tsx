@@ -6,6 +6,8 @@ import { traitText } from '../catalog/draconic'
 import type { Character } from '../domain/character'
 import { money, skillIds } from '../domain/choices'
 import type { Skill } from '../domain/choices'
+import type { PlayAction } from '../domain/play'
+import type { SupplyMove } from '../domain/supplies'
 import { Section, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
@@ -13,6 +15,7 @@ import { englishSource } from './PeopleSheet'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
+import { PlaySupplies } from './PlaySupplies'
 
 const pinKey = 'vagabond-pinned-skills'
 
@@ -85,8 +88,8 @@ export function PlayMagic({ sheet }: { sheet: Character }) {
   const english = language === 'en'
   return <>
     {sheet.spells.length > 0 && <Section id="magia-jogo" title={t('Feitiços', 'Spells')}>
-      <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
-        <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
+      <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts, temporary }) => <details key={entry.id}>
+        <summary><SpellTitle entry={entry} /><small>{temporary ? t('Até o fim da Jornada', 'Until the end of the Shift') : english ? englishSource(source) : source}</small></summary>
         <SpellText entry={entry} />
         {casts.some(({ discount }) => discount) && <p className="quiet">
           <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
@@ -101,7 +104,7 @@ export function PlayMagic({ sheet }: { sheet: Character }) {
   </>
 }
 
-export function PlayDetails({ sheet }: { sheet: Character }) {
+export function PlayDetails({ sheet, act, move }: { sheet: Character; act: (action: PlayAction) => void; move: (entry: SupplyMove) => void }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
@@ -117,12 +120,22 @@ export function PlayDetails({ sheet }: { sheet: Character }) {
         <small>{t('Ocupação', 'Carried slots')} {sheet.gear.occupied ?? '—'} / {sheet.gear.capacity ?? '—'} · {money(sheet.gear.balance, english)}</small>
       </summary>
       <p className="play-inventory-weapons quiet">{sheet.gear.hands}/2 {t('mãos', 'hands')} · {sheet.gear.weaponSlots}/3 {t('espaços de armas', 'weapon slots')}</p>
-      <ul className="play-inventory">{sheet.gear.lines.map((line) => <li key={line.key}>
-        <span>{line.quantity} × {displayName(language, line.item)}{line.metal && ` · ${displayName(language, line.metal)}`}</span>
+      {sheet.gear.occupied !== null && sheet.gear.capacity !== null && sheet.gear.occupied > sheet.gear.capacity &&
+        <p className="warning play-inventory-warning" role="status">{t('Carga acima do limite. Deixe suprimentos fora da carga.',
+          'Carried gear exceeds capacity. Place supplies in storage.')}</p>}
+      <ul className="play-inventory">{sheet.gear.lines.filter(({ quantity }) => quantity > 0).map((line) => <li key={line.key}>
+        <span>{line.quantity} × {displayName(language, line.item)}{line.metal && ` · ${displayName(language, line.metal)}`}
+          {line.carriedMaterials !== undefined && <small className="play-carried-count">
+            {t(`${money(line.carriedMaterials)} em materiais na carga`, `${money(line.carriedMaterials, true)} in carried materials`)}
+          </small>}
+          {line.quantity !== line.carried && !line.item.service && line.item.transport === undefined && <small className="play-carried-count">
+            {t(`${line.carried} na carga`, `${line.carried} carried`)}
+          </small>}</span>
         {line.key === sheet.gear.wornArmor?.key || line.key === sheet.gear.wornBackpack?.key || line.key === sheet.gear.wornClothing?.key
           ? <small>{t('Vestido', 'Worn')}</small>
           : (sheet.gear.heldFocus?.line.key === line.key || sheet.gear.equipped.some(({ line: equipped }) => equipped.key === line.key)) && <small>{t('Equipado', 'Equipped')}</small>}
       </li>)}</ul>
+      <PlaySupplies sheet={sheet} act={act} move={move} />
     </details>
     {entries.length > 0 && <details className="reference" id="habilidades-jogo">
       <summary>{t('Traços e habilidades', 'Traits and features')}</summary><TextBlocks entries={entries} />

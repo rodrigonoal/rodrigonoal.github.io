@@ -1,6 +1,6 @@
 import { perkTitles } from '../catalog/editorial-names'
 import { glossary } from '../catalog/glossary'
-import { commonPackItems, equipment, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '../catalog/gear'
+import { coinValues, commonPackItems, equipment, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '../catalog/gear'
 import { freeStartingItems } from '../catalog/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '../catalog/gear'
 import { metalsEn } from '../catalog/gear-en'
@@ -41,8 +41,12 @@ type Line = {
   item: GearItem
   metal?: Metal
   materialValue?: number
+  materialsRemaining?: number
+  carriedMaterials?: number
+  startingQuantity: number
   quantity: number
   carried: number
+  spent: number
   paid: number
   buyEach?: number
   occupancy: number | null
@@ -83,7 +87,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const key = itemKey(choice)
     const metal = choice.metal ? metalById.get(choice.metal) : undefined
     const line = lines.get(key) ?? {
-      key, item, metal, materialValue: choice.materialValue, quantity: 0, carried: 0, paid: 0, occupancy: null,
+      key, item, metal, materialValue: choice.materialValue, startingQuantity: 0, quantity: 0, carried: 0, spent: 0, paid: 0, occupancy: null,
       equippedSlots: item.slots === null ? null : Math.max(0, item.slots + (metal?.equipSlots ?? 0)), sources: [],
     }
     line.quantity += choice.quantity
@@ -126,12 +130,41 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     add(choice, 'Compra avulsa', price)
   }
   if (balance < 0) issue('equipamento', 'balance', 'As compras ultrapassaram a riqueza disponível.', 'error')
+  for (const line of lines.values()) line.startingQuantity = line.quantity
+  for (const [id, stock] of Object.entries(state.play?.supplies ?? {})) {
+    const crafted = stock.crafted ?? 0
+    const sources = [{ name: 'Recebido em jogo', quantity: stock.received - crafted }, { name: 'Fabricado em jogo', quantity: crafted }]
+    for (const source of sources) {
+      if (!source.quantity) continue
+      const line = lines.get(id)
+      if (line) line.sources.push(source)
+      else add({ id, quantity: source.quantity }, source.name)
+    }
+    const line = lines.get(id)
+    if (!line) continue
+    const usedStarting = Math.min(line.startingQuantity, stock.usedStarting)
+    line.spent = usedStarting + stock.usedReceived
+    line.quantity = line.startingQuantity - usedStarting + (stock.received - stock.usedReceived)
+    if (!Number.isSafeInteger(line.spent) || !Number.isSafeInteger(line.quantity)) {
+      issue('equipamento', `buy-${line.key}`, `${line.item.name}: a quantidade ultrapassa o intervalo aceito.`, 'error')
+    }
+  }
   for (const line of lines.values()) {
+    const bundle = line.materialValue ?? coinValues.gold
+    if (line.item.id === 'materials') {
+      const value = Math.min(Number.MAX_SAFE_INTEGER, bundle * line.quantity)
+      const spent = Math.min(value, state.play?.alchemy?.materialSpent?.[line.key] ?? 0)
+      line.materialsRemaining = value - spent
+      const consumedBundles = Math.floor(spent / bundle)
+      line.spent += consumedBundles
+      line.quantity -= consumedBundles
+    }
     const stored = state.stored[line.key] ?? 0
     if (!Number.isSafeInteger(stored) || stored < 0 || stored > line.quantity) {
       issue('equipamento', `store-${line.key}`, `${line.item.name}: revise a quantidade deixada fora da carga.`, 'error')
       line.carried = line.quantity
     } else line.carried = line.quantity - stored
+    if (line.materialsRemaining !== undefined) line.carriedMaterials = Math.max(0, line.materialsRemaining - bundle * (line.quantity - line.carried))
   }
 
   const getWorn = (key: string, kind: 'armor' | 'backpack' | 'clothing') => {
@@ -143,7 +176,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const wornBackpack = getWorn(state.backpack, 'backpack')
   const wornClothing = getWorn(state.clothing, 'clothing')
 
-  let total = state.play?.fatigue ?? 0
+  let total = (state.play?.fatigue ?? 0) + (state.play?.alchemy?.mixtures?.length ?? 0)
   let unknownOccupancy = false
   for (const line of lines.values()) {
     const { item } = line

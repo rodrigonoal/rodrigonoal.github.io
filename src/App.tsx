@@ -17,8 +17,12 @@ import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
 import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './domain/play'
 import type { PlayAction } from './domain/play'
+import { moveSupplies, supplyCatalog } from './domain/supplies'
+import type { SupplyMove } from './domain/supplies'
 import { initialProgress, recordProgress } from './domain/progress'
 import type { LevelChoices, ProgressAction } from './domain/progress'
+import { finishResearch } from './domain/research'
+import type { ResearchAction } from './domain/research'
 import type { Decisions, Issue, Skill } from './domain/choices'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
@@ -38,6 +42,7 @@ import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayDetails, PlayMagic, PlaySkills, usePinnedSkills } from './sheet/PlayDetails'
 import { PlayResources } from './sheet/PlayResources'
+import { beastStatText } from './sheet/BeastReference'
 import { PlayProgress } from './sheet/PlayProgress'
 import { feetToMeters, formatDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
@@ -56,7 +61,7 @@ type Editor = {
   undo?: { state: Decisions; pins?: readonly Skill[] }
 }
 type Edit = { patch: Partial<Decisions>; pins?: readonly Skill[] } | { play: PlayAction } | { progress: ProgressAction }
-  | { advance: { level: number; choices: LevelChoices } } | 'undo' | 'reset'
+  | { advance: { level: number; choices: LevelChoices } } | { research: ResearchAction } | { moveSupply: SupplyMove } | 'undo' | 'reset'
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
@@ -74,6 +79,16 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   if ('advance' in action) {
     const state = confirmAdvance(editor.state, action.advance.level, action.advance.choices)
     return state === editor.state ? editor : { state, removed: [] }
+  }
+  if ('research' in action) {
+    const state = finishResearch(editor.state, action.research)
+    return state === editor.state ? editor : { state, removed: [] }
+  }
+  if ('moveSupply' in action) {
+    const { id, quantity, destination } = action.moveSupply
+    const line = deriveCharacter(editor.state).gear.lines.find(({ key }) => key === id)
+    const stored = moveSupplies(editor.state.stored, line, quantity, destination)
+    return stored ? { state: { ...editor.state, stored }, removed: [] } : editor
   }
   const updated = revise(editor, action.patch)
   if (updated.state.play) updated.state.play = reconcilePlay(updated.state.play, deriveCharacter(updated.state))
@@ -207,7 +222,12 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       const equipped = state.weapons.filter(({ item, copy }) => copy <= (keys.get(item) ?? 0))
       if (equipped.length !== state.weapons.length) mention('armas indisponíveis', 'unavailable weapons')
       state.weapons = equipped
-      state.stored = Object.fromEntries(Object.entries(state.stored).filter(([id]) => keys.has(id)))
+      const quantities = new Map(current.gear.lines.map(({ key, quantity }) => [key, quantity]))
+      state.stored = Object.fromEntries(Object.entries(state.stored).flatMap(([id, amount]) => {
+        const quantity = quantities.get(id)
+        if (quantity === undefined) return []
+        return [[id, patch.stored === undefined && supplyCatalog.has(id) ? Math.min(amount, quantity) : amount]]
+      }))
       if (previous.pack !== state.pack || patch.purchases !== undefined) Object.assign(state, defaultWearables(previous, state, current.gear))
     }
     if (state.heldFocus && !current.gear.heldFocus) {
@@ -223,8 +243,8 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   return { state, removed }
 }
 
-function Resources({ sheet, play = false, compact = false, currentSpeed }: Pick<SheetProps, 'sheet'> & {
-  play?: boolean; compact?: boolean; currentSpeed?: number | null
+function Resources({ sheet, play = false, compact = false, current }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; compact?: boolean; current?: ReturnType<typeof playResources>
 }) {
   const language = useLanguage()
   const t = useT()
@@ -234,10 +254,12 @@ function Resources({ sheet, play = false, compact = false, currentSpeed }: Pick<
   })
   const distance = (feet: number | null) => feet === null || language === 'en' ? feet : feetToMeters(feet)
   const distancePerTurn = t('metros por turno', 'feet per turn')
-  const speed = currentSpeed === undefined ? sheet.speed : currentSpeed
-  const speedNote = sheet.gear.restrained
+  const speed = current ? current.speed : sheet.speed
+  const beast = current?.beast
+  const speedNote = (current ? current.conditions.has('restrained') : sheet.gear.restrained)
     ? t('Contido. Sua velocidade é 0.', 'Restrained. Your speed is 0.')
     : speed === 0 ? t('Sua velocidade atual é 0.', 'Your current Speed is 0.')
+    : beast ? beastStatText(beast.stats.Speed, language === 'en')
     : sheet.speedBase !== null && sheet.speedBonus > 0
       ? t('Inclui os bônus de velocidade do personagem.', `${sheet.speedBase} base + ${sheet.speedBonus} bonus.`)
       : t('Distância que você pode andar no turno.', 'Distance you can walk on your turn.')
@@ -248,12 +270,14 @@ function Resources({ sheet, play = false, compact = false, currentSpeed }: Pick<
     movement('travel', t('Viagem', 'Travel'), speed === null ? null : speed / 5, t('milhas por jornada', 'miles per shift'),
       t('Ritmo normal, calculado a partir da velocidade em combate.', 'Normal pace. Combat speed ÷ 5.')),
   ]
-  const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1
+  const hasResourceNotes = sheet.saveConditions.length > 0 || (beast ? beast.stats.Senses : sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1)
   const resourceNotes = <>
     {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
-    {sheet.senses.length > 0 && <p>{t('Visão no escuro: você pode enxergar na escuridão.', 'Darksight: you can see in darkness.')}</p>}
-    {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for grappling and shoving.')}</p>}
-    {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
+    {beast ? beast.stats.Senses && <p>{beastStatText(beast.stats.Senses, language === 'en')}</p> : <>
+      {sheet.senses.length > 0 && <p>{t('Visão no escuro: você pode enxergar na escuridão.', 'Darksight: you can see in darkness.')}</p>}
+      {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for grappling and shoving.')}</p>}
+      {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
+    </>}
   </>
   return <Section id="recursos" title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
     {play && <SaveTooltips saves={sheet.saves} />}
@@ -384,7 +408,7 @@ export default function App() {
   const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
-    ? deriveCharacter({ ...state, progress: undefined }) : sheet, [mode, sheet, state])
+    ? deriveCharacter({ ...state, progress: state.progress && { ...state.progress, advances: undefined } }) : sheet, [mode, sheet, state])
   const lastDraft = useRef(state)
   useEffect(() => {
     if (lastDraft.current === state) return
@@ -410,7 +434,7 @@ export default function App() {
   }, [page])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const play = state.play ?? initialPlay
-  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} currentSpeed={playResources(play, sheet).speed} /></div>
+  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} current={playResources(play, sheet)} /></div>
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -530,14 +554,15 @@ export default function App() {
             <Combat {...props} />
           </div>
         </div> : <>
-          <PlayResources sheet={sheet} state={play} act={(action) => dispatch({ play: action })}>
+          <PlayResources sheet={sheet} state={play} act={(action) => dispatch({ play: action })}
+            research={{ decisions: state, commit: (action) => dispatch({ research: action }) }}>
             <PlayProgress character={state} sheet={sheet} state={state.progress ?? initialProgress}
               act={(action) => dispatch({ progress: action })} confirm={(level, choices) => dispatch({ advance: { level, choices } })} />
           </PlayResources>
           <div className="play-grid">
             {narrowPlay && playSaves}
             <div className="play-primary">
-              <Combat {...props} play />
+              <Combat {...props} play spendAmmo={(id) => dispatch({ play: { type: 'spend-supply', id, quantity: 1 } })} />
               {!narrowPlay && <PlayMagic sheet={sheet} />}
             </div>
             <div className="play-secondary">
@@ -545,7 +570,7 @@ export default function App() {
               {narrowPlay && <PlayMagic sheet={sheet} />}
               {!narrowPlay && playSaves}
             </div>
-            <PlayDetails sheet={sheet} />
+            <PlayDetails sheet={sheet} act={(action) => dispatch({ play: action })} move={(moveSupply) => dispatch({ moveSupply })} />
           </div>
         </>}
         <footer>{[

@@ -152,7 +152,18 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     ]] },
     layout: grid,
   })
-  if (recursos.concentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), recursos.concentracao.nome]]))
+  if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
+    .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')]]))
+  if (recursos.limitesDeRecuperacao) resources.stack.push(factRows([[t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')]]))
+  if (recursos.rodadasSemRespirar !== undefined) resources.stack.push(factRows([[t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar]]))
+  if (recursos.dadosDeRegeneracao) resources.stack.push(factRows([[t('Regeneração', 'Regeneration'),
+    (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')]]))
+  if (recursos.dadosDeEstudo) resources.stack.push(factRows([[t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`]]))
+  if (recursos.misturas) resources.stack.push(factRows([[t('Misturas ativas', 'Active mixtures'),
+    recursos.misturas.map((items) => items.map(({ nome }) => nome).join(' + ')).join(' · ')]]))
+  if (recursos.limiteDeConjuracaoRapida !== undefined) resources.stack.push(factRows([[t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida]]))
+  if (recursos.efeitosDeClasse) resources.stack.push(factRows([[t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')]]))
+  if (sheet.imunidades.length) resources.stack.push(factRows([[t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')]]))
   const movement: Content = {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([
       [t('Combate', 'Combat'), distance(movimento.efetivoPes)],
@@ -216,8 +227,11 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
 
   const inventoryRows: TableCell[][] = inventario.itens.map((item) => {
     const carried = item.quantidadeCarregada === item.quantidade ? valueText(item.quantidade) : `${item.quantidadeCarregada}/${item.quantidade}`
-    const inUse = item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : ''
-    return [{ stack: [{ text: [item.nome, item.material?.name].filter(Boolean).join(' · ') }, ...(inUse ? [{ text: inUse, style: 'aside' }] : [])] },
+    const notes = [
+      item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '',
+      item.quantidadeGasta ? t(`Gasto · ${item.quantidadeGasta}`, `${item.quantidadeGasta} spent`) : '',
+    ].filter(Boolean)
+    return [{ stack: [{ text: [item.nome, item.material?.name].filter(Boolean).join(' · ') }, ...notes.map((text) => ({ text, style: 'aside' }))] },
       { text: carried, alignment: 'right' }, { text: valueText(item.espacosOcupados), alignment: 'right' }]
   })
   const traits = [...habilidades.tracos, ...habilidades.habilidadesDeClasse].map(({ name, text }) => detail(name, [text]))
@@ -225,6 +239,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   const modifiers = [
     ...sheet.salvaguardas.flatMap(({ modifiers }) => modifiers), ...sheet.resistencias,
     ...[...sheet.modificadoresSituacionaisDeSalvaguarda, ...sheet.fraquezas, ...sheet.sentidos, ...recursos.condicoes].map(({ text }) => text),
+    ...(recursos.fontesDeCondicao ?? []).map(({ nome, descricao }) => `${nome} · ${descricao}`),
     ...movimento.modos.filter(({ name }) => name !== 'Caminhada' && name !== 'Walk').map(({ text }) => text),
   ].map(paragraph)
   const attackDetails = orderedAttacks.flatMap((attack) => {
@@ -244,6 +259,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
         sectionBar(t('Inventário', 'Inventory'), true),
         metricGrid([[t('Saldo', 'Wealth'), inventario.riqueza.valor],
           [t('Espaços ocupados', 'Carried slots'), `${valueText(inventario.espacos.ocupados)} / ${valueText(inventario.espacos.maximo)}`]]),
+        ...(inventario.materiaisNaCargaCobre === undefined ? [] : [factRows([[t('Materiais na carga', 'Carried materials'),
+          money(inventario.materiaisNaCargaCobre, english)]])]),
         tabular([t('Item', 'Item'), t('Carga', 'Carried'), t('Espaços', 'Slots')], ['*', 33, 36], inventoryRows),
         ...section(t('Modificadores e sentidos', 'Modifiers and senses'), modifiers),
         ...section(t('Regras dos ataques', 'Attack details'), attackDetails),
@@ -263,7 +280,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     spell.duration && `${t('Duração', 'Duration')} · ${spell.duration}`,
     spell.critical && `${t('Crítico', 'Critical')} · ${spell.critical}`,
     spell.upcast && `${t('Amplificação', 'Upcast')} · ${spell.upcast}`,
-  ], [spell.origem, spell.damageBase && `${t('Dano', 'Damage')} · ${spell.damageBase}`].filter(Boolean).join(' · '))) ?? []
+  ], [spell.origem, spell.temporario && t('Até o fim da Jornada', 'Until the end of the Shift'),
+    spell.damageBase && `${t('Dano', 'Damage')} · ${spell.damageBase}`].filter(Boolean).join(' · '))) ?? []
   const castingNotes = [magia?.recursos, magia?.redundancia].filter((text): text is string => Boolean(text)).map(paragraph)
   content.push(...referenceSection(t('Feitiços', 'Spells'), [...castingNotes, ...knownSpells]))
 

@@ -53,7 +53,17 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   ]
   if (recursos.mana !== null) resources.push(['Mana', `${recursos.mana.atual} / ${recursos.mana.maximo}`])
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
-  if (recursos.concentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.concentracao.nome])
+  if (recursos.limiteDeConjuracaoRapida !== undefined) resources.push([t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida])
+  if (recursos.efeitosDeClasse) resources.push([t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')])
+  if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
+  if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
+    .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
+  if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])
+  if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'), recursos.rodadasSemRespirar])
+  if (recursos.dadosDeRegeneracao) resources.push([t('Regeneração', 'Regeneration'),
+    (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')])
+  if (recursos.dadosDeEstudo) resources.push([t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`])
+  if (recursos.misturas) resources.push([t('Misturas ativas', 'Active mixtures'), recursos.misturas.map((items) => items.map(({ nome }) => nome).join(' + ')).join(' · ')])
   section(t('Recursos', 'Resources'), facts(resources))
   section(t('Velocidades', 'Speed'), facts([
     [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
@@ -76,9 +86,12 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   section(t('Inventário', 'Inventory'), facts([
     [t('Saldo', 'Wealth'), inventario.riqueza.valor],
     [t('Espaços ocupados', 'Carried slots'), `${inventario.espacos.ocupados ?? '—'} / ${inventario.espacos.maximo ?? '—'}`],
+    ...(inventario.materiaisNaCargaCobre === undefined ? [] : [
+      [t('Materiais na carga', 'Carried materials'), money(inventario.materiaisNaCargaCobre, english)] as [string, string],
+    ]),
   ]), table([t('Item', 'Item'), t('Carga', 'Carried'), t('Espaços', 'Slots'), t('Em uso', 'In use')],
     inventario.itens.map((item) => [
-      [item.nome, item.material?.name].filter(Boolean).join(' · '),
+      [item.nome, item.material?.name, item.quantidadeGasta ? t(`Gasto · ${item.quantidadeGasta}`, `${item.quantidadeGasta} spent`) : ''].filter(Boolean).join(' · '),
       item.quantidadeCarregada === item.quantidade ? item.quantidade : `${item.quantidadeCarregada}/${item.quantidade}`,
       item.espacosOcupados, item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '—',
     ])))
@@ -86,6 +99,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
     [...sheet.salvaguardas.flatMap((save) => save.modifiers), ...sheet.modificadoresSituacionaisDeSalvaguarda.map(({ text }) => text),
       ...sheet.resistencias, ...sheet.fraquezas.map(({ text }) => text)].map((text) => `- ${prose(text)}`).join('\n'),
     textBlocks([...movimento.modos.filter(({ name }) => name !== 'Caminhada' && name !== 'Walk'), ...sheet.sentidos, ...recursos.condicoes]),
+    textBlocks((recursos.fontesDeCondicao ?? []).map(({ nome, descricao }) => ({ name: nome, text: descricao }))),
   )
   section(t('Regras dos ataques', 'Attack details'),
     attacks.map((attack) => [
@@ -113,6 +127,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
     const castLabel = ({ name, difficulty }: (typeof magia.feiticos)[number]['conjuracoes'][number]) => `${name} ${difficulty ?? '—'}`
     section(t('Feitiços', 'Spells'), magia.recursos ? prose(magia.recursos) : '', magia.redundancia ? prose(magia.redundancia) : '', magia.feiticos.map((spell) => {
       const details: [string, Cell][] = [[t('Origem', 'Source'), spell.origem]]
+      if (spell.temporario) details.push([t('Duração do aprendizado', 'Learned for'), t('Até o fim da Jornada', 'Until the end of the Shift')])
       if (spell.damageBase) details.push([t('Dano', 'Damage'), spell.damageBase])
       for (const cast of spell.conjuracoes) {
         if (casts.length > 1) details.push([t('Conjuração', 'Casting'), `${castLabel(cast)} · ${cast.source}`])

@@ -8,13 +8,15 @@ import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './c
 import type { Decisions, IssueReporter, PerkDecision, Skill, Stat } from './choices'
 import { classGrowth } from './progress'
 import type { LevelChoices } from './progress'
+import { activeFeatureRevision } from './feature-revision'
+import { classFeatureTitles } from '../catalog/editorial-names'
 
 export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
 export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
 export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch' }
 export type SpellSlot = { id: string; label: string; source: string; skill?: Skill }
-type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string }
+type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean }
 type PerkInstance = { entry: Perk; source: string; slot: string; decision?: PerkDecision }
 type Mod = { amount: number; source: string }
 type Facts = {
@@ -191,8 +193,16 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
 
   const ignoreStats = heroClass?.id === 'bard'
+  const studiedPerk = (slot: PerkSlot, decision: PerkDecision) => {
+    const revision = /^level-(\d+)-fighter$/.exec(slot.id)
+    if (revision) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
+      { kind: 'advance-style', level: Number(revision[1]) }, decision)
+    if (slot.id === `class-${state.heroClass}`) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
+      { kind: 'perk', slot: slot.id }, decision)
+  }
+  const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []
   const reasons = (perk: Perk, slot: PerkSlot, decision?: PerkDecision) => {
-    const missing = perkRequirements(perk, slot, facts, ignoreStats)
+    const missing = decision && studiedPerk(slot, decision) ? [] : perkRequirements(perk, slot, facts, ignoreStats)
     const count = acquired.filter((entry) => entry.entry.id === perk.id && entry.slot !== slot.id).length
     if (count >= (perk.repeat === 'unlimited' ? Infinity : perk.repeat ?? 1)) missing.push('Limite de ocorrências atingido.')
     const variant = decision?.variant
@@ -221,6 +231,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, options: secretSkills })
     }
     acquired.push({ entry, source: slot.label, slot: slot.id, decision })
+    const revision = studiedPerk(slot, decision)
+    if (revision) studiedPerks.push({ entry, slot, at: revision.level })
   }
 
   // Only admitted choices add facts. Each pass must admit a new choice, so a cycle cannot support itself.
@@ -342,6 +354,11 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const advances = state.progress?.advances ?? []
   advances.forEach(({ choices }, index) => advance(choices, index + 2))
   const previewChoices = preview && advance(preview, advances.length + 2)
+  for (const { entry, slot, at } of studiedPerks) {
+    if (at > advances.length + 1) continue
+    const missing = perkRequirements(entry, slot, facts, ignoreStats)
+    if (missing.length) issue('habilidades', `studied-${slot.id}`, `${entry.name} · ${missing.join(' ')}`, 'error')
+  }
   const level = advances.length + 1 + Number(preview !== undefined)
   const advancedCasting = heroClass && classGrowth(heroClass, level).casting
 
@@ -354,8 +371,13 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const ruling = objectSpellRulings[entry.id as keyof typeof objectSpellRulings]
     return ruling ? [{ entry, ...ruling }] : []
   })
-  const spellList = [...facts.known.values()].map(({ entry, source, skill, discount, options, extra, secretSource }) => ({
-    entry, source, casts: [
+  // Session learning can grant a cast without occupying a permanent learning slot.
+  if (heroClass?.id === 'wizard') for (const id of state.play?.wizard?.learned ?? []) {
+    const entry = spellById.get(id)
+    if (entry && !facts.known.has(id)) facts.known.set(id, { entry, source: classFeatureTitles['page-master'], skill: classSkill, temporary: true })
+  }
+  const spellList = [...facts.known.values()].map(({ entry, source, skill, discount, options, extra, secretSource, temporary }) => ({
+    entry, source, temporary, casts: [
       ...(skill ? [castProfile(skill, source, discount)] : []),
       ...(options ?? []).map((option) => castProfile(option, source)),
       ...(extra ? [castProfile(extra.skill, extra.source, extra.discount)] : []),

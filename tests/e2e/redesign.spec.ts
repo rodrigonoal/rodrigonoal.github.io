@@ -131,10 +131,11 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 		await page.evaluate(() => document.documentElement.scrollWidth),
 	).toBe(768);
 	const inventory = page.locator('#equipamento-jogo');
+	const inventorySummary = inventory.locator(':scope > summary');
 	await expect(inventory).not.toHaveAttribute('open', '');
-	await inventory.locator('summary').press('Enter');
+	await inventorySummary.press('Enter');
 	await expect(inventory).toHaveAttribute('open', '');
-	await expect(inventory.locator('summary')).toBeFocused();
+	await expect(inventorySummary).toBeFocused();
 	await expect(inventory.locator('.play-inventory')).toBeVisible();
 	await page.setViewportSize({ width: 1280, height: 800 });
 

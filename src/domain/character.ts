@@ -6,6 +6,7 @@ import { check, elements, skillIds, skills, statIds, stats } from './choices';
 import type { Decisions, Issue, IssueReporter, Stat } from './choices';
 import { classGrowth, maxHpForLevel } from './progress';
 import type { LevelChoices } from './progress';
+import { activeFeatureRevision } from './feature-revision';
 import classReference from '../catalog/class-reference.json';
 import type { Feature, HeroClass } from '../catalog/people';
 
@@ -178,13 +179,18 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		? alchemyItems.filter(({ price }) => price <= maxPrice)
 		: [];
 	const used = new Set<string>();
+	const revisions = state.progress?.revisions ?? [];
+	const revisedFormulaPrice = (at: number | undefined, previous: number) => at && heroClass
+		? (classGrowth(heroClass, at).formulae?.maxSilver ?? 0) * 100
+		: previous;
 	if (startingFormulas) {
-		for (const id of state.formulas) {
+		for (const [index, id] of state.formulas.entries()) {
 			if (!id) continue;
 			const item = formulaById.get(id);
+			const revision = activeFeatureRevision(revisions, state.heroClass, { kind: 'formula', index }, id);
 			if (
 				!item ||
-				item.price > startingPrice ||
+				item.price > revisedFormulaPrice(revision?.level, startingPrice) ||
 				used.has(id) ||
 				formulas.length >= startingFormulas
 			) {
@@ -216,8 +222,9 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const learnFormula = (choice: string | undefined, next: number) => {
 		const prior = heroClass && classGrowth(heroClass, next - 1).formulae;
 		const gained = heroClass && classGrowth(heroClass, next).formulae;
+		const revision = choice && activeFeatureRevision(revisions, state.heroClass, { kind: 'advance-formula', level: next }, choice);
 		const options = prior && gained && gained.count > prior.count
-			? alchemyItems.filter(({ id, price }) => price <= gained.maxSilver * 100 && !used.has(id)) : [];
+			? alchemyItems.filter(({ id, price }) => price <= revisedFormulaPrice(revision ? revision.level : undefined, gained.maxSilver * 100) && !used.has(id)) : [];
 		if (choice !== undefined || options.length) {
 			const formula = options.find(({ id }) => id === choice);
 			if (formula) { formulas.push(formula); used.add(formula.id); }

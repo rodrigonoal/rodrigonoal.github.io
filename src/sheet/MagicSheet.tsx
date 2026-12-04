@@ -118,11 +118,12 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
   const t = useT()
   if (!sheet.maxFormulas) return null
   const count = sheet.maxFormulas - sheet.formulas.length
-  const options = sheet.eligible.map((entry) => ({
+  const formatFormula = (entry: typeof sheet.formulas[number]) => ({
     id: entry.id,
     name: displayName(language, entry),
     hint: [entry.kind && alchemyKindName(entry.kind, english), money(entry.price, english)].filter(Boolean).join(' · '),
-  })).sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
+  })
+  const options = sheet.eligible.map(formatFormula).sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
   const chosen = new Set(state.formulas)
   return <Section id="alquimia" title={t('Fórmulas alquímicas', 'Alchemical formulas')} lead={`${count} ${t('escolhas restantes', 'choices remaining')}`}>
     <p id="formula-limit" className="quiet">{t('Valor máximo por fórmula', 'Maximum value per formula')} · {money(sheet.maxPrice, english)} · <a href={`#${referencePages.alchemy}`}>{t('Consultar alquimia', 'Browse alchemy')}</a></p>
@@ -130,6 +131,8 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
     <div className="choice-list formula-picker" id="formulas">{Array.from({ length: sheet.maxFormulas }, (_, index) => {
       const value = state.formulas[index] ?? ''
       const available = options.filter(({ id }) => id === value || !chosen.has(id))
+      const current = sheet.formulas.find(({ id }) => id === value)
+      if (current && !available.some(({ id }) => id === value)) available.unshift(formatFormula(current))
       return <div className="formula-picker" id={`formula-${index}`} key={index} data-selected-id={value}>
         <RandomSelectField id={`formula-${index}-input`} label={`${t('Fórmula', 'Formula')} ${index + 1}`}
           value={value} options={available} descriptionId="formula-limit" randomLabel={t('Sortear fórmula', 'Randomize formula')}

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../docs/source-people.json';
+import classReference from '../src/catalog/class-reference.json';
+import { confirmAdvance } from '../src/domain/advance';
 import { deriveCharacter } from '../src/domain/character';
 import { initialDecisions } from '../src/domain/choices';
 import type { Decisions, PerkDecision, Skill } from '../src/domain/choices';
+import { playResources, initialPlay } from '../src/domain/play';
+import type { LevelChoices } from '../src/domain/progress';
 import { serializeSheet } from '../src/export/sheet';
 
 // p. 20: printed arrays, kept independent of the engine catalog.
@@ -157,6 +161,46 @@ const editorialNames: Record<string, string> = {
 	magus: 'Cavaleiro Arcano',
 	revelator: 'Paladino',
 };
+
+it.each(reference.classes)('$original avança do nível 1 ao 14 com as escolhas confirmadas na ficha', (entry) => {
+	const ancestry = reference.ancestries.find(({ id }) => id === 'draken')!;
+	const published: readonly { level: number; casting?: number[]; alchemy?: number[] }[] =
+		classReference[entry.id as keyof typeof classReference].progression;
+	let state: Decisions = {
+		...complete(ancestry, entry, 2, false),
+		progress: { method: 'quick', xp: 65, milestones: 0 },
+	};
+	expect(deriveCharacter(state).issues).toEqual([]);
+	for (let level = 2; level <= 14; level++) {
+		const preview = deriveCharacter(state, {});
+		const options = preview.previewChoices!;
+		const choices: LevelChoices = {};
+		if (level % 2 === 0) choices.stat = options.statOptions.includes('might') ? 'might' : options.statOptions[0];
+		if (level % 2 === 1) choices.perk = { id: 'tough' };
+		if (entry.id === 'fighter' && level % 4 === 0) {
+			const available = options.perks.find(({ field }) => field === 'fightingStyle')?.options.find(({ choice }) => !choice);
+			expect(available?.id, `Estilo no nível ${level}`).toBeTruthy();
+			choices.fightingStyle = { id: available!.id };
+		}
+		choices.spell = options.spellOptions[0]?.id;
+		choices.formula = preview.formulaOptions?.[0]?.id;
+		choices.training = deriveCharacter(state, choices).previewChoices?.trainingOptions[0];
+		expect(deriveCharacter(state, choices).issues, `Prévia do nível ${level}`).toEqual([]);
+		state = confirmAdvance(state, level, choices);
+		const sheet = deriveCharacter(state);
+		expect(sheet).toMatchObject({ ready: true, level });
+		expect(state.progress?.xp).toBe((14 - level) * 5);
+		expect(sheet.hp).toBe((7 + Math.floor((level - 1) / 2)) * level);
+		expect(playResources(state.play ?? initialPlay, sheet).hp).toBe(6);
+		const row = published.find((row) => row.level === level);
+		if (row?.casting) expect([sheet.spells.length, sheet.mana, sheet.castMax]).toEqual(row.casting);
+		if (row?.alchemy) expect(sheet.formulas).toHaveLength(row.alchemy[0]);
+	}
+	const restored = JSON.parse(JSON.stringify(state));
+	const exported = JSON.parse(serializeSheet(restored));
+	expect(exported.identidade).toMatchObject({ nivel: 14, xp: 0 });
+	expect(exported.progressao.avancos).toHaveLength(13);
+});
 
 describe('matriz inicial de ancestralidade, classe e exportação', () => {
 	it('cobre as 126 combinações de identidades do PDF', () => {

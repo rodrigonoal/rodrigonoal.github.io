@@ -29,25 +29,28 @@ export function beastSize(size: string, english: boolean) {
   return english ? size : sizes[size]
 }
 
-function statText(value: string, english: boolean) {
+export function beastStatText(value: string, english: boolean) {
   const distances = value.replace(/(\d+)'/g, (_, feet: string) => formatDistance(Number(feet), english, true))
   return english ? distances : distances.replace(statPattern, (term) => terms[term])
 }
 
-export function BeastReference({ beast }: { beast: Beast }) {
+export function BeastReference({ beast, inPlay = false }: { beast: Beast; inPlay?: boolean }) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
   const facts = [
     [t('Tamanho', 'Size'), beastSize(beast.size, english)],
     [t('Dados de Vida', 'Hit Dice'), beast.hitDice],
-    [t('Pontos de vida', 'Hit points'), beast.hp],
-    [t('Nível de ameaça', 'Threat level'), english ? beast.threat : beast.threat.replace('.', ',')],
-    ...Object.entries(beast.stats).map(([label, value]) => [t(statLabels[label], label), statText(value, english)]),
+    ...(!inPlay ? [
+      [t('Pontos de vida', 'Hit points'), beast.hp],
+      [t('Nível de ameaça', 'Threat level'), english ? beast.threat : beast.threat.replace('.', ',')],
+    ] : []),
+    ...Object.entries(beast.stats).filter(([label]) => !inPlay || !['Zone', 'Morale', '# Appearing'].includes(label))
+      .map(([label, value]) => [t(statLabels[label], label), beastStatText(value, english)]),
   ]
   return <article className="reference-entry">
-    <p className="beast-eligibility">{t('Metamorfose a partir do nível', 'Polymorph from level')} <strong>{druidLevelForBeast(beast.hd)}</strong></p>
-    {beast.description[language] && <p>{beast.description[language]}</p>}
+    {!inPlay && <p className="beast-eligibility">{t('Metamorfose a partir do nível', 'Polymorph from level')} <strong>{druidLevelForBeast(beast.hd)}</strong></p>}
+    {!inPlay && beast.description[language] && <p>{beast.description[language]}</p>}
     <dl className="reference-facts">
       {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
