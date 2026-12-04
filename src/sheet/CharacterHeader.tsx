@@ -1,0 +1,62 @@
+import { useId } from 'react'
+import { Clover, Feather, Heart, PencilLine, Shield, Sparkles, Swords } from 'lucide-react'
+import { draconicName } from '../catalog/draconic'
+import { glossary } from '../catalog/glossary'
+import type { Character } from '../domain/character'
+import type { SheetProps } from './PeopleSheet'
+import { displayName, useLanguage, useT } from './language'
+
+export type SheetMode = 'create' | 'play'
+
+export function CharacterHeader({ state, sheet, change, mode, switchMode }: SheetProps & {
+  mode: SheetMode; switchMode: (mode: SheetMode) => void
+}) {
+  const t = useT()
+  const language = useLanguage()
+  const nameId = useId()
+  const name = state.name.trim()
+  const title = name || t('Novo personagem', 'New character')
+  const initials = name ? name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase() : 'V'
+  const ancestry = sheet.ancestry && draconicName(displayName(language, sheet.ancestry), sheet.draconicElement, language === 'en')
+  const characterClass = sheet.heroClass && displayName(language, sheet.heroClass)
+
+  return <header className={`character-heading character-heading-${mode}`}>
+    <div className="character-monogram" aria-hidden="true"><span>{initials}</span></div>
+    <div className="character-heading-details">
+      <p className="character-edition">{t('Nível 1', 'Level 1')}</p>
+      <h1 id="hero-title" className={mode === 'create' ? 'sr-only' : undefined}>{title}</h1>
+      {mode === 'create' && <div className="character-name">
+        <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
+        <input id={nameId} value={state.name} placeholder={t('Novo personagem', 'New character')}
+          onChange={(event) => change({ name: event.target.value })} />
+        <PencilLine size={17} aria-hidden="true" />
+      </div>}
+      {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
+    </div>
+    <div className="sheet-mode" role="group" aria-label={t('Modo da ficha', 'Sheet view')}>
+      <button type="button" aria-pressed={mode === 'create'} onClick={() => switchMode('create')}><Feather size={17} aria-hidden="true" />{t('Criar', 'Create')}</button>
+      <button type="button" aria-pressed={mode === 'play'} onClick={() => switchMode('play')}><Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}</button>
+    </div>
+  </header>
+}
+
+export function ResourceStrip({ sheet, compact = false }: { sheet: Character; compact?: boolean }) {
+  const t = useT()
+  const hp = { key: 'hp', icon: Heart, label: t('Pontos de Vida', 'Hit points'), value: sheet.hp === null ? null : `${sheet.hp} / ${sheet.hp}` }
+  const mana = sheet.mana === null ? [] : [{ key: 'mana', icon: Sparkles, label: 'Mana', value: `${sheet.mana} / ${sheet.mana}` }]
+  const common = [
+    { key: 'armor', icon: Shield, label: t('Armadura', 'Armor'), value: sheet.gear.armorRating },
+    { key: 'luck', icon: Clover, label: t('Sorte', 'Luck'), value: sheet.luck },
+  ]
+  const values = compact ? [hp, ...common, ...mana] : [hp, ...mana, ...common]
+  return <div className={`resource-summary ${compact ? 'resource-summary-compact' : 'resource-summary-play'}`}>
+    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')}>
+      {values.map(({ key, label, value, icon: Icon }) => <div key={key} className={`hero-metric metric-${key}`}>
+        <dt><Icon size={17} aria-hidden="true" />{!compact && key === 'hp' ? <abbr title={label}>{t('PV', 'HP')}</abbr> : label}</dt>
+        <dd>{value ?? '—'}{!compact && key === 'mana' && sheet.castMax !== null &&
+          <small className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{sheet.castMax}</strong></small>}</dd>
+      </div>)}
+      {!compact && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga', 'Fatigue')}</dt><dd>0</dd></div>}
+    </dl>
+  </div>
+}

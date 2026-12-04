@@ -1,0 +1,2516 @@
+[
+  {
+    "id": "alligator-crocodile",
+    "name": "Jacaré ou crocodilo",
+    "original": "Alligator/Crocodile",
+    "page": 124,
+    "threat": "2.1",
+    "size": "Large",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "An animal with more than 3 letters in its name.",
+      "pt": "Um animal com mais de três letras no nome."
+    },
+    "stats": {
+      "Speed": "30' (Swim)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d8",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 4 (d8) and Restrained if the Target is its size or smaller. This attack always hits a Target Restrained by this attack.",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8). O alvo fica Contido se for do mesmo tamanho ou menor. O ataque sempre acerta um alvo contido por ele."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Hold Breath: Can hold its breath for 1 hour.",
+        "pt": "Prender a respiração: Pode prender a respiração por 1 hora."
+      }
+    ]
+  },
+  {
+    "id": "alligator-crocodile-giant",
+    "name": "Jacaré ou crocodilo gigante",
+    "original": "Alligator/Crocodile, Giant",
+    "page": 124,
+    "threat": "5.5",
+    "size": "Huge",
+    "hd": 15,
+    "hitDice": "15",
+    "hp": "67",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30' (Swim)",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "1",
+      "Armor": "3 [as Plate]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 13 (3d8) and Restrained if the Target is its size or smaller. This attack always hits a Target Restrained by this attack.",
+        "pt": "Mordida [Ataque corpo a corpo]: 13 (3d8). O alvo fica Contido se for do mesmo tamanho ou menor. O ataque sempre acerta um alvo contido por ele."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Hold Breath: Can hold its breath for 1 hour.",
+        "pt": "Prender a respiração: Pode prender a respiração por 1 hora."
+      }
+    ]
+  },
+  {
+    "id": "ant-giant",
+    "name": "Formiga gigante",
+    "original": "Ant, Giant",
+    "page": 124,
+    "threat": "2.9",
+    "size": "Medium",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "The incredibly hardy ant, increased to massive proportions. Their tunnels are the size of mineshafts, and an infestation of giant ants can topple a city.",
+      "pt": "As galerias destas formigas resistentes têm o tamanho de poços de mina. Uma infestação pode derrubar uma cidade."
+    },
+    "stats": {
+      "Speed": "60'",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "2d6+2",
+      "Armor": "3 [as (+1) Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "ape",
+    "name": "Símio",
+    "original": "Ape",
+    "page": 124,
+    "threat": "1.3",
+    "size": "Medium",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Tropical forest-dwelling apes of intimidating size, strength, and demeanor. Extremely territorial, and will attack any invaders on-sight.",
+      "pt": "Símios fortes das florestas tropicais que atacam invasores à primeira vista."
+    },
+    "stats": {
+      "Speed": "40' (Climb)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d4",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw",
+        "pt": "Sequência: 2 Garras"
+      },
+      {
+        "en": "Claw [Melee Attack]: 2 (d4)",
+        "pt": "Garras [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "ape-giant",
+    "name": "Símio gigante",
+    "original": "Ape, Giant",
+    "page": 124,
+    "threat": "2.3",
+    "size": "Large",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Gorillas and the cave-dwelling white apes.",
+      "pt": "Gorilas e símios brancos que habitam cavernas."
+    },
+    "stats": {
+      "Speed": "40' (Climb)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d4",
+      "Armor": "2 [as (+1) Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw",
+        "pt": "Sequência: 2 Garras"
+      },
+      {
+        "en": "Claw [Melee Attack]: 2 (d4)",
+        "pt": "Garras [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "badger",
+    "name": "Texugo",
+    "original": "Badger",
+    "page": 124,
+    "threat": "0.6",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "25'",
+      "Zone": "Frontline",
+      "Morale": "4",
+      "# Appearing": "d4+1",
+      "Armor": "0 [as Unarmored]",
+      "Status Immunities": "Sickened"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw",
+        "pt": "Sequência: 2 Garras"
+      },
+      {
+        "en": "Claw [Melee Attack]: 1 (d3)",
+        "pt": "Garras [Ataque corpo a corpo]: 1 (d3)"
+      },
+      {
+        "en": "Bite [Melee Attack]: 2 (d4)",
+        "pt": "Mordida [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "bat",
+    "name": "Morcego",
+    "original": "Bat",
+    "page": 124,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "5' (Fly 30')",
+      "Zone": "Midline",
+      "Morale": "5",
+      "# Appearing": "2d20",
+      "Senses": "Echolocation",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 1 and pass [Endure] or become Sickened (Cd6 days)",
+        "pt": "Mordida [Ataque corpo a corpo]: 1. Faça uma resistência de Fortitute ou fique Enjoado (Cd6 dias)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      }
+    ]
+  },
+  {
+    "id": "bat-giant",
+    "name": "Morcego gigante",
+    "original": "Bat, Giant",
+    "page": 124,
+    "threat": "0.5",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "10' (Fly 60')",
+      "Zone": "Midline",
+      "Morale": "8",
+      "# Appearing": "2d6",
+      "Senses": "Echolocation",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 2 (d4) and pass [Endure] or become Sickened (Cd6 days)",
+        "pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitute ou fique Enjoado (Cd6 dias)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      }
+    ]
+  },
+  {
+    "id": "bear",
+    "name": "Urso",
+    "original": "Bear",
+    "page": 125,
+    "threat": "2.5",
+    "size": "Medium",
+    "hd": 5,
+    "hitDice": "5",
+    "hp": "22",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40' (Climb)",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "d4+1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claws and 1×Bite. If both Claws hit the same Target, the Bite can automatically hit the Target.",
+        "pt": "Sequência: 2 Garras e 1 Mordida. Se ambas as Garras acertarem o mesmo alvo, a Mordida pode acertá-lo automaticamente."
+      },
+      {
+        "en": "Claws [Melee Attack]: 3 (d6)",
+        "pt": "Garras [Ataque corpo a corpo]: 3 (d6)"
+      },
+      {
+        "en": "Bite [Melee Attack]: 4 (d8)",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Dense Muscled: Grapples and Shoves as Large.",
+        "pt": "Musculatura densa: Agarra e Empurra como se fosse Grande."
+      }
+    ]
+  },
+  {
+    "id": "bee-giant",
+    "name": "Abelha gigante",
+    "original": "Bee, Giant",
+    "page": 125,
+    "threat": "0.9",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "Roughly 1' in length, these giant bees are extremely territorial, but otherwise non-aggressive.",
+      "pt": "Abelhas de cerca de 1 pé de comprimento. São extremamente territoriais."
+    },
+    "stats": {
+      "Speed": "10' (Fly 50')",
+      "Zone": "Midline",
+      "Morale": "9",
+      "# Appearing": "2d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Sting [Melee Attack]: 5 (2d4)",
+        "pt": "Ferrão [Ataque corpo a corpo]: 5 (2d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "beetle-bombardier",
+    "name": "Besouro-bombardeiro",
+    "original": "Beetle, Bombardier",
+    "page": 125,
+    "threat": "2.0",
+    "size": "Small",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "2",
+    "description": {
+      "en": "A 3-foot long beetle with powerful mandibles that is capable of emiting noxious fumes that burns flesh.",
+      "pt": "Besouro de 3 pés com mandíbulas fortes que expele um gás capaz de queimar a pele."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Noxious Gas [Attack, Cone 10' | Endure] (Recharge Cd6): 7 (2d6), half on pass and not a Crit.",
+        "pt": "Gás nocivo [Ataque, cone de 10 pés, Fortitute] (Recarga Cd6): 7 (2d6), metade em sucesso sem crítico."
+      },
+      {
+        "en": "Bite [Melee Attack]: 3 (d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "beetle-giant-fire",
+    "name": "Besouro-de-fogo gigante",
+    "original": "Beetle, Giant Fire",
+    "page": 125,
+    "threat": "1.7",
+    "size": "Small",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "2",
+    "description": {
+      "en": "Cat-sized beetles that illuminate dark, cavernous areas with the glowing glands across their bodies.",
+      "pt": "Besouros do tamanho de um gato que iluminam cavernas com suas glândulas luminosas."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "3",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 5 (2d4)",
+        "pt": "Mordida [Ataque corpo a corpo]: 5 (2d4)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Bioluminescent: Sheds Light out to Near.",
+        "pt": "Bioluminescência: Ilumina até a distância Próximo."
+      },
+      {
+        "en": "Soft Underbelly: Its Armor is 0 while it is Prone.",
+        "pt": "{belly}"
+      }
+    ]
+  },
+  {
+    "id": "beetle-giant-tiger",
+    "name": "Besouro-tigre gigante",
+    "original": "Beetle, Giant Tiger",
+    "page": 125,
+    "threat": "3.0",
+    "size": "Medium",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "Giant beetles with tiger-striped carapace. Their mandibles are strong enough to crush bone.",
+      "pt": "Besouros listrados cujas mandíbulas conseguem esmagar ossos."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "2d6",
+      "Armor": "3 [as Plate]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Soft Underbelly: Its Armor is 0 while it is Prone.",
+        "pt": "Ventre macio: Sua Armadura é 0 enquanto estiver Caído."
+      }
+    ]
+  },
+  {
+    "id": "boar",
+    "name": "Javali",
+    "original": "Boar",
+    "page": 125,
+    "threat": "2.7",
+    "size": "Medium",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "More often found in forested areas. The boar is a feral pig with a notorious temper.",
+      "pt": "Porco selvagem de temperamento agressivo, comum em florestas."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "1d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Tusk [Melee Attack]: 5 (2d4)",
+        "pt": "Presa [Ataque corpo a corpo]: 5 (2d4)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Relentless: Once per Day, if it is reduced to 0 HP, it instead regains d4 HP.",
+        "pt": "Incansável: Uma vez por dia, ao cair a 0 PV, recupera d4 PV."
+      }
+    ]
+  },
+  {
+    "id": "boar-giant",
+    "name": "Javali gigante",
+    "original": "Boar, Giant",
+    "page": 125,
+    "threat": "3.1",
+    "size": "Large",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "Cow-sized boars known to give chase until they-or their target-dies of exhaustion.",
+      "pt": "Javalis do tamanho de vacas que perseguem o alvo até a exaustão."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "11",
+      "# Appearing": "1",
+      "Armor": "2 [as (+1) Leather]"
+    },
+    "actions": [
+      {
+        "en": "Tusk [Melee Attack]: 7 (2d6)",
+        "pt": "Presa [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Relentless: Once per Day, if it is reduced to 0 HP, it instead regains 2d4 HP.",
+        "pt": "Incansável: Uma vez por dia, ao cair a 0 PV, recupera 2d4 PV."
+      }
+    ]
+  },
+  {
+    "id": "cat",
+    "name": "Gato",
+    "original": "Cat",
+    "page": 126,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40' (Climb)",
+      "Zone": "Midline",
+      "Morale": "2",
+      "# Appearing": "2d6",
+      "Senses": "Darksight",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Claw [Melee Attack]: 1",
+        "pt": "Garras [Ataque corpo a corpo]: 1"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Righting Reflex: It doesn't take falling damage from falling 40' or less.",
+        "pt": "Reflexo de endireitamento: Quedas de até 40 pés não causam dano."
+      }
+    ]
+  },
+  {
+    "id": "cat-great",
+    "name": "Grande felino",
+    "original": "Cat, Great",
+    "page": 126,
+    "threat": "3.2",
+    "size": "Medium",
+    "hd": 5,
+    "hitDice": "5",
+    "hp": "22",
+    "description": {
+      "en": "All manner of lions, tigers, and panthers.",
+      "pt": "Leões, tigres e panteras de diversos tipos."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "d4",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw and 1×Bite",
+        "pt": "Sequência: 2 Garras e 1 Mordida"
+      },
+      {
+        "en": "Bite [Melee Attack]: 5 (d10)",
+        "pt": "Mordida [Ataque corpo a corpo]: 5 (d10)"
+      },
+      {
+        "en": "Claws [Melee Attack]: 3 (d6)",
+        "pt": "Garras [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Dense Muscled: Grapples and Shoves as Large.",
+        "pt": "Musculatura densa: Agarra e Empurra como se fosse Grande."
+      },
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      },
+      {
+        "en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone.",
+        "pt": "Bote: Se a fera se mover pelo menos 20 pés antes de atacar no mesmo turno, também derruba o alvo."
+      }
+    ]
+  },
+  {
+    "id": "cattle",
+    "name": "Bovino",
+    "original": "Cattle",
+    "page": 126,
+    "threat": "1.4",
+    "size": "Large",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Cows, bison, aurochs, and other large bovine.",
+      "pt": "Vacas, bisões, auroques e outros bovinos de grande porte."
+    },
+    "stats": {
+      "Speed": "25'",
+      "Zone": "Frontline",
+      "Morale": "2",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Horn [Melee Attack]: 2 (d4)",
+        "pt": "Chifre [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "centipede-giant",
+    "name": "Centopeia gigante",
+    "original": "Centipede, Giant",
+    "page": 126,
+    "threat": "0.1",
+    "size": "Small",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "2",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20' (Climb)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "2d4",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: Pass [Endure] or become Sickened (Cd4, Paralyzed)",
+        "pt": "Mordida [Ataque corpo a corpo]: Faça uma resistência de Fortitute ou fique Enjoado (Cd4, Paralisado)."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "chicken",
+    "name": "Galinha",
+    "original": "Chicken",
+    "page": 126,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Frontline",
+      "Morale": "2",
+      "# Appearing": "3d8",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Beak [Melee Attack]: 1",
+        "pt": "Bicada [Ataque corpo a corpo]: 1"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Flutter: It can't support itself in the air while flying at the end its Turn, but it does not take damage from falling if the distance was 30' or less.",
+        "pt": "Bater asas: Cai se ainda estiver no ar ao fim do turno, mas não sofre dano se a queda for de até 30 pés."
+      }
+    ]
+  },
+  {
+    "id": "crab-giant",
+    "name": "Caranguejo gigante",
+    "original": "Crab, Giant",
+    "page": 126,
+    "threat": "4.2",
+    "size": "Medium",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20'",
+      "Zone": "Frontline",
+      "Morale": "12",
+      "# Appearing": "d6",
+      "Armor": "3 [as Plate]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Pincer",
+        "pt": "Sequência: 2 Pinças"
+      },
+      {
+        "en": "Pincer [Melee Attack]: 7 (2d6)",
+        "pt": "Pinça [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: It can breathe air and water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      },
+      {
+        "en": "On-Sight: Is Berserk, considers all Beings Enemies.",
+        "pt": "À primeira vista: Está em Fúria e considera todos os seres inimigos."
+      }
+    ]
+  },
+  {
+    "id": "crayfish-giant",
+    "name": "Lagostim gigante",
+    "original": "Crayfish, Giant",
+    "page": 126,
+    "threat": "4.6",
+    "size": "Large",
+    "hd": 5,
+    "hitDice": "5",
+    "hp": "22",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "25' (Swim)",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "d6",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw",
+        "pt": "Sequência: 2 Garras"
+      },
+      {
+        "en": "Claw [Melee Attack]: 9 (2d8) and Restrained if smaller.",
+        "pt": "Garras [Ataque corpo a corpo]: 9 (2d8). Se o alvo for menor, fica Contido."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: It can breathe air and water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      }
+    ]
+  },
+  {
+    "id": "deer",
+    "name": "Cervo",
+    "original": "Deer",
+    "page": 126,
+    "threat": "0.5",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Midline",
+      "Morale": "3",
+      "# Appearing": "d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Hooves [Melee Attack]: 2 (d4)",
+        "pt": "Cascos [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "dog",
+    "name": "Cão",
+    "original": "Dog",
+    "page": 127,
+    "threat": "0.2/0.5",
+    "size": "[Small/Medium]",
+    "hd": 1,
+    "hitDice": "1/1",
+    "hp": "1/4",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'/40'",
+      "Zone": "Frontline",
+      "Morale": "3/7",
+      "# Appearing": "2d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 1/2 (1/d4)",
+        "pt": "Mordida [Ataque corpo a corpo]: 1/2 (1/d4)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      }
+    ]
+  },
+  {
+    "id": "electric-eel",
+    "name": "Enguia elétrica",
+    "original": "Electric Eel",
+    "page": 127,
+    "threat": "1.3",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "0' (Swim 30')",
+      "Zone": "Frontline",
+      "Morale": "3",
+      "# Appearing": "2d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Shock [Attack, Aura Close | Endure]: 7 (2d6), Paralyzed (Cd4) if failed by 5 or more.",
+        "pt": "Choque [Ataque, aura Imediata, Fortitute]: 7 (2d6). Quem falhar por 5 ou mais fica Paralisado (Cd4)."
+      },
+      {
+        "en": "Bite [Attack]: 2 (d4)",
+        "pt": "Mordida [Ataque]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "elephant",
+    "name": "Elefante",
+    "original": "Elephant",
+    "page": 127,
+    "threat": "5.0",
+    "size": "Huge",
+    "hd": 9,
+    "hitDice": "9",
+    "hp": "40",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "d20",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Trample [Melee Attack] (Recharge Cd4): 18 (4d8)",
+        "pt": "Atropelar [Ataque corpo a corpo] (Recarga Cd4): 18 (4d8)"
+      },
+      {
+        "en": "Tusk [Melee Attack]: 7 (2d4)",
+        "pt": "Presa [Ataque corpo a corpo]: 7 (2d4)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Charger: If it Moves at least 20' in a straight line before making a Tusk Attack, the damage is doubled.",
+        "pt": "Investida: Ao se mover pelo menos 20 pés em linha reta antes de atacar com Presa, dobre o dano."
+      }
+    ]
+  },
+  {
+    "id": "frog-toad",
+    "name": "Rã ou sapo",
+    "original": "Frog/Toad",
+    "page": 127,
+    "threat": "0.1",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20' (Climb, Cling, Swim)",
+      "Zone": "Midline",
+      "Morale": "2",
+      "# Appearing": "2d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 0",
+        "pt": "Mordida [Ataque corpo a corpo]: 0"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: Can breathe air or water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      }
+    ]
+  },
+  {
+    "id": "frog-toad-giant",
+    "name": "Rã ou sapo gigante",
+    "original": "Frog/Toad, Giant",
+    "page": 127,
+    "threat": "0.9",
+    "size": "Medium",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20' (Climb, Cling, Swim)",
+      "Zone": "Midline",
+      "Morale": "6",
+      "# Appearing": "d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 1×Tongue and 1×Bite",
+        "pt": "Sequência: 1 Língua e 1 Mordida"
+      },
+      {
+        "en": "Bite [Melee Attack]: 3 (d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 3 (d6)"
+      },
+      {
+        "en": "Tongue [Melee Attack, Near (Medium or smaller Being)]: Restrained and pulled Close",
+        "pt": "Língua [Ataque corpo a corpo, Próximo, alvo Médio ou menor]: Contém e puxa o alvo para Imediato."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: Can breathe air or water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      }
+    ]
+  },
+  {
+    "id": "hawk",
+    "name": "Falcão",
+    "original": "Hawk",
+    "page": 127,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "5' (Fly 30')",
+      "Zone": "Midline",
+      "Morale": "6",
+      "# Appearing": "d6",
+      "Senses": "Darksight",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Talon [Melee Attack]: 1",
+        "pt": "Garras [Ataque corpo a corpo]: 1"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      }
+    ]
+  },
+  {
+    "id": "hippopotamus",
+    "name": "Hipopótamo",
+    "original": "Hippopotamus",
+    "page": 127,
+    "threat": "3.1",
+    "size": "Large",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20' (Swim 40')",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "1",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6) and Restrained if it is smaller. This always hits a Target Restrained this way.",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6). O alvo fica Contido se for menor. A mordida sempre acerta um alvo contido assim."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Aggressor: The first time it Moves at least 10' toward an Enemy on a Turn, it regains that Speed.",
+        "pt": "Agressor: Na primeira vez no turno que se mover pelo menos 10 pés em direção a um inimigo, recupere essa velocidade."
+      }
+    ]
+  },
+  {
+    "id": "hippopotamus-behemoth",
+    "name": "Hipopótamo colossal",
+    "original": "Hippopotamus, Behemoth",
+    "page": 127,
+    "threat": "4.9",
+    "size": "Huge",
+    "hd": 10,
+    "hitDice": "10",
+    "hp": "45",
+    "description": {
+      "en": "Massive hippos, big enough for micro-ecosystems to develop on their backs. Uncontrollably territorial.",
+      "pt": "Hipopótamos tão grandes que abrigam pequenos ecossistemas no dorso. Extremamente territoriais."
+    },
+    "stats": {
+      "Speed": "30' (Swim 40')",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "1",
+      "Armor": "3 [as Plate]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 13 (3d8) and Restrained if it is smaller. This always hits a Target Restrained this way.",
+        "pt": "Mordida [Ataque corpo a corpo]: 13 (3d8). O alvo fica Contido se for menor. A mordida sempre acerta um alvo contido assim."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Aggressor: The first time it Moves at least 10' toward an Enemy on a Turn, it regains that Speed.",
+        "pt": "Agressor: Na primeira vez no turno que se mover pelo menos 10 pés em direção a um inimigo, recupere essa velocidade."
+      }
+    ]
+  },
+  {
+    "id": "horse-draft",
+    "name": "Cavalo de tração",
+    "original": "Horse, Draft",
+    "page": 128,
+    "threat": "1.3",
+    "size": "Large",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Frontline",
+      "Morale": "5",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Hoof [Melee Attack]: 2 (d4)",
+        "pt": "Coice [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "horse-riding",
+    "name": "Cavalo de montaria",
+    "original": "Horse, Riding",
+    "page": 128,
+    "threat": "1.6",
+    "size": "Large",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "80'",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Hoof",
+        "pt": "Sequência: 2 Coices"
+      },
+      {
+        "en": "Hoof [Melee Attack]: 2 (d4)",
+        "pt": "Coice [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "horse-war",
+    "name": "Cavalo de guerra",
+    "original": "Horse, War",
+    "page": 128,
+    "threat": "2.0",
+    "size": "Large",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Midline",
+      "Morale": "9",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Hoof",
+        "pt": "Sequência: 2 Coices"
+      },
+      {
+        "en": "Hoof [Melee Attack]: 3 (d6)",
+        "pt": "Coice [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "leech-giant",
+    "name": "Sanguessuga gigante",
+    "original": "Leech, Giant",
+    "page": 128,
+    "threat": "1.0",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "Massive blood-sucking parasites that latch onto their prey and drain their vitals.",
+      "pt": "Parasitas enormes que se prendem à presa para sugar seu sangue."
+    },
+    "stats": {
+      "Speed": "10' (Swim 20')",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "3d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Drain [Melee Attack, Restrained Being]: 2 (d4) healing this Being for the damage",
+        "pt": "Drenar [Ataque corpo a corpo, ser Contido]: 2 (d4). A fera recupera PV iguais ao dano causado."
+      },
+      {
+        "en": "Latch [Melee Attack]: 2 (d4) and Restrained if Medium or smaller",
+        "pt": "Prender [Ataque corpo a corpo]: 2 (d4). O alvo fica Contido se for Médio ou menor."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: Can breathe air or water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      },
+      {
+        "en": "Blood Sense: It can sense Beings missing any HP within 1 mile as if by Blindsight and deals an extra die of damage to them.",
+        "pt": "Faro de sangue: Percebe seres com PV abaixo do máximo em até 1 milha, como com Visão às cegas, e causa um dado de dano extra contra eles."
+      }
+    ]
+  },
+  {
+    "id": "lizard-giant-draco",
+    "name": "Lagarto-dragão gigante",
+    "original": "Lizard, Giant Draco",
+    "page": 128,
+    "threat": "2.4",
+    "size": "Large",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Massive lizards that glide in desert canyons and have a taste for human flesh.",
+      "pt": "Lagartos enormes que planam por cânions do deserto e se alimentam de humanos."
+    },
+    "stats": {
+      "Speed": "40' (70' with Glide)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d8",
+      "Senses": "Darksight",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 5 (d10)",
+        "pt": "Mordida [Ataque corpo a corpo]: 5 (d10)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "lizard-giant-gecko",
+    "name": "Lagartixa gigante",
+    "original": "Lizard, Giant Gecko",
+    "page": 128,
+    "threat": "1.9",
+    "size": "Large",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "Overgrown reptiles, often used as mounts.",
+      "pt": "Répteis enormes usados frequentemente como montaria."
+    },
+    "stats": {
+      "Speed": "40' (Climb)",
+      "Zone": "Frontline",
+      "Morale": "10",
+      "# Appearing": "2d6",
+      "Senses": "Darksight",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 4 (d8)",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "mantis-giant",
+    "name": "Louva-a-deus gigante",
+    "original": "Mantis, Giant",
+    "page": 128,
+    "threat": "4.3",
+    "size": "Large",
+    "hd": 10,
+    "hitDice": "10",
+    "hp": "45",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "20' (Cling, Fly 40')",
+      "Zone": "Frontline",
+      "Morale": "10",
+      "# Appearing": "1",
+      "Senses": "Darksight",
+      "Armor": "4 [as (+1) Plate]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw, Restrained if smaller and hit by both",
+        "pt": "Sequência: 2 Garras. Se as duas acertarem um alvo menor, ele fica Contido."
+      },
+      {
+        "en": "Claw [Melee Attack]: 3 (d6)",
+        "pt": "Garras [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "mastodon",
+    "name": "Mastodonte",
+    "original": "Mastodon",
+    "page": 129,
+    "threat": "8.3",
+    "size": "Huge",
+    "hd": 13,
+    "hitDice": "13",
+    "hp": "58",
+    "description": {
+      "en": "Both the woolly and imperial mammoths roam arctic and subtropic lands.",
+      "pt": "Mamutes lanosos e imperiais que habitam desde terras árticas até subtropicais."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "4",
+      "# Appearing": "d4",
+      "Armor": "3 [as Plate]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 1×Tusk and 1×Stomp",
+        "pt": "Sequência: 1 Presa e 1 Pisotear"
+      },
+      {
+        "en": "Stomp [Melee Attack]: 18 (4d8)",
+        "pt": "Pisotear [Ataque corpo a corpo]: 18 (4d8)"
+      },
+      {
+        "en": "Tusk [Melee Attack]: 7 (2d6)",
+        "pt": "Presa [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Charger: Tusks deal double damage that Turn if it Moves at least 20' before the attack.",
+        "pt": "Investida: As Presas causam o dobro de dano se a fera se mover pelo menos 20 pés antes do ataque no mesmo turno."
+      }
+    ]
+  },
+  {
+    "id": "octopus-giant",
+    "name": "Polvo gigante",
+    "original": "Octopus, Giant",
+    "page": 129,
+    "threat": "4.8",
+    "size": "Large",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "Cephalopods capable of taking down small boats.",
+      "pt": "Cefalópodes capazes de afundar barcos pequenos."
+    },
+    "stats": {
+      "Speed": "10' (Swim 30')",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Senses": "Darksight",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 1×Tentacle per Tentacle it has, up to 4.",
+        "pt": "Sequência: 1 ataque de Tentáculo para cada tentáculo que tiver, até 4."
+      },
+      {
+        "en": "Beak [Melee Attack]: 3 (d6)",
+        "pt": "Bicada [Ataque corpo a corpo]: 3 (d6)"
+      },
+      {
+        "en": "Tentacle [Melee Attack, Near]: 2 (d4) and Restrained if Medium or smaller",
+        "pt": "Tentáculo [Ataque corpo a corpo, Próximo]: 2 (d4). O alvo fica Contido se for Médio ou menor."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Amphibious: It can breathe air or water.",
+        "pt": "Anfíbio: Respira no ar e na água."
+      },
+      {
+        "en": "Ink Cloud: If it retreats, the surrounding 20' of water becomes obscured by ink for 1 minute.",
+        "pt": "Nuvem de tinta: Ao recuar, obscurece a água em um raio de 20 pés por 1 minuto."
+      },
+      {
+        "en": "Tentacles: Starts with 8. Targetting a Tentacle causes a -3 penalty to the Attack Check, but severs it if at least 6 damage is dealt with the attack.",
+        "pt": "Tentáculos: Começa com 8. Ataques contra tentáculos sofrem −3 no teste. Um ataque que cause pelo menos 6 de dano arranca o tentáculo."
+      }
+    ]
+  },
+  {
+    "id": "owl",
+    "name": "Coruja",
+    "original": "Owl",
+    "page": 129,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "5' (Fly 60')",
+      "Zone": "Midline",
+      "Morale": "6",
+      "# Appearing": "1",
+      "Senses": "Darksight",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Talon [Melee Attack]: 1",
+        "pt": "Garras [Ataque corpo a corpo]: 1"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      }
+    ]
+  },
+  {
+    "id": "phorusrhacos",
+    "name": "Forusraco",
+    "original": "Phorusrhacos",
+    "page": 129,
+    "threat": "3.3",
+    "size": "Large",
+    "hd": 7,
+    "hitDice": "7",
+    "hp": "31",
+    "description": {
+      "en": "Flightless, aggressive birds of impressive stature.",
+      "pt": "Aves agressivas de grande porte que não voam."
+    },
+    "stats": {
+      "Speed": "45'",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw and 1×Beak",
+        "pt": "Sequência: 2 Garras e 1 Bicada"
+      },
+      {
+        "en": "Beak [Melee Attack]:  7 (2d6)",
+        "pt": "Bicada [Ataque corpo a corpo]: 7 (2d6)"
+      },
+      {
+        "en": "Claw [Melee Attack]: 2 (d4)",
+        "pt": "Garras [Ataque corpo a corpo]: 2 (d4)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "pteranodon",
+    "name": "Pteranodonte",
+    "original": "Pteranodon",
+    "page": 129,
+    "threat": "1.2",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "Flying dinosaurs that resemble birds with fanged maws.",
+      "pt": "Répteis voadores que lembram aves com bocas cheias de presas."
+    },
+    "stats": {
+      "Speed": "10' (Fly 60')",
+      "Zone": "Midline",
+      "Morale": "5",
+      "# Appearing": "d12",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Beak [Melee Attack]:  3 (d6)",
+        "pt": "Bicada [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "quetzalcoatlus",
+    "name": "Quetzalcoatlo",
+    "original": "Quetzalcoatlus",
+    "page": 129,
+    "threat": "2.6",
+    "size": "Huge",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "10' (Fly 60')",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "d3",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Beak [Melee Attack]:  10 (3d6)",
+        "pt": "Bicada [Ataque corpo a corpo]: 10 (3d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "rabbit",
+    "name": "Coelho",
+    "original": "Rabbit",
+    "page": 130,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "45'",
+      "Zone": "Backline",
+      "Morale": "1",
+      "# Appearing": "2d6",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 1",
+        "pt": "Mordida [Ataque corpo a corpo]: 1"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      }
+    ]
+  },
+  {
+    "id": "rat",
+    "name": "Rato",
+    "original": "Rat",
+    "page": 130,
+    "threat": "0.2",
+    "size": "Small",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "1",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Midline",
+      "Morale": "3",
+      "# Appearing": "3d6",
+      "Senses": "Darksight",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 1 and Sickened (Cd6 Days).",
+        "pt": "Mordida [Ataque corpo a corpo]: 1 e Enjoado (Cd6 dias)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      },
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      }
+    ]
+  },
+  {
+    "id": "rat-giant",
+    "name": "Rato gigante",
+    "original": "Rat, Giant",
+    "page": 130,
+    "threat": "1.1",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Midline",
+      "Morale": "3",
+      "# Appearing": "2d6",
+      "Senses": "Darksight",
+      "Armor": "0 [as Unarmored]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 1 (d3) and pass [Endure] or become Sickened (Cd6 days)",
+        "pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma resistência de Fortitute ou fique Enjoado (Cd6 dias)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Nimble: Attacks against it can't be Favored if it can Move.",
+        "pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
+      },
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      }
+    ]
+  },
+  {
+    "id": "rhinoceros",
+    "name": "Rinoceronte",
+    "original": "Rhinoceros",
+    "page": 130,
+    "threat": "3.6",
+    "size": "Large",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "6",
+      "# Appearing": "d12",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Horn [Melee Attack]: 5 (2d4)",
+        "pt": "Chifre [Ataque corpo a corpo]: 5 (2d4)"
+      },
+      {
+        "en": "Stomp [Melee Attack]: 9 (2d8)",
+        "pt": "Pisotear [Ataque corpo a corpo]: 9 (2d8)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Rampant: If it Moves at least 20' in a straight line, it can automatically make one Horn Attack against anything in its path for the rest of the Turn (no Action).",
+        "pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar ação."
+      }
+    ]
+  },
+  {
+    "id": "sabre-tooth-tiger",
+    "name": "Tigre-dentes-de-sabre",
+    "original": "Sabre-tooth Tiger",
+    "page": 130,
+    "threat": "3.9",
+    "size": "Large",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "10",
+      "# Appearing": "1",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw and 1×Bite",
+        "pt": "Sequência: 2 Garras e 1 Mordida"
+      },
+      {
+        "en": "Bite [Melee Attack]: 9 (2d8)",
+        "pt": "Mordida [Ataque corpo a corpo]: 9 (2d8)"
+      },
+      {
+        "en": "Claws [Melee Attack]: 4 (d8)",
+        "pt": "Garras [Ataque corpo a corpo]: 4 (d8)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      },
+      {
+        "en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone.",
+        "pt": "Bote: Se a fera se mover pelo menos 20 pés antes de atacar no mesmo turno, também derruba o alvo."
+      }
+    ]
+  },
+  {
+    "id": "scorpion-giant",
+    "name": "Escorpião gigante",
+    "original": "Scorpion, Giant",
+    "page": 130,
+    "threat": "4.2",
+    "size": "Large",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Scorpions roughly the size of a cow. Extremely aggressive predators that kill on-sight.",
+      "pt": "Escorpiões do tamanho de vacas que atacam suas presas à primeira vista."
+    },
+    "stats": {
+      "Speed": "30' (Climb 10')",
+      "Zone": "Frontline",
+      "Morale": "11",
+      "# Appearing": "d6",
+      "Armor": "3 [as (+1) Chain]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 2×Claw and 1×Sting",
+        "pt": "Sequência: 2 Garras e 1 Ferrão"
+      },
+      {
+        "en": "Sting [Melee Attack]: 2 (d4) and pass [Endure] against Sickened or gain 1 Fatigue",
+        "pt": "Ferrão [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitute contra Enjoado ou ganhe 1 Fadiga."
+      },
+      {
+        "en": "Claw [Melee Attack]: 5 (d10) and Restrained if its the second of this Being's Claw to hit it this Turn",
+        "pt": "Garras [Ataque corpo a corpo]: 5 (d10). Deixa o alvo Contido se for o segundo ataque de Garras a acertá-lo neste turno."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "shark-great-white",
+    "name": "Tubarão-branco",
+    "original": "Shark, Great White",
+    "page": 130,
+    "threat": "3.8",
+    "size": "Huge",
+    "hd": 8,
+    "hitDice": "8",
+    "hp": "36",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "0' (Swim 60')",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "3d4",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 11 (2d10) and Restrained if smaller",
+        "pt": "Mordida [Ataque corpo a corpo]: 11 (2d10). O alvo fica Contido se for menor."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Aquatic: Can only breathe water.",
+        "pt": "Aquático: Respira apenas na água."
+      },
+      {
+        "en": "Blood Sense: It can sense Beings that are missing any HP within 1 mile as if by Blindsight.",
+        "pt": "Faro de sangue: Percebe seres com PV abaixo do máximo em até 1 milha, como com Visão às cegas."
+      }
+    ]
+  },
+  {
+    "id": "shark-megalodon",
+    "name": "Megalodonte",
+    "original": "Shark, Megalodon",
+    "page": 130,
+    "threat": "7.4",
+    "size": "Giant",
+    "hd": 20,
+    "hitDice": "20",
+    "hp": "90",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "0' (Swim 60')",
+      "Zone": "Frontline",
+      "Morale": "11",
+      "# Appearing": "1",
+      "Armor": "3 [as (+1) Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 22 (4d10) and Restrained if smaller",
+        "pt": "Mordida [Ataque corpo a corpo]: 22 (4d10). O alvo fica Contido se for menor."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Aquatic: Can only breathe water.",
+        "pt": "Aquático: Respira apenas na água."
+      },
+      {
+        "en": "Blood Sense: It can sense Beings that are missing any HP within 1 mile as if by Blindsight, and its attacks deal an extra die of damage to them.",
+        "pt": "Faro de sangue: Percebe seres com PV abaixo do máximo em até 1 milha, como com Visão às cegas, e causa um dado de dano extra contra eles."
+      }
+    ]
+  },
+  {
+    "id": "slug-giant",
+    "name": "Lesma gigante",
+    "original": "Slug, Giant",
+    "page": 131,
+    "threat": "4.2",
+    "size": "Giant",
+    "hd": 12,
+    "hitDice": "12",
+    "hp": "54",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "10' (Cling)",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Armor": "1 [as Unarmored plus Shield]",
+      "Immune": "Blunt from non-Relics"
+    },
+    "actions": [
+      {
+        "en": "Acid Spit [Ranged Attack, Near] (Recharge Cd4): 10 (3d6) and Burning (Cd6)",
+        "pt": "Cuspir ácido [Ataque à distância, Próximo] (Recarga Cd4): 10 (3d6) e Em chamas (Cd6)."
+      },
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "snake-cobra",
+    "name": "Naja",
+    "original": "Snake, Cobra",
+    "page": 131,
+    "threat": "1.5",
+    "size": "Medium",
+    "hd": 1,
+    "hitDice": "1",
+    "hp": "4",
+    "description": {
+      "en": "Venomous snakes that can deliver their venom through bites or by spitting.",
+      "pt": "Serpentes que inoculam veneno pela mordida ou o cospem."
+    },
+    "stats": {
+      "Speed": "20'",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Venom Spit [Ranged Attack, Near] (Recharge Cd4): 0 and, if failed by 5 or more, Blinded",
+        "pt": "Cuspir veneno [Ataque à distância, Próximo] (Recarga Cd4): 0. Se o alvo falhar por 5 ou mais, fica Cego."
+      },
+      {
+        "en": "Bite [Melee Attack]:  1 (d3) and pass [Endure] or become Sickened (Cd6 damage each minute)",
+        "pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma resistência de Fortitute ou fique Enjoado (Cd6, dano a cada minuto)."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "snake-pit-viper",
+    "name": "Víbora",
+    "original": "Snake, Pit Viper",
+    "page": 131,
+    "threat": "1.8",
+    "size": "Medium",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "Other venomous snakes who only deliver their venom through bites.",
+      "pt": "Serpentes que inoculam veneno pela mordida."
+    },
+    "stats": {
+      "Speed": "20'",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]:  2 (d4) and pass [Endure] or become Sickened (Cd6 damage each minute)",
+        "pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitute ou fique Enjoado (Cd6, dano a cada minuto)."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "snake-giant-poisonous",
+    "name": "Serpente venenosa gigante",
+    "original": "Snake, Giant Poisonous",
+    "page": 131,
+    "threat": "2.7",
+    "size": "Large",
+    "hd": 6,
+    "hitDice": "6",
+    "hp": "27",
+    "description": {
+      "en": "Over-sized versions of the deadly cobra and viper.",
+      "pt": "Versões gigantes de najas e víboras."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Midline",
+      "Morale": "9",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]:  9 (2d8) and pass [Endure] or become Sickened (Cd6 damage each Minute).",
+        "pt": "Mordida [Ataque corpo a corpo]: 9 (2d8). Faça uma resistência de Fortitute ou fique Enjoado (Cd6, dano a cada minuto)."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "snake-giant-constrictor",
+    "name": "Serpente constritora gigante",
+    "original": "Snake, Giant Constrictor",
+    "page": 131,
+    "threat": "3.4",
+    "size": "Huge",
+    "hd": 7,
+    "hitDice": "7",
+    "hp": "31",
+    "description": {
+      "en": "All manner of giant constricting snakes like boas and pythons. Always kills its prey by crushing it.",
+      "pt": "Jiboias, pítons e outras serpentes gigantes que esmagam suas presas."
+    },
+    "stats": {
+      "Speed": "20'",
+      "Zone": "Midline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Combo: 1×Bite and 1×Constrict",
+        "pt": "Sequência: 1 Mordida e 1 Constrição"
+      },
+      {
+        "en": "Bite [Melee Attack, Restrained Target]:  3 (d6)",
+        "pt": "Mordida [Ataque corpo a corpo, alvo Contido]: 3 (d6)"
+      },
+      {
+        "en": "Constrict [Grapple]: 9 (2d8) and Restrained",
+        "pt": "Constrição [Agarrar]: 9 (2d8) e Contido."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "spider-giant-black-widow",
+    "name": "Viúva-negra gigante",
+    "original": "Spider, Giant Black Widow",
+    "page": 131,
+    "threat": "2.0",
+    "size": "Medium",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "13",
+    "description": {
+      "en": "Man-sized venomous spiders distinguished by their red hourglass mark.",
+      "pt": "Aranhas do tamanho de uma pessoa, marcadas com uma ampulheta vermelha."
+    },
+    "stats": {
+      "Speed": "40' (Cling)",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "d3",
+      "Senses": "Darksight",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6) and pass [Endure] or become Sickened (Cd4, +1 Fatigue each Round).",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6). Faça uma resistência de Fortitute ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Webs: Its web is an Object with 4 HP and Armor: 5.",
+        "pt": "Teia: Objeto com 4 PV e Armadura 5."
+      },
+      {
+        "en": "Web Walker: It can sense any Being on the same web as it as if by Blindsight, and is not impeded by web as Difficult Terrain.",
+        "pt": "Andar na teia: Percebe como com Visão às cegas qualquer ser na mesma teia e ignora o terreno difícil causado por ela."
+      }
+    ]
+  },
+  {
+    "id": "spider-giant-crab",
+    "name": "Aranha-caranguejo gigante",
+    "original": "Spider, Giant Crab",
+    "page": 132,
+    "threat": "1.5",
+    "size": "Medium",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "Man-sized venomous spiders with the ability to blend into their environment like a chameleon.",
+      "pt": "Aranhas venenosas do tamanho de uma pessoa que se camuflam no ambiente."
+    },
+    "stats": {
+      "Speed": "40' (Cling)",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d4",
+      "Senses": "Darksight",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] with a +2 bonus or become Sickened (Cd4, +1 Fatigue each Round).",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitute com +2 ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "spider-giant-tarantella",
+    "name": "Aranha-tarantela gigante",
+    "original": "Spider, Giant Tarantella",
+    "page": 132,
+    "threat": "2.2",
+    "size": "Medium",
+    "hd": 4,
+    "hitDice": "4",
+    "hp": "18",
+    "description": {
+      "en": "Man-sized venomous spiders with the ability to blend into their environment like a chameleon.",
+      "pt": "Aranhas venenosas do tamanho de uma pessoa que se camuflam no ambiente."
+    },
+    "stats": {
+      "Speed": "40' (Climb, Cling)",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "1",
+      "Senses": "Darksight",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] or become Sickened (Cd4, Vulnerable and must skip its Move to dance in place causing a -4 penalty to Attack Checks and giving them +1 Fatigue each Round. Anyone who witnesses this dancing must pass [Will] or also become Charmed this way for (Cd4)).",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitute ou fique Enjoado (Cd4). Enquanto durar, o alvo fica Vulnerável, perde o movimento para dançar no lugar, sofre −4 nos ataques e ganha +1 Fadiga por rodada. Quem vir a dança faz uma resistência de Vontade ou fica Encantado da mesma forma por Cd4."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "spider-giant",
+    "name": "Aranha gigante",
+    "original": "Spider, Giant",
+    "page": 132,
+    "threat": "2.0",
+    "size": "Large",
+    "hd": 6,
+    "hitDice": "6",
+    "hp": "27",
+    "description": {
+      "en": "Oversized arachnids that can spin and shoot webs.",
+      "pt": "Aracnídeos gigantes capazes de tecer e disparar teias."
+    },
+    "stats": {
+      "Speed": "35' (Climb, Cling)",
+      "Zone": "Backline",
+      "Morale": "8",
+      "# Appearing": "d3",
+      "Senses": "Darksight",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Web Shot [Ranged Attack] (Recharge Cd4): Restrained by Webs.",
+        "pt": "Disparo de teia [Ataque à distância] (Recarga Cd4): Contém o alvo com teias."
+      },
+      {
+        "en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] against Sickened or take another 4 (d8) damage and be Sickened (Cd8, Paralyzed).",
+        "pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitute contra Enjoado ou sofra mais 4 (d8) e fique Enjoado (Cd8, Paralisado)."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Webs: Its web is an Object with 4 HP and Armor: 1.",
+        "pt": "Teia: Objeto com 4 PV e Armadura 1."
+      },
+      {
+        "en": "Web Walker: It can sense any Being on the same web as it as if by Blindsight, and is not impeded by web as Difficult Terrain.",
+        "pt": "Andar na teia: Percebe como com Visão às cegas qualquer ser na mesma teia e ignora o terreno difícil causado por ela."
+      }
+    ]
+  },
+  {
+    "id": "thunderfoot",
+    "name": "Pé-de-trovão",
+    "original": "Thunderfoot",
+    "page": 132,
+    "threat": "10.5",
+    "size": "Colossal",
+    "hd": 35,
+    "hitDice": "35",
+    "hp": "157",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "d12",
+      "Armor": "4 [as (+3) Leather]"
+    },
+    "actions": [
+      {
+        "en": "Stomp [Melee Attack]: 25 (4d10+3)",
+        "pt": "Pisotear [Ataque corpo a corpo]: 25 (4d10+3)"
+      },
+      {
+        "en": "Tail [Melee Attack]: 22 (5d8) and shoved Prone 30' away",
+        "pt": "Cauda [Ataque corpo a corpo]: 22 (5d8), derruba e empurra o alvo por 30 pés."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "triceratops",
+    "name": "Tricerátopo",
+    "original": "Triceratops",
+    "page": 132,
+    "threat": "4.5",
+    "size": "Large",
+    "hd": 11,
+    "hitDice": "11",
+    "hp": "49",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "30'",
+      "Zone": "Frontline",
+      "Morale": "8",
+      "# Appearing": "d4",
+      "Armor": "3 [as Chain plus Shield]"
+    },
+    "actions": [
+      {
+        "en": "Horn [Melee Attack]: 10 (3d6)",
+        "pt": "Chifre [Ataque corpo a corpo]: 10 (3d6)"
+      },
+      {
+        "en": "Stomp [Melee Attack]: 10 (3d6)",
+        "pt": "Pisotear [Ataque corpo a corpo]: 10 (3d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Rampant: If it Moves at least 20' in a straight line, it can automatically make one Horn Attack against anything in its path for the rest of the Turn (no Action).",
+        "pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar ação."
+      }
+    ]
+  },
+  {
+    "id": "tyrannosaurus-rex",
+    "name": "Tiranossauro rex",
+    "original": "Tyrannosaurus Rex",
+    "page": 132,
+    "threat": "6.8",
+    "size": "Huge",
+    "hd": 20,
+    "hitDice": "20",
+    "hp": "90",
+    "description": {
+      "en": "The tyrant lizard that dominates regions that have been \"lost to time.\" Its massive jaws are nearly unstoppable by man.",
+      "pt": "Predador das regiões perdidas no tempo, tem mandíbulas quase imparáveis."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "11",
+      "# Appearing": "1",
+      "Armor": "2 [as Chain]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 21 (6d6) and Restrained",
+        "pt": "Mordida [Ataque corpo a corpo]: 21 (6d6) e Contido."
+      }
+    ],
+    "abilities": []
+  },
+  {
+    "id": "velociraptor",
+    "name": "Velocirraptor",
+    "original": "Velociraptor",
+    "page": 132,
+    "threat": "1.4",
+    "size": "Small",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "12",
+    "description": {
+      "en": "A vicious reptilian carnivore from the lost world. It walks upright, and moves with blinding speed.",
+      "pt": "Carnívoro bípede do mundo perdido que se move com velocidade fulminante."
+    },
+    "stats": {
+      "Speed": "45'",
+      "Zone": "Frontline",
+      "Morale": "10",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 3 (d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      }
+    ]
+  },
+  {
+    "id": "weasel-giant",
+    "name": "Doninha gigante",
+    "original": "Weasel, Giant",
+    "page": 133,
+    "threat": "1.2",
+    "size": "Medium",
+    "hd": 3,
+    "hitDice": "3",
+    "hp": "12",
+    "description": {
+      "en": "Giant weasels are ferocious subterranean mammals that gnomes and other smaller cave dwellers train as hunting animals and mounts.",
+      "pt": "Mamíferos subterrâneos ferozes que gnomos e outros habitantes das cavernas usam para caçar e cavalgar."
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "d8",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Drain [Action, a Restrained Being]: 5 (2d6)",
+        "pt": "Drenar [Ação, ser Contido]: 5 (2d6)"
+      },
+      {
+        "en": "Bite [Melee Attack]: 2 (d4) and Restrained.",
+        "pt": "Mordida [Ataque corpo a corpo]: 2 (d4) e Contido."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      }
+    ]
+  },
+  {
+    "id": "whale-blue",
+    "name": "Baleia-azul",
+    "original": "Whale, Blue",
+    "page": 133,
+    "threat": "8.7",
+    "size": "Colossal",
+    "hd": 15,
+    "hitDice": "15",
+    "hp": "67",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "0' (Swim 60')",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "1",
+      "Senses": "Echolocation",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Slam [Melee Attack]: 39 (6d12)",
+        "pt": "Pancada [Ataque corpo a corpo]: 39 (6d12)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Hold Breath: Can hold its breath for up to two hours.",
+        "pt": "Prender a respiração: Pode prender a respiração por até 2 horas."
+      }
+    ]
+  },
+  {
+    "id": "whale-killer",
+    "name": "Orca",
+    "original": "Whale, Killer",
+    "page": 133,
+    "threat": "3.1",
+    "size": "Colossal",
+    "hd": 6,
+    "hitDice": "6",
+    "hp": "27",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "0' (Swim 80')",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "d6",
+      "Senses": "Echolocation",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 11 (2d10) and Restrained if smaller",
+        "pt": "Mordida [Ataque corpo a corpo]: 11 (2d10). O alvo fica Contido se for menor."
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Hold Breath: Can hold its breath for up to two hours.",
+        "pt": "Prender a respiração: Pode prender a respiração por até 2 horas."
+      }
+    ]
+  },
+  {
+    "id": "wolf",
+    "name": "Lobo",
+    "original": "Wolf",
+    "page": 133,
+    "threat": "0.9",
+    "size": "Medium",
+    "hd": 2,
+    "hitDice": "2",
+    "hp": "9",
+    "description": {
+      "en": "",
+      "pt": ""
+    },
+    "stats": {
+      "Speed": "40'",
+      "Zone": "Frontline",
+      "Morale": "7",
+      "# Appearing": "2d6",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 3 (d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 3 (d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      },
+      {
+        "en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Medium or smaller.",
+        "pt": "Bote: Ao se mover pelo menos 20 pés antes de atacar no mesmo turno, também derruba o alvo se for Médio ou menor."
+      }
+    ]
+  },
+  {
+    "id": "wolf-dire",
+    "name": "Lobo atroz",
+    "original": "Wolf, Dire",
+    "page": 133,
+    "threat": "1.9",
+    "size": "Large",
+    "hd": 5,
+    "hitDice": "5",
+    "hp": "22",
+    "description": {
+      "en": "Overgrown wolf variants. Often the alpha of packs of dozens of wolves.",
+      "pt": "Lobos enormes que muitas vezes lideram matilhas de dezenas de indivíduos."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "d4",
+      "Armor": "1 [as Leather]"
+    },
+    "actions": [
+      {
+        "en": "Bite [Melee Attack]: 5 (2d4)",
+        "pt": "Mordida [Ataque corpo a corpo]: 5 (2d4)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      },
+      {
+        "en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Large or smaller.",
+        "pt": "Bote: Ao se mover pelo menos 20 pés antes de atacar no mesmo turno, também derruba o alvo se for Grande ou menor."
+      }
+    ]
+  },
+  {
+    "id": "wolf-winter",
+    "name": "Lobo do inverno",
+    "original": "Wolf, Winter",
+    "page": 133,
+    "threat": "4.2",
+    "size": "Large",
+    "hd": 6,
+    "hitDice": "6",
+    "hp": "27",
+    "description": {
+      "en": "The white coated winter wolves are revered as guardian spirits of the tundra.",
+      "pt": "Os lobos brancos do inverno são reverenciados como espíritos guardiões da tundra."
+    },
+    "stats": {
+      "Speed": "50'",
+      "Zone": "Frontline",
+      "Morale": "9",
+      "# Appearing": "d4",
+      "Armor": "2 [as (+1) Leather]",
+      "Immune": "Cold",
+      "Weak": "Fire"
+    },
+    "actions": [
+      {
+        "en": "Frost Breath [Cast, Close Aura | Endure] (Recharge Cd4): 15 (6d4)",
+        "pt": "Sopro gélido [Conjurar, Aura Imediata, Fortitute] (Recarga Cd4): 15 (6d4)"
+      },
+      {
+        "en": "Bite [Melee Attack]: 7 (2d6)",
+        "pt": "Mordida [Ataque corpo a corpo]: 7 (2d6)"
+      }
+    ],
+    "abilities": [
+      {
+        "en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
+        "pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+      },
+      {
+        "en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Large or smaller.",
+        "pt": "Bote: Ao se mover pelo menos 20 pés antes de atacar no mesmo turno, também derruba o alvo se for Grande ou menor."
+      }
+    ]
+  }
+]

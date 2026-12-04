@@ -1,0 +1,516 @@
+interface EnglishSpell {
+  description: string
+  damageBase: string | null
+  duration: string
+  critical?: string
+  upcast?: string
+}
+
+const ordinaryDuration = "The casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus."
+
+export const englishSpells: Record<string, EnglishSpell> = {
+  adhere: {
+    description: "Sticky slime covers the Target and surrounding Close spaces, causing them to be Difficult Terrain. Those affected by this Difficult Terrain are considered Vulnerable for the purpose of ending the Restrained Status. This slime secures Objects to whatever they are in contact with or the next thing it contacts in the duration. A Being with Might or HD equal to or lower than your Level can't move it.",
+    damageBase: "Acid",
+    duration: ordinaryDuration,
+    upcast: "Increase your effective Level for this casting by 1 per Mana spent to do so.",
+  },
+  amplify: {
+    description: "Any sound from the Target is amplified tenfold for the duration. During this time, Targets can't surprise others and all Checks to find them based on the sounds they make are Favored.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  animate: {
+    description: "You animate up to 1 Slot of Items in the delivery or that are carried by the Target. For the duration, the Item gains a Speed of 30' (Fly), uses the Object Armor & HP rules, and uses your Cast Skill for Checks. These Items obey your commands, which you can issue when you Focus on this Spell. If you command an Item to take an Action, you must spend 1 Mana to do so for each Item.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "You can animate one additional Slot's worth of Item(s) per Mana spent to do so.",
+  },
+  apoplex: {
+    description: "The Target is Berserk for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  aqua: {
+    description: "This Spell can create and destroy fresh water in the following ways: Area: The space within is emptied or filled with water. If the area is occupied by a Being, this requires a Cast Check. You choose if this water remains or dries up after the duration. Target: Push an Item occupying up to 1 Slot or a Being of Level or HD 1 or lower by 5 feet.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Each Mana spent to raise the eligibility limit adds 1 Slot, Level, or HD. Each Mana spent to increase the distance adds 5 feet.",
+  },
+  babble: {
+    description: "When the Check passes, and each time you Focus on the Cast for the duration, you can cause the Target to loudly and coherently repeat everything you mentally command them to. They are otherwise mute.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  beast: {
+    description: "You call forth Beasts that can fit in the area or nearest open space to the Target for the duration. They can have a cumulative HD no higher than half your Level (minimum 1). You must spend 1 Mana each Turn you Focus on this Spell after the Casting. You can choose to let the Beasts act independently, or to command them when you Focus. They use your Cast Skill for any Check they make.",
+    damageBase: null,
+    duration: "The casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus. Pay 1 Mana each Turn you Focus after the casting.",
+  },
+  bless: {
+    description: "For the duration, Targeted Objects count as Silvered, and Targeted Beings of your choice have a d4 bonus to Saves. If the Target is freestanding water, it permanently becomes holy water. Silvered Weapons trigger the Weakness of Hellspawn, Lycanthropes, and Undead. A hit with holy water deals d6 damage to Undead and Hellspawn and inflicts Burning (Cd4).",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  blink: {
+    description: "The Target can skip their Move to teleport to an empty space they can see within Near. They can pass through spaces occupied by other Beings. The rest of the path must be passable using their normal Move. To skip a Move, the Target must be able to Move and must not have used their Move this Turn. Skipping a Move does not spend Speed.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  burn: {
+    description: "If the Target isn't immune to Fire, they are Burning (Cd4, or until it is doused). This Burning Status does not require Focus.",
+    damageBase: "Fire",
+    duration: "Cd4 or until doused. This Burning status does not require Focus.",
+    critical: "The Cd4 instead starts at a Cd6.",
+  },
+  charm: {
+    description: "Enthrallment keeps the Target Charmed for the duration, ending early if it takes damage or if you Cast this Spell again.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  color: {
+    description: "For the duration, Targeted Beings are Blinded and Objects are changed in color.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  confuse: {
+    description: "The Target is Confused for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  control: {
+    description: "Targeted Objects can be manipulated in small ways, such as flipping a lever or tipping a glass over. This magic can't lift an Object. Targeted Beings become Charmed and obey your commands for the duration. This Spell automatically fails if the Target's Level or HD are equal to or higher than your Level, and it automatically ends if you command it to cause harm to itself.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Increase your effective Level for this casting by 1 per Mana spent to do so.",
+  },
+  cure: {
+    description: "If the Target is Blinded or Sickened, the Status ends and they are immune to these Statuses for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  disintegrate: {
+    description: "A nonmagical, non-metal Target of 1 or fewer Slots is destroyed. Any Target reduced to 0 HP or destroyed by this Spell is reduced to ash.",
+    damageBase: "Shock",
+    duration: ordinaryDuration,
+    upcast: "Increase the maximum Slots of the Target by 1 per Mana spent to do so.",
+  },
+  dispel: {
+    description: "You suspend a magic effect for the duration, treating it as an unwilling Target.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "The effect is completely dispelled if it is not a Relic's Power.",
+  },
+  enchant: {
+    description: "An Item that is a Target or equipped by the Target is considered a Relic for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Grant the Relic Power Bonus for the same duration. Per Item receiving the Power: +1 costs 3 Mana, +2 costs 6 Mana, and +3 costs 12 Mana. The Power specifies the affected attribute: Armor, Saves, Spell damage, or attack damage.",
+  },
+  enflesh: {
+    description: "Targeted, non-Relic fabric, stone, metal, or wood is turned to hair, tissue, and bone for the duration. Alternatively, if the Target is turned to stone through a curse or magic, the effect ends.",
+    damageBase: "Acid",
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  erupt: {
+    description: "Magma coats the nearest surface to the Target for the duration (minimum 5' square), causing it to be Difficult Terrain that deals d6 the first time a Being enters the area on a Turn and when it ends its Turn in the area.",
+    damageBase: "Fire",
+    duration: ordinaryDuration,
+    critical: "Targets Burning (Cd4 while in the area).",
+  },
+  exalt: {
+    description: "Targets gain a +1 bonus to each damage die they deal and to Will Saves against Frightened. This bonus is doubled if a Hellspawn or Undead is the attack's Target or the one forcing the Save.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  fade: {
+    description: "The Target is Invisible for the duration, ending early if they use an Action.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  fear: {
+    description: "The Target is Frightened of another visible Target you choose for the duration, ending early if you Cast this Spell again.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  fog: {
+    description: "The Caster creates a cloud that obscures an area equal to the size of the delivery (minimum 5' cube). It Hinders Checks relying on sight of a Target within the fog and Checks made by Beings within the fog relying on sight.",
+    damageBase: "Cold",
+    duration: ordinaryDuration,
+  },
+  forge: {
+    description: "You materialize an Item of 1 Slot or less worth no more than 1g either in an unoccupied space near the Target, worn by the Target, or one Item per 5' cube within the Target area. This magic can create a solid Item made of either copper, iron, glass, stone, or wood. For example, this could create an iron flagon, but not a flagon of ale. If you Target yourself with this Spell, you can Equip the Item when it is created (no Action). Doing so can't cause an Equipped Item to become unequipped. The Item is usable for the duration, then disappears.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  freeze: {
+    description: "Any freestanding water in the area is frozen. If the Target is a Being, its Speed is reduced by 10'. Alternatively, you can create an Object made of ice that can fit within the area, and is of a shape of your choice (such as an icicle dagger or a block of ice). If needed, the Object has HD: 1 (4 HP) and is Weak: Fire. Any of these effects last for the duration.",
+    damageBase: "Cold",
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  frostburn: {
+    description: "If the Target isn't Immune to Cold, they are Burning (d4, Speed reduced by 10') for the duration, ending early in extreme heat.",
+    damageBase: "Cold",
+    duration: ordinaryDuration,
+    critical: "Target is instead Burning (d6).",
+  },
+  gas: {
+    description: "You create a cloud of gas in an area equal to the size of the delivery (minimum 5' cube) and causing those within to be Sickened (Vulnerable) while in the area. This effect is dispersed by strong winds.",
+    damageBase: "Poison",
+    duration: ordinaryDuration,
+    critical: "The effect lasts 1 Hour unless dispersed.",
+  },
+  goop: {
+    description: "A glob of acidic sludge coats the nearest surface to the Target (minimum 5' square) for the duration, causing it to be Difficult Terrain. If also Cast to deal damage, those in the area are Burning (d6).",
+    damageBase: "Acid",
+    duration: ordinaryDuration,
+    critical: "Targets in the area are also Restrained.",
+  },
+  guide: {
+    description: "Checks that rely on sight made against the Target have Favor for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is 1 Minute (no Focus required).",
+  },
+  gust: {
+    description: "The Target is blasted with a wind shear in the following ways: Feather: If Cast on a falling Target, this blast can slow the descent of a falling Medium or smaller Target to a safe Speed for the duration. Target: Push an Item occupying up to 1 Slot or a Being of Level or HD 1 or lower by 5 feet.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Each Mana spent to raise the eligibility limit adds 1 Slot, Level, or HD. Each Mana spent to increase the distance adds 5 feet.",
+  },
+  hold: {
+    description: "The Target is Paralyzed for the duration if its HD or Level is equal to or lower than your Level. If the Target is an Object, it becomes secured and effectively locked if it is a door, chest, or other means of preventing entry. You must pass a Cast Check any time an attempt is made to manipulate the secured Object to maintain the Focus.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is 1 Minute (no Focus required).",
+    upcast: "Increase your effective Level for this casting by 1 per Mana spent to do so.",
+  },
+  hymn: {
+    description: "If the Target is Berserk, Charmed, Confused, or Frightened, the Status ends and they are Immune to these Statuses for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  junk: {
+    description: "You create an Item worth 5s or less and of 1 Slot or less that fits in the area of the delivery, in a willing Target's hand, or in the nearest open space to the Target. This Item lacks fine detail and specificity. For example, it could create a key but not the key for a jail cell you are in. This Spell does not require Focus to keep the Item materialized, but the Item disappears when you Cast this Spell again, or dismiss it (no Action required).",
+    damageBase: null,
+    duration: "No Focus. The Item disappears when dismissed or when you cast this Spell again.",
+    upcast: "Create 1 additional Item per additional Mana spent to do so.",
+  },
+  kinesis: {
+    description: "You shoot an unsecured Target of 1 or less HD or Slots to a point within Near. An unsecured Object is neither Equipped nor fastened to a Structure. If the point is a Being or Object, this Cast deals the Spell's damage to both.",
+    damageBase: "Blunt",
+    duration: ordinaryDuration,
+    upcast: "Increase the maximum Slots or HD of the Target by 1 per Mana spent to do so for this casting.",
+  },
+  knock: {
+    description: "Opens barred, locked, or stuck chests, doors, and gates that you can sense. It does so with an audible knock that can be heard out to 300'. This affects secret and magic locks and doors, but you must be aware of them to affect them.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  leech: {
+    description: "The Target is Sickened for the duration. While Sickened this way, any healing that affects it instead heals you. Any subsequent Castings of this Spell that damage the Sickened Target also heals you for the damage dealt.",
+    damageBase: "Poison",
+    duration: ordinaryDuration,
+  },
+  levitate: {
+    description: "The Target flutters up to 1' in the air if they have solid ground below them for the duration. The Target can still Move in the air as if walking. If the Target is a secured Object or an Item that occupies more than 2 Slots, it is unaffected.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  life: {
+    description: "You revive a Target that died from damage after the end of your last Turn, reviving it with 1 HP and +1 Fatigue. This Spell does not regenerate missing parts, and revives them at the start of your Turn if you are Focusing on this Spell.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Heal the Target or Targets for d6 HP per Mana spent to do so.",
+  },
+  light: {
+    description: "The Target sheds Light out to Near for the duration. You can choose to do so by creating a floating mote of light that follows the Target.",
+    damageBase: "Fire",
+    duration: ordinaryDuration,
+    critical: "Beings of your choice within the Light when you Cast the Spell are Blinded (Cd4).",
+  },
+  mend: {
+    description: "Targeted non-Relic Objects in the area are repaired on your Turns for the duration, if you can provide 5s of Material per d8 HP or 1 Slot of Items repaired. This Spell can reassemble a broken Item if the pieces of it are held together during the Casting. This Spell also functions as a Life Spell, but only for Artificials. For a qualifying Artificial that died from damage after the end of your last Turn, restore it with 1 HP and +1 Fatigue. This does not restore missing parts. If Focused, the revival happens at the start of your Turn.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "When applying the Life effect to Artificials, heal d6 HP per Mana spent to do so.",
+  },
+  mirage: {
+    description: "You create an illusionary Object or effect which fits either within the area, or on the Target for the duration. The Object isn't tangible form and can't deal damage. However, its appearance, movement, and sound it produces are up to you. If any action is taken to investigate the Object, make a Cast Check to determine the outcome. When you Focus on it, you can change any of these aspects of the illusion.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  moon: {
+    description: "The Target sheds Moonlight out to Near for the duration. Shapechangers are Burning (d6) while illuminated by this Moonlight.",
+    damageBase: "Cold",
+    duration: ordinaryDuration,
+  },
+  morph: {
+    description: "For the duration, the Target's body is altered in an illusionary manner. This magic is powerful enough to make them seem like a Being of the same Size and Being Type that has the same configuration of limbs and appendages (such as a Human appearing as a Dwarf, but not a horse).",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  mute: {
+    description: "Sound can't be heard from the Target for the duration, ending early if you Cast this again.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is continual.",
+  },
+  polymorph: {
+    description: "The Target becomes a Beast of your choice with HD no higher than your Level for the duration. If the Target is unwilling and its HD are higher than your Level, the Spell fails. During this time, the Target uses: • The Beast's Speed, Passives, Senses, Armor, Immune, Weak, Actions, and Abilities. • The Target's HP and, if possible, its Actions and Abilities. You must spend 1 Mana on your Turns to Focus on this Spell, even for willing Targets.",
+    damageBase: null,
+    duration: "The casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus. Spend 1 Mana on your Turns to Focus, even for willing Targets.",
+  },
+  portal: {
+    description: "You create a portal on a surface that fits within the area (minimum 5' square), and a second portal of the same size on a surface Near that portal. The portals remain for the duration and can teleport anything smaller than the portal to an open Close space at the other portal's location. An unsecured Object, neither Equipped nor fastened to a Structure, costs no Mana to teleport. Teleporting a Being costs 1 Mana and also requires a passed Cast Check if the Being is unwilling.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  raise: {
+    description: "Corpses in the area of non-Artificial or Undead Beings with cumulative HD no higher than your Level rise as an Undead under your control for the duration. Afterward, any Undead you raised this way die and can't be raised by this Spell again. You can command your raised Undead when you Focus on this Cast, using your Cast Skill for Checks they make. The Undead you raise this way use their original statblock with the following changes: • It is an Undead • It has Darksight, is Immune to Poison, Weak to Silvered Weapons, and can't be Sickened.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  rust: {
+    description: "Non-Relic metal Objects within the area rust for the duration. Each Turn when you Focus on this Spell, roll a d6 for each Item. On a roll of 1, the Item breaks. If the Item that breaks is larger than Medium, this creates a 1' square hole that is 1' deep in it.",
+    damageBase: "Acid",
+    duration: ordinaryDuration,
+  },
+  shade: {
+    description: "The Target is surrounded by magic darkness out to Close for the duration, which snuffs out nonmagic lights.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  shrink: {
+    description: "The Target's size and damage dice are reduced by one size for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is 1 Minute (no Focus required).",
+  },
+  sleep: {
+    description: "If the Targets have a cumulative HD total equal to (1 + your Level) or lower, they are knocked Unconscious for the duration, ending early if they take damage or are shaken awake.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    upcast: "Increase your effective Level for this casting by 1 per Mana spent to do so.",
+  },
+  speak: {
+    description: "The Target is able to speak, understand, and be understood by you. If the Target was not previously capable of speech before gaining the ability to from this Spell, it can't speak through this Spell again after the Cast ends.",
+    damageBase: null,
+    duration: ordinaryDuration,
+  },
+  sprout: {
+    description: "You create growing plants on the Target, causing Difficult Terrain out to Close from it. Alternatively, you can cause up to a 5' square patch of plants or fungus to magically grow to optimal harvesting and foraging.",
+    damageBase: "Blunt",
+    duration: ordinaryDuration,
+    critical: "The Target is Restrained.",
+  },
+  tempo: {
+    description: "The Target's Speed increases or decreases by 5' for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "Duration is 1 Minute (no Focus required).",
+    upcast: "Adjust the Target’s Speed by another 5 feet for every additional Mana spent on this casting.",
+  },
+  terraform: {
+    description: "You manipulate the loose earth or stone around the Target in the following ways: Area: You can manipulate terrain in the area, either causing it to be Difficult Terrain or a Structure that can fit within the area for the duration. This magic can't move any terrain supporting an Object. Being or Object: Close earth or stone is Difficult Terrain for the duration.",
+    damageBase: "Blunt",
+    duration: ordinaryDuration,
+  },
+  truth: {
+    description: "The Target can't lie for the duration.",
+    damageBase: null,
+    duration: ordinaryDuration,
+    critical: "The Target is compelled to answer any questions when asked.",
+  },
+  ward: {
+    description: "The Target has +1 Armor. You must spend 1 Mana per Target to Focus on this Spell, even for willing Targets.",
+    damageBase: null,
+    duration: "The casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus. Spend 1 Mana per Target to Focus, even for willing Targets.",
+    upcast: "When the Target takes damage from an attack or Cast, you can upcast this Spell to make a Cast Check to reduce the damage taken by 1d6 per Mana spent on the upcast if you pass.",
+  },
+  zap: {
+    description: "The Target is Dazed for the duration if it can be damaged by shocks.",
+    damageBase: "Shock",
+    duration: ordinaryDuration,
+    critical: "The Target is Paralyzed, rather than Dazed, for the duration.",
+  },
+}
+
+export const englishAlchemyItems: Record<string, string> = {
+  "acid-basic": "Corrosive liquid that eats away at matter. A Target hit with it takes d6 damage and is Burning (Cd4).",
+  "acid-defoliator": "Vile blighting acid. A hit Target takes d6 damage, plus Burning (Cd6) if made of wood or plants. If the Target is a point, all natural plants Close to it immediately die. If the Target is a non-Relic, the acid destroys a 1' circle of it down 1-inch deep, causing the following if it is Armor or a Weapon: • Armor is reduced by 1, breaking at 0. • Weapons reduce their damage die by one size until repaired. If the damage die is a d4 when this happens, it is destroyed.",
+  "acid-green-slime": "Contains a green slime: Medium Primordial (Slime), 2 HD (9 HP), Speed 0 feet (Cling), Frontline, Morale 12, 1 appearing, Blindsight, Armor 0, Immune to Acid and Poison, Weak to Cold and Fire, and immune to Blinded, Fatigue, Prone, and Sickened. Amorphous: can Move in occupied spaces as small as 1 inch without squeezing. Consume (Endure): Beings in its space are Burning (2d8). If they die this way, they dissolve and become green slimes. Living Sick: Sunlight and any effect that ends Sickened or kills bacteria kills the slime.",
+  "acid-oxidizing": "Rapidly rusting acid. A hit Target takes d6 damage, plus Burning (Cd6) if made of metal. If the Target is a non-Relic, the acid destroys a 1' circle of it down 1-inch deep, causing the following if it is Armor or a Weapon: • Armor is reduced by 1, breaking at 0. • Weapons reduce their damage die by one size until repaired. If the damage die is a d4 when this happens, it is destroyed.",
+  "adhesive": "Apply the adhesive to an Object weighing 10 pounds or less that is neither Equipped nor fastened to a Structure. It bonds the Object to something that weighs at least 10 pounds, securing it.",
+  "alchemists-fire": "A flammable, tar-like fluid that ignites when exposed to oxygen, dealing d6 damage and Burning (Cd4) a hit Target.",
+  "alkahest": "When poured on or within an Alchemical Item, the item is reduced back to its raw materials after 1 Minute.",
+  "antitoxin": "Removes the Sickened Status from the consumer.",
+  "candle-basic": "Casts light out to Close for 1 Hour.",
+  "candle-calming": "Casts light out to Close for 1 Hour. The air in the Light is filled with a fresh, crisp odor. Those in its Light gain Favor on Saves against Berserk or Frightened.",
+  "candle-insectbane": "Casts light out to Close for 1 Hour. Insects act as Frightened while within the light it sheds.",
+  "candle-restful": "Sheds Light out to Close for 1 Hour and fills the air within Near with a cozy odor. Once per Shift, a Being that takes a Breather in this area gains Favor on its next Will Save that Shift.",
+  "clearbreath": "A Being that inhales it gains Favor on Saves against foul smells and gases for 1 Hour.",
+  "darksight-powder": "Can't be seen with normal vision or beyond Close. When viewed with Darksight, the powder glows. A vial contains enough powder to write roughly 10 words.",
+  "dwarfblind-stone": "A hit Target with Darksight is Blinded (Cd6).",
+  "frigid-azote": "A Target who is hit with this Item takes d6 damage and its Speed is halved until the end of its next Turn.",
+  "gravebane": "Once used, smoke fills the area out to Near for 1 Minute, or until dispersed by strong wind. Undead are Dazed while in the smoke, ignoring Immunities.",
+  "holy-water": "Undead and Hellspawn hit with it take d6 damage and are Burning (Cd4).",
+  "homunculus-soup": "Creates a Homunculus under the Alchemist’s control. It uses their Craft Skill for any Checks. When another is created from the same Alchemist’s blood, the oldest dies. Homunculus: Small Artificial, 1 HD (1 HP), 10-foot Speed and 40-foot Fly, Midline, Morale 3, 1 appearing, Darksight and Echolocation, Armor 0, immune to Poison, Charmed, and Sickened. Bite (Melee): 1 (d3), and (1/Day) pass Endure or become Sickened (Cd6 Rounds, Unconscious until it takes damage). Spit Acid (Ranged, Near): 2 (d4) and Burning (Cd4).",
+  "ice-skin": "One dose can cover a Medium or smaller Being for a Shift. During that Shift, that Being is protected against Bitter Cold.",
+  "insect-repellent": "Covers a Medium or Smaller Being for a Shift, during which, insects Near it act as Frightened.",
+  "instant-rope": "When poured, the liquid in this flask instantly forms into a 50' rope for 1 Minute before crumbling to dust.",
+  "instant-wall": "Creates a wall that is 10' in length and height, and 1' in width. The wall appears in the orientation of the user's choice. It has 20 HP and Armor: 2. The wall crumbles to dust after 1 Minute or if it is destroyed.",
+  "levin-shell": "An unstable mass of electric energy that sparks when exposed to oxygen. A Target hit with this Item takes d6 damage and any other Close Beings take half. A Being that takes this damage is Dazed until the end of its next Turn.",
+  "longbreath": "For 1 Hour after inhaling the contents of the vial, the Being can hold its breath indefinitely while it's not Incapacitated.",
+  "oil-basic": "The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-anointing": "When coated on a Weapon that is then ignited, the Weapon counts as Silvered. Silvered Weapons trigger the Weakness of Hellspawn, Lycanthropes, and Undead. A hit that triggers a Weakness ignores Armor and Immunity and gains an extra damage die. The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-bladefire": "When coated on a Weapon that is then ignited, it sheds Light out to Near and attacks with it cause the Target to be Burning (Cd4). The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-bloodletter": "While coated on a Weapon that is then ignited, its damage from attacks that hit Beings with half their HP or less can Explode on a 1 and cause them to bleed profusely for the Shift, granting Favor on Survival Checks to track it for this time. The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-crones-ire": "When coated on a Weapon that is then ignited, attack damage with it can Explode on a 1 if the Target can Cast. If the Target is Focusing and any of the dice do Explode, its Focus ends. The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-ghostflame": "While coated on a Weapon that is then ignited, its attacks can hit incorporeal Beings (like ghosts). The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "oil-wyrmwound": "While coated on a Weapon that is then ignited, its damage against scaled Beings can Explode and ignores 2 Armor. The basic oil’s other effects apply: The oil can coat either a 5' square area or a Medium or smaller Target for as long as 1 week unless washed off. While coated, the Target can then be ignited, causing it to be Burning (Cd6, unless doused). Other Beings that touch the flames take d6 damage, and are Burning (d6) while still in contact with the flame. A full flask fuels a burning lantern for a Shift.",
+  "perfume": "A fragrant, pleasant spray.",
+  "poison-basic": "The Target is Sickened (Cd4 damage). Consumed: Affects Targets who consume it. Injury: Affects Targets who are injured with Weapons coated with it.",
+  "poison-deadly-nightshade": "The Target is Sickened (Cd4 damage) and, if it is cursed with Lycanthropy, the curse is removed. Consumed: Affects Targets who consume it. Injury: Affects Targets who are injured with Weapons coated with it.",
+  "poison-truth-serum": "The Target is Sickened (Cd8, can't willingly lie). Consumed: Affects Targets who consume it.",
+  "potion-anger-i": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd4 countdown die.",
+  "potion-anger-ii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd6 countdown die.",
+  "potion-anger-iii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd8 countdown die.",
+  "potion-clairaudience": "For 1 Hour, the consumer can hear what other Beings of their choice within Far hear. This sense is obstructed by dense stone and metal.",
+  "potion-clairvoyance": "For 1 Hour, the consumer can see what another Being of their choice within Far can see. This sense is obstructed by dense stone and metal.",
+  "potion-control-beast": "The consumer gains the ability to control a type of Being they can see for 1 Hour, which requires their Focus. The type of Being is determined by the name of the potion. Once a Being is chosen, the consumer must make a Will Save. On a pass, the Being is Charmed and under their control for the duration. A Being controlled this way will not obey commands that clearly cause harm to itself. After this time, the Being becomes Hostile. Eligible type: Beast.",
+  "potion-control-person": "The consumer gains the ability to control a type of Being they can see for 1 Hour, which requires their Focus. The type of Being is determined by the name of the potion. Once a Being is chosen, the consumer must make a Will Save. On a pass, the Being is Charmed and under their control for the duration. A Being controlled this way will not obey commands that clearly cause harm to itself. After this time, the Being becomes Hostile. Eligible type: Person (Dwarves, Elves, Humans, Goblins).",
+  "potion-control-monster": "The consumer gains the ability to control a type of Being they can see for 1 Hour, which requires their Focus. The type of Being is determined by the name of the potion. Once a Being is chosen, the consumer must make a Will Save. On a pass, the Being is Charmed and under their control for the duration. A Being controlled this way will not obey commands that clearly cause harm to itself. After this time, the Being becomes Hostile. Eligible type: Monster (Dragon, Plant, Giant, Undead).",
+  "potion-esp": "For 1 Hour, the consumer gains Telepathy (Far) and can see any Being capable of thought. Using this sense requires Focus, and it is obstructed by dense stone and metal. Focus ends if you drop it, take at least 5 damage from one instance, or Focus on another effect.",
+  "potion-diminution": "For 1 Hour, the consumer becomes Small. During this time, their damage dice are reduced by one size (minimum d4).",
+  "potion-flying": "For 1 Hour, the consumer has a 120' Fly Speed.",
+  "potion-freedom": "For 1 Hour, the consumer is Immune to the Restrained and Paralyzed Statuses.",
+  "potion-gaseous-form": "For 1 Hour, the consumer's body becomes a cloud of gas and the following rules apply: • They immediately drop anything they have equipped, and can't equip anything. • They can Move by seeping into tiny spaces. • They can't Attack or Cast. • They are Immune to all damage from attacks that aren't made by Relics.",
+  "potion-giant-strength": "For 1 Hour, the consumer gains these benefits: • Their attacks deal an extra die of damage. • They treat boulders as Melee Weapons with the Thrown Property (3d6 damage). A Being can benefit from no more than one of these potions at a time.",
+  "potion-growth": "For 1 Hour, the consumer gains these benefits: • Their size increases by one. • Their attacks deal an extra die of damage. A Being can benefit from no more than one of these potions at a time.",
+  "potion-healing-i": "The consumer regains d6 + 1 HP.",
+  "potion-healing-ii": "The consumer regains 2d6 + 2 HP.",
+  "potion-healing-iii": "The consumer regains 3d6 + 3 HP.",
+  "potion-invisibility": "For 1 Hour, the consumer and everything they are wearing and carrying become Invisible until they attempt to harm another Being.",
+  "potion-invulnerability-i": "For 1 Minute, gain +1 to Armor and Saves. Afterward, you cannot benefit from another Invulnerability Potion for 1 Day.",
+  "potion-invulnerability-ii": "For 1 Minute, gain +2 to Armor and Saves. Afterward, you cannot benefit from another Invulnerability Potion for 1 Day.",
+  "potion-invulnerability-iii": "For 1 Minute, gain +3 to Armor and Saves. Afterward, you cannot benefit from another Invulnerability Potion for 1 Day.",
+  "potion-levitation": "For 1 Hour, the consumer can Move vertically up and down in the air as if by Fly, but must gain momentum to Move horizontally.",
+  "potion-mana-i": "The consumer regains d6 + 1 Mana. They must regain Mana from a Rest before regaining Mana from one of these potions again.",
+  "potion-mana-ii": "The consumer regains 2d6 + 2 Mana. They must regain Mana from a Rest before regaining Mana from one of these potions again.",
+  "potion-mana-iii": "The consumer regains 3d6 + 3 Mana. They must regain Mana from a Rest before regaining Mana from one of these potions again.",
+  "potion-polymorph": "The consumer transforms into a Beast for 1 Hour, as with Polymorph. Use the Beast’s Speed, Passives, Senses, Armor, immunities, weaknesses, Actions, and Abilities. Keep the consumer’s HP and, if possible, their Actions and Abilities. If they do not know they are drinking the potion or do not choose a form, roll d66: 11 toad, 12 sheep, 13 chicken, 14 fox, 15 boar, 16 hawk, 21 goat, 22 rat, 23 badger, 24 octopus, 25 rabbit, 26 owl, 31 camel, 32 horse, 33 llama, 34 cat, 35 crocodile, 36 cow, 41 moose, 42 elk, 43 giant spider, 44 viper, 45 wolf, 46 ape, 51 dolphin, 52 pigeon, 53 tiger, 54 lion, 55 bull, 56 shark, 61 eagle, 62 bear, 63 elephant, 64 crab, 65 electric eel, 66 tyrannosaurus.",
+  "potion-regeneration-i": "The consumer regains HP equal to the roll of a Cd4 countdown die.",
+  "potion-regeneration-ii": "The consumer regains HP equal to the roll of a Cd6 countdown die.",
+  "potion-regeneration-iii": "The consumer regains HP equal to the roll of a Cd8 countdown die.",
+  "potion-cold-resistance": "For 1 Hour, the consumer gains these benefits: • They aren't harmed by Blistering Cold. • They gain a +2 bonus to Saves against Cold-based attacks and magic. • They reduce any Cold damage they take by 1 per die used for the damage.",
+  "potion-fire-resistance": "For 1 Hour, the consumer gains these benefits: • They aren't harmed by Sweltering Heat. • They gain a +2 bonus to Saves against Fire-based attacks and magic. • They reduce any Fire damage they take by 1 per die used for the damage.",
+  "potion-shock-resistance": "For 1 Hour, the consumer gains these benefits: • They gain a +2 bonus to Saves against being Dazed, Paralyzed, and Shock-based attacks and magic. • They reduce any Shock damage they take by 1 per die used for the damage.",
+  "potion-speed-i": "For 1 Hour, the consumer’s Speed increases by 5 feet.",
+  "potion-speed-ii": "For 1 Hour, the consumer’s Speed increases by 10 feet.",
+  "potion-speed-iii": "For 1 Hour, the consumer’s Speed increases by 15 feet.",
+  "shriek-paste": "The paste can coat either a 5' square area or a Medium or smaller Being for as long as 1 week. When light is shed Near the paste, the paste rapidly crystallizes and emits a shriek audible within 300' for 1 Minute. If the light moves out of range, the shriek ends at the end of the Turn. Afterward, the paste is inert.",
+  "smelling-salts": "This pungent fluid can be administered by wafting the contents under a Being's nose. If the Being is Unconscious from sleep, it immediately wakes up.",
+  "smoke-stick": "A treated wooden stick that can produce a thick plume of opaque smoke. For Cd6, it creates a 10' wide column of thick smoke, visible out to one mile outdoors. If thrown indoors, the smoke instead fills up to a 60' sphere.",
+  "soap": "Fragrant bar of fat and oil, used for bathing.",
+  "splash-catalyst": "When combined with another alchemical item used to make attacks, the catalyst increases the item's volatility. If the item only Targets a single Being, you can instead Target a point within the same range. If you Pass, all Beings Close to the point are subjected to its effects as if they had been hit with it.",
+  "sunrod": "This gold-tipped, iron rod glows brightly when struck. When you do, it sheds Light out to Near for a Shift, and the Light it sheds within Close is Sunlight.",
+  "tanglefoot-bag": "A bag filled with sticky black tar that bursts on impact. A Target who is hit with this Item is Restrained (Cd4 Rounds). This has no effect underwater.",
+  "thunderstone": "The stone is known to create an ear-shattering bang, and can be thrown at a Being or a point. Anything Near the Target can't hear until the end of its next Turn.",
+  "toothpaste": "The price is 5 silver per unit. General Alchemical Item rules apply.",
+  "torch-basic": "Casts light out to Near for 1 Hour.",
+  "torch-frigidflame": "While burning, it sheds Moonlight and counts as a source of ice rather than fire. The torch casts light out to Near for 1 Hour.",
+  "torch-repel-beast": "A torch that burns with an unnaturally crimson flame that unsettles Beasts. While burning, Beasts in the Light it sheds are Frightened until they take damage. Afterwards, it can't be Frightened this way for 1 Day. The torch casts light out to Near for 1 Hour.",
+  "torch-sentry": "While burning, effects that cause Invisibility are suspended while in its Light. The torch casts light out to Near for 1 Hour.",
+  "tindertwig": "This small, wooden stick ignites when struck against a rough surface. Tindertwigs do not burn out over time, meaning it can be reused as often and for as long as the user desires. As a torch it casts light out to Near.",
+}
+
+export const englishCastingRules = [
+  'Casting uses an Action. Both hands must be open or you must hold a Trinket. Choose a Delivery to determine the Targets and its cost. A Being is affected if any part of it is inside the Targetable area.',
+  'Choose either damage or the Spell effect at no extra Mana cost, or both for 1 Mana. You can choose direct damage only when the Spell has a Damage Base. Any damage caused by the effect follows that effect. Pay for the Delivery and chosen upcasting. Make a Cast Check with the Skill named by the source if you target unwilling Beings or complex Objects such as traps.',
+  'A Spell with a Damage Base deals d6 starting damage. When you Cast or make a Check to Focus at the start of your Turn, increase the damage by 1d6 per Mana spent to upcast. Roll the damage once for all Targets. A Cast Crit can add the Check’s Stat to damage or use the Spell’s Crit benefit. Gaining 1 Luck is also available on any Crit. Choose one Crit benefit.',
+  'The casting is instantaneous and, by default, an effect lasts for the Round unless you Focus on it. Choose to Focus when you Cast. Focus ends if you drop it, take at least 5 damage from one damage instance, or Focus on another effect.',
+  'If a Focused Spell affects an unwilling Being, spend 1 Mana and pass a Cast Check each Round to maintain Focus. Do the same the first time each Round an unwilling Being becomes a Target. A Focused instantaneous effect, such as Life’s revival, occurs at the start of your Turn.',
+  'A continual effect needs no Focus and can be ended without an Action. It also ends if the Being that caused it dies.',
+  'For Glyph and Imbue, choose damage, effect, or both, pay the corresponding cost, and resolve the Cast Check when the delayed casting is triggered.',
+  'Roll a countdown die (Cd) each Round. On a 1, shrink the die by one size. A 1 on a Cd4 ends the countdown. Close is within 5 feet, Near is 5 to 30 feet, and Far is beyond 30 feet and visible within the Scene.',
+]
+
+export const englishDeliveries = [
+  { id: 'aura', name: 'Aura', cost: 2, description: 'Affects Targets of your choice within a 10-foot radius of you.', upcast: '+1 Mana per additional 5 feet of radius.' },
+  { id: 'cone', name: 'Cone', cost: 2, description: 'A 15-foot cone in front of you.', upcast: '+2 Mana per additional 5 feet of length.' },
+  { id: 'cube', name: 'Cube', cost: 1, description: 'A visible 5-foot cube.', upcast: '+1 Mana per additional 5-foot cube.' },
+  { id: 'imbue', name: 'Imbue', cost: 0, description: 'Choose a Weapon within Far. Cast against its attack Targets for 1 Mana per Target. Use the Attack Check as the Cast Check. Apply Armor once to the total damage.' },
+  { id: 'glyph', name: 'Glyph', cost: 2, description: 'Place a 5-foot glyph where no other glyph is Close. When you choose, the Spell is cast from it as a 5-foot Cube, then the glyph disappears.' },
+  { id: 'line', name: 'Line', cost: 2, description: 'A line 5 feet wide, 30 feet long, and 10 feet tall.', upcast: '+1 Mana per additional 10 feet of length. Expanding the width or height by 5 feet doubles the cost.' },
+  { id: 'remote', name: 'Remote', cost: 0, description: 'An ambience on or a bolt at a Target.', upcast: '+1 Mana per additional Target.' },
+  { id: 'sphere', name: 'Sphere', cost: 2, description: 'A visible sphere with a 5-foot radius.', upcast: '+1 Mana per additional 5 feet of radius.' },
+  { id: 'touch', name: 'Touch', cost: 0, description: 'A Close Target or yourself.' },
+]
+
+export const englishTrinketRules = [
+  'Cast with both hands free or while holding a Trinket. The Trinket on the equipment list takes one hand. Arcane, Divine, Occult, and Primal Trinket examples are flavor choices.',
+  'Gish lets you use wielded weapons as Trinkets. Athame lets you use the dagger designated in the Ritual. Cardistry lets you use a deck of cards, and Harmonic Resonance lets you use a musical instrument.',
+]
+
+export const englishTrinketSuggestions = [
+  { name: 'Arcane', options: [
+    'Wand', 'Pointy hat', 'Polyhedral dice', 'Summoning salts', 'Pondering orb', 'Teal lantern',
+    'Mysterious lodestone', 'Twenty-sided die', 'Charred statuettes', 'Runic cube', 'Ancient dark lotus',
+    'Set of keys', 'Savant’s headband', 'Crown of madness', 'Paintbrush', 'Kaleidoscope', 'Abacus',
+    'Smoking pipe', 'Jar of primordial slurry', 'Fan of owl feathers',
+  ] },
+  { name: 'Divine', options: [
+    'Holy symbol', 'Prayer beads', 'Consecrated staff', 'Bag of spice', 'Omphalos', 'Ancient elven ring',
+    'Gilded chalice', 'Glowing crystal', 'Sacred paper figure', 'Dragon’s tear', 'Sacred feather',
+    'Altar vessel of flame', 'Stone from a holy site', 'Vegetable in holy water', 'Bloodstained spearhead',
+    'Blood-soaked fabric', 'Petrified unicorn’s eye', 'Handheld sundial', 'Tooth of a peacekeeper', 'Book of prophecy',
+  ] },
+  { name: 'Occult', options: [
+    'Indecipherable rune', 'Pink meteor chunk', 'Foul snail’s shell', 'Haunting mask', 'Eyed triangle amulet',
+    'Tome of dead people', 'Silvered rodent corpse', 'Aberrant brain in a jar', 'Cracked femur', 'Vial of demon’s blood',
+    'Reel of barbed wire', 'Bloody ink vial', 'Small humanoid effigy', 'Yellow wallpaper', 'Dead cockatrice egg',
+    'Shining trapezohedron', 'Mummified hand', 'Crown of snakes', 'Uncanny stone mask', 'Bizarre keystone',
+  ] },
+  { name: 'Primal', options: [
+    'Totem', 'Bag of animal bones', 'Primordial crystal', 'Cairn stones', 'Bone or wooden mask', 'Mistletoe sprig',
+    'Antlers', 'Insect in amber', 'Tiny cryptid’s corpse', 'Abacus of treant wood', 'Roc’s feather',
+    'Color-changing hair lock', 'Echoing flute', 'Nuts from a sacred tree', 'Wish willow', 'Necklace of runestones',
+    'Petrified banana and figs', 'Wolf medallion', 'Flask of mermaid’s water', 'Brownie’s shoe',
+  ] },
+]
+
+export const englishSpellReferences = {
+  objectArmor: 'Object Armor: 0 for fragile materials (cloth, paper, crystal, glass), 1 for light (hide, leather, wood), 2 for medium (bone, chain, stone, wood), 3 for heavy metal, 4 for dense (+1) metal, 5 for titanic (+2) metal, 6 for near-indestructible (+3) metal. HP by Size: Small 1, Medium 4, Large 16, Huge 50, Giant 200, Colossal 1000. Attacks against unequipped Objects are assumed to hit. Flammable materials can be Weak to Fire and stone to Blunt, for example.',
+  difficultTerrain: 'In Difficult Terrain, spend 2 feet of Speed per foot moved and become Vulnerable.',
+  silvered: 'Silvered Weapons trigger the Weakness of Hellspawn, Lycanthropes, and Undead. Damage that triggers a Weakness ignores Armor and Immunity and gains an extra damage die.',
+}
+
+export const englishAlchemyItemUse = {
+  Ácido: { name: 'Acid', description: 'Corrosive substance.' },
+  Preparado: { name: 'Concoction', description: 'General substance. Use the Item as its description directs.' },
+  Explosivo: { name: 'Explosive', description: 'Bomb or combustible. Use the Item as its description directs.' },
+  Óleo: { name: 'Oil', description: 'Coat a Weapon, up to 5 rounds of ammo, a 5-foot square, or a Small to Large Being. The coating lasts for one Shift or until another oil is applied, unless the Item specifies a duration.' },
+  Veneno: { name: 'Poison', description: 'Affects Targets subjected to it in the ways indicated. A Weapon stays coated until it hits with an attack or until one Shift passes, whichever is first.' },
+  Poção: { name: 'Potion', description: 'A concoction with a magical effect upon consumption. Follow the method of consumption the Item describes.' },
+  Tocha: { name: 'Torch', description: 'By default it provides Near light for 1 Hour. The Item’s description may change those parameters.' },
+}
+
+export const englishAlchemyUseRules = [
+  'Alchemical Items occupy 1 Slot and are single-use unless otherwise stated. For an attack they count as Crude Weapons with Thrown. You can use Craft for the attack Check. Use a comparable Weapon profile for the improvisation and follow any damage and effects specified by the Item. Crude Weapons break if their damage roll is 1. An Alchemical Item’s container breaks when thrown. Thrown reaches Near, or Far with Hinder. Draw the Item as part of the attack and use Thrown even if untrained.',
+]
+
+export const englishAlchemyRules = [
+  ...englishAlchemyUseRules,
+  'Crafting normally requires Materials worth at least half the Item’s Value and reasonable tools or an appropriate environment. Value per Shift by Craft Difficulty: 18–17: 1 silver, 16–15: 20 silver, 14–13: 50 silver, 12–11: 2 gold and 50 silver, 10–9: 5 gold, 8–7: 7 gold and 50 silver, 6: 10 gold. Work need not take consecutive Shifts. You can make several Items in one Shift up to the total Value allowed.',
+  'At Level 1, Alchemy teaches 4 different Formulae each worth at most 50 silver. To make a known Formula, equip Alchemy Tools and spend just 5 silver of Materials. Catalyze lets you Craft Alchemical Items with the Use Action. Crafting with an Action does not count as spending a Shift on the Activity.',
+]
