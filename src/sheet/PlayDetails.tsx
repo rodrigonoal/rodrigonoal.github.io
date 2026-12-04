@@ -28,7 +28,10 @@ export function usePinnedSkills() {
   const [pins, setPins] = useState<readonly Skill[]>(storedPins)
   const savePins = (next: readonly Skill[]) => {
     setPins(next)
-    try { localStorage.setItem(pinKey, JSON.stringify(next)) } catch { /* Keep this session’s pins. */ }
+    try {
+      if (next.length > 0) localStorage.setItem(pinKey, JSON.stringify(next))
+      else localStorage.removeItem(pinKey)
+    } catch { /* Keep this session’s pins. */ }
   }
   return [pins, savePins] as const
 }

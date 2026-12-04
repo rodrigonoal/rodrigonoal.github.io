@@ -1,6 +1,7 @@
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
 import { distanceText, formatDistance } from '../sheet/distance'
+import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
 type Cell = string | number | null | undefined
@@ -29,17 +30,21 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   const textBlocks = (entries: { name: string; text?: string }[]) =>
     entries.map(({ name, text }) => text ? `**${inline(name)}** · ${prose(text)}` : `**${inline(name)}**`).join('\n\n')
   const { identidade, recursos, movimento, combate, habilidades, inventario, magia, alquimia } = sheet
+  const { attacks, rows, casts } = combatOverview(sheet)
   const blocks = [
     `# ${inline(identidade.nome || t('Ficha de personagem', 'Character sheet'))}`,
     [identidade.ancestralidade.nome, identidade.classe.nome, `${t('Nível', 'Level')} ${identidade.nivel}`, `${identidade.xp} XP`]
       .filter(Boolean).map(inline).join(' · '),
-    inline(sheet.rulesetVersion),
+    [identidade.ancestralidade.tipo, identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
   ]
   const section = (title: string, ...content: string[]) => {
     const body = content.filter(Boolean)
     if (body.length) blocks.push(`## ${title}`, ...body)
   }
 
+  section(t('Atributos', 'Stats'), table([t('Atributo', 'Stat'), t('Valor', 'Score')],
+    sheet.atributos.map(({ name, value }) => [name, value]),
+  ))
   const resources: [string, Cell][] = [
     [t('Pontos de vida', 'Hit points'), `${recursos.pv.atual ?? '—'} / ${recursos.pv.maximo ?? '—'}`],
     [t('Armadura', 'Armor'), recursos.armadura],
@@ -49,39 +54,40 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.mana !== null) resources.push(['Mana', `${recursos.mana.atual} / ${recursos.mana.maximo}`])
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
   section(t('Recursos', 'Resources'), facts(resources))
+  section(t('Velocidades', 'Speed'), facts([
+    [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
+    [t('Exploração por cena', 'Crawl per scene'), distance(movimento.exploracaoPes)],
+    [t('Viagem por jornada', 'Travel per shift'), movimento.viagemMilhasPorJornada === null ? '—' : `${movimento.viagemMilhasPorJornada} mi`],
+  ]))
   section(t('Resistências', 'Saves'),
     table([t('Resistência', 'Save'), t('Dificuldade', 'Difficulty')], sheet.salvaguardas.map((save) => [save.name, save.difficulty])),
-    [...sheet.salvaguardas.flatMap((save) => save.modifiers), ...sheet.modificadoresSituacionaisDeSalvaguarda.map(({ text }) => text),
-      ...sheet.resistencias, ...sheet.fraquezas.map(({ text }) => text)].map((text) => `- ${prose(text)}`).join('\n'),
-    textBlocks(recursos.condicoes),
-  )
-
-  section(t('Movimento e sentidos', 'Movement and senses'),
-    facts([
-      [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
-      [t('Exploração por cena', 'Crawl per scene'), distance(movimento.exploracaoPes)],
-      [t('Viagem por jornada', 'Travel per shift'), movimento.viagemMilhasPorJornada === null ? '—' : `${movimento.viagemMilhasPorJornada} mi`],
-    ]),
-    textBlocks([...movimento.modos, ...sheet.sentidos]),
-  )
-  section(t('Atributos', 'Stats'),
-    table(sheet.atributos.map(({ name }) => name), [sheet.atributos.map(({ value }) => value)]),
   )
   section(t('Perícias', 'Skills'),
     table([t('Perícia', 'Skill'), t('Dificuldade', 'Difficulty'), t('Treinada', 'Trained')],
       sheet.pericias.map(({ name, difficulty, trained }) => [name, difficulty, trained ? t('Sim', 'Yes') : '—'])),
   )
+  section(t('Ataques', 'Attacks'), rows.length ? table(
+    [t('Ataque', 'Attack'), t('Dano', 'Damage'), t('Crítico', 'Critical'), t('Alcance', 'Range'), t('Empunhadura', 'Grip'), t('Teste', 'Check')],
+    rows.map(({ name, damage, critical, range, grip, check }) => [name, damage, critical, range, grip, check]),
+  ) : '')
 
-  section(t('Ataques', 'Attacks'),
-    combate.ataques.length ? table(
-      [t('Ataque', 'Attack'), t('Dano', 'Damage'), t('Crítico', 'Critical'), t('Alcance', 'Range'), t('Empunhadura', 'Grip'), t('Teste', 'Check')],
-      combate.ataques.map((attack) => [
-        attack.name, [attack.damage, attack.alternativeDamage].filter(Boolean).join(' / '), `${attack.critic}+`,
-        attack.rangeFeet === null ? attack.range : distance(attack.rangeFeet), attack.grip,
-        attack.skills.map(({ name, difficulty }) => `${name} ${difficulty ?? '—'}`).join(', '),
-      ]),
-    ) : '',
-    combate.ataques.map((attack) => [
+  blocks.push('---')
+  section(t('Inventário', 'Inventory'), facts([
+    [t('Saldo', 'Wealth'), inventario.riqueza.valor],
+    [t('Espaços ocupados', 'Carried slots'), `${inventario.espacos.ocupados ?? '—'} / ${inventario.espacos.maximo ?? '—'}`],
+  ]), table([t('Item', 'Item'), t('Carga', 'Carried'), t('Espaços', 'Slots'), t('Em uso', 'In use')],
+    inventario.itens.map((item) => [
+      [item.nome, item.material?.name].filter(Boolean).join(' · '),
+      item.quantidadeCarregada === item.quantidade ? item.quantidade : `${item.quantidadeCarregada}/${item.quantidade}`,
+      item.espacosOcupados, item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '—',
+    ])))
+  section(t('Modificadores e sentidos', 'Modifiers and senses'),
+    [...sheet.salvaguardas.flatMap((save) => save.modifiers), ...sheet.modificadoresSituacionaisDeSalvaguarda.map(({ text }) => text),
+      ...sheet.resistencias, ...sheet.fraquezas.map(({ text }) => text)].map((text) => `- ${prose(text)}`).join('\n'),
+    textBlocks([...movimento.modos.filter(({ name }) => name !== 'Caminhada' && name !== 'Walk'), ...sheet.sentidos, ...recursos.condicoes]),
+  )
+  section(t('Regras dos ataques', 'Attack details'),
+    attacks.map((attack) => [
       `### ${inline(attack.name)}`,
       ...attack.properties.map(({ id, name, description, active }) => {
         const label = `- **${inline(name)}**`
@@ -91,11 +97,11 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
       ...(attack.ammunition ?? []).map(({ name, quantity }) => `- ${quantity} × ${inline(name)}`),
       ...attack.notes.map((note) => `- ${prose(note)}`),
     ]).filter((entry) => entry.length > 1).map(([title, ...details]) => `${title}\n\n${details.join('\n')}`).join('\n\n'),
-    combate.ataqueNatural ? textBlocks([combate.ataqueNatural]) : '',
+    combate.ataqueNatural && !habilidades.tracos.some(({ id }) => id === combate.ataqueNatural?.id) ? textBlocks([combate.ataqueNatural]) : '',
   )
+  section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map((text) => `- ${prose(text)}`).join('\n'))
 
-  section(t('Traços de ancestralidade', 'Ancestry traits'), textBlocks(habilidades.tracos))
-  section(t('Habilidades de classe', 'Class features'), textBlocks(habilidades.habilidadesDeClasse))
+  section(t('Traços e habilidades', 'Traits and features'), textBlocks([...habilidades.tracos, ...habilidades.habilidadesDeClasse]))
   section(t('Talentos', 'Perks'), habilidades.talentos.map(({ nome, escolha, origem, efeito }) => {
     const details: [string, Cell][] = [[t('Origem', 'Source'), origem]]
     if (escolha) details.push([t('Escolha', 'Choice'), escolha])
@@ -104,13 +110,11 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
 
   if (magia) {
     const castLabel = ({ name, difficulty }: (typeof magia.feiticos)[number]['conjuracoes'][number]) => `${name} ${difficulty ?? '—'}`
-    const checks = new Set(magia.feiticos.flatMap(({ conjuracoes }) => conjuracoes.map(castLabel)))
-    const sharedCheck = checks.size === 1 ? facts([[t('Conjuração', 'Casting'), [...checks][0]]]) : ''
-    section(t('Feitiços', 'Spells'), sharedCheck, magia.recursos ?? '', magia.redundancia ?? '', magia.feiticos.map((spell) => {
+    section(t('Feitiços', 'Spells'), magia.recursos ? prose(magia.recursos) : '', magia.redundancia ? prose(magia.redundancia) : '', magia.feiticos.map((spell) => {
       const details: [string, Cell][] = [[t('Origem', 'Source'), spell.origem]]
       if (spell.damageBase) details.push([t('Dano', 'Damage'), spell.damageBase])
       for (const cast of spell.conjuracoes) {
-        if (!sharedCheck) details.push([t('Conjuração', 'Casting'), `${castLabel(cast)} · ${cast.source}`])
+        if (casts.length > 1) details.push([t('Conjuração', 'Casting'), `${castLabel(cast)} · ${cast.source}`])
         if (cast.discount) details.push([t('Entrega', 'Delivery'), t(
           `${cast.discount} Mana de desconto, uma vez por rodada`,
           `${cast.discount} Mana discount, once per round`,
@@ -140,16 +144,6 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
     )
   }
 
-  section(t('Inventário', 'Inventory'), facts([
-    [t('Saldo', 'Wealth'), inventario.riqueza.valor],
-    [t('Espaços ocupados', 'Carried slots'), `${inventario.espacos.ocupados ?? '—'} / ${inventario.espacos.maximo ?? '—'}`],
-  ]), table([t('Item', 'Item'), t('Qtd.', 'Qty.'), t('Na carga', 'Carried'), t('Espaços', 'Slots'), t('Em uso', 'In use')],
-    inventario.itens.map((item) => [
-      [item.nome, item.material?.name].filter(Boolean).join(' · '),
-      item.quantidade, item.quantidadeCarregada, item.espacosOcupados,
-      item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '—',
-    ])))
-  section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map((text) => `- ${prose(text)}`).join('\n'))
   section(t('Anotações', 'Notes'), identidade.notas.trim().split(/\r?\n/).map(inline).join('\n'))
   return `${blocks.join('\n\n')}\n`
 }

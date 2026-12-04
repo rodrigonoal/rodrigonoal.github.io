@@ -339,6 +339,7 @@ export default function App() {
   const [pins, savePins] = usePinnedSkills()
   const [saved, setSaved] = useState(true)
   const [resetOpen, setResetOpen] = useState(false)
+  const [resetError, setResetError] = useState(false)
   const [downloadError, setDownloadError] = useState<SheetFormat>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const narrowPlay = useMediaQuery('(max-width: 46rem)')
@@ -367,6 +368,19 @@ export default function App() {
     else window.scrollTo(0, 0)
   }, [page])
   const props = { state, sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
+  const resetCharacter = () => {
+    if (!writeDraft(initialDecisions)) {
+      setResetError(true)
+      return
+    }
+    lastDraft.current = initialDecisions
+    dispatch('reset')
+    savePins([])
+    setSaved(true)
+    setMode('create')
+    setDownloadError(undefined)
+    setResetOpen(false)
+  }
   const selectClass = (id: string) => {
     if (id === state.heroClass) return
     dispatch({ patch: { heroClass: id }, pins })
@@ -426,7 +440,10 @@ export default function App() {
     <PlayerGuide hidden={!guide} />
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} mode={mode} switchMode={setMode} />
+        <CharacterHeader {...props} mode={mode} switchMode={setMode} onReset={state === initialDecisions ? undefined : () => {
+          setResetError(false)
+          setResetOpen(true)
+        }} />
         {mode === 'create' && <div className="creation-progress">
           <p className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
             {sheet.ready && <Check size={16} aria-hidden="true" />}{progress}
@@ -455,9 +472,6 @@ export default function App() {
               <section aria-labelledby="editor-summary">
                 <h2 id="editor-summary">{t('Resumo da ficha', 'Sheet summary')}</h2>
                 <ResourceStrip sheet={sheet} compact />
-                {state !== initialDecisions && <button className="text-button draft-reset" type="button" onClick={() => setResetOpen(true)}>
-                  {t('Novo personagem', 'New character')}
-                </button>}
               </section>
             </details>
           </aside>
@@ -490,18 +504,20 @@ export default function App() {
           sheet.heroClass && displayName(language, sheet.heroClass),
         ].filter(Boolean).join(' · ') || t('Ficha de nível 1', 'Level 1 sheet')}<span>Vagabond · Alpha 4</span></footer>
     </main>
-    <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description">
-      <DialogTitle id="reset-draft-title">{t('Criar outro personagem?', 'Create a new character?')}</DialogTitle>
-      <DialogContent id="reset-draft-description">{t('Isso substitui o rascunho salvo neste navegador.', 'This replaces the draft saved in this browser.')}</DialogContent>
+    <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description"
+      onTransitionExited={() => {
+        if (state === initialDecisions) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
+      }}>
+      <DialogTitle id="reset-draft-title">{t('Apagar a ficha?', 'Clear the character sheet?')}</DialogTitle>
+      <DialogContent>
+        <p id="reset-draft-description">{t('As escolhas e as perícias fixadas serão apagadas deste navegador. A ficha voltará em branco.',
+          'Your choices and pinned skills will be cleared from this browser. You will return to a blank sheet.')}</p>
+        {resetError && <p className="warning" role="alert">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
+          'Could not clear the sheet saved in this browser. Try again.')}</p>}
+      </DialogContent>
       <DialogActions>
         <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>
-        <Button onClick={() => {
-          dispatch('reset')
-          savePins([])
-          setDownloadError(undefined)
-          setResetOpen(false)
-          requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
-        }}>{t('Criar novo personagem', 'Create new character')}</Button>
+        <Button color="error" onClick={resetCharacter}>{t('Apagar ficha', 'Clear sheet')}</Button>
       </DialogActions>
     </Dialog>
   </LanguageContext.Provider>

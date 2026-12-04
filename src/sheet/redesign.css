@@ -121,6 +121,7 @@
 .character-name input::placeholder { color: var(--muted); opacity: 1; }
 .character-name svg { position: absolute; inset: .6rem 0 auto auto; color: var(--accent); pointer-events: none; }
 .character-identity-line { margin-top: .13rem; color: var(--muted); font-size: 1.05rem; line-height: 1.2; }
+.character-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
 .sheet-mode {
   display: flex;
   align-self: center;
@@ -148,13 +149,31 @@
 .sheet-mode [aria-pressed='true'] { color: var(--paper); background: var(--ink); }
 .sheet-mode [aria-pressed='true']:hover { color: var(--paper); }
 .creation-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; padding: .65rem 0 .45rem; margin-bottom: .5rem; }
+.creation-progress:has(> .field-issues) {
+  padding: .55rem .65rem;
+  border-inline-start: 2px solid color-mix(in srgb, var(--error) 50%, var(--paper));
+  background: color-mix(in srgb, var(--error) 8%, var(--paper));
+}
 .creation-progress > .field-issues { margin: 0; padding: 0; list-style: none; }
+.creation-progress > .status:not(.ready), .creation-progress > .field-issues { color: var(--error); }
 .creation-more-issues { color: var(--muted); font-size: .875rem; }
 .creation-more-issues[open] { flex-basis: 100%; }
 .creation-more-issues .field-issues { margin-top: .35rem; }
 .guide-page .section-jump { display: none; }
 .character-heading-play { margin-bottom: .95rem; }
-.draft-reset { margin-top: .5rem; min-height: 2rem; }
+.draft-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+  padding: .35rem .5rem;
+  border: 0;
+  border-radius: 3px;
+  color: var(--muted);
+  background: transparent;
+  white-space: nowrap;
+}
+.draft-reset:hover { color: var(--ink); background: var(--paper); }
 .draft-warning { margin-block: .6rem; }
 .export-pending { margin: 0 0 .75rem; font-size: .9rem; }
 :is(.character-sheet, .library-page) :is(button:disabled, select:disabled) {
@@ -378,7 +397,7 @@
 .guide-index a { color: var(--muted); line-height: 1.25; padding: .38rem .55rem; border-inline-start: 1px solid var(--rule); text-decoration: none; }
 .guide-index a:is(:hover, :focus-visible) { color: var(--accent); background: var(--panel); border-color: var(--accent); }
 .guide-reading { min-width: 0; }
-.library-search-field { display: flex; align-items: center; gap: .5rem; padding: 0 .65rem; border: 1px solid var(--border); border-radius: .25rem; background: var(--paper); }
+.library-search-field { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .65rem; border: 1px solid var(--border); border-radius: .25rem; background: var(--paper); }
 .library-search-field svg { flex: none; color: var(--accent); }
 .library-search-field input { border: 0; background: transparent; padding: .52rem 0; }
 .library-search-field:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -478,17 +497,26 @@
   .masthead .header-actions { gap: .4rem; }
 }
 
+@media (width > 51.25rem) {
+  .masthead-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .masthead .header-actions { justify-self: end; }
+}
+
 @media (42rem < width <= 49rem) {
   .masthead-inner { flex-wrap: wrap; gap: .15rem .5rem; padding-block: .4rem; }
   .masthead-inner .main-nav { order: 2; width: 100%; }
 }
 
-@media (max-width: 49rem) {
+@media (max-width: 49rem), (max-width: 64rem) and (pointer: coarse) {
   .character-heading { grid-template-columns: auto minmax(0, 1fr); }
-  .sheet-mode { grid-column: 1 / -1; justify-self: start; padding: 0; gap: .25rem; border: 0; background: transparent; }
+  .character-heading-actions { grid-column: 1 / -1; justify-self: start; justify-content: flex-start; }
+  .sheet-mode { padding: 0; gap: .25rem; border: 0; background: transparent; }
   .sheet-mode button { min-height: 2.75rem; padding: .35rem .65rem; }
+}
+
+@media (max-width: 49rem) {
   .editor-grid { display: block; }
-  .editor-aside { position: static; max-height: none; overflow: visible; border: 0; padding: 0; margin-bottom: 1.1rem; }
+  .editor-aside { position: static; max-height: none; overflow: visible; border: 0; padding: 0; margin-bottom: .65rem; }
   .editor-overview > summary { display: list-item; min-height: 2.75rem; padding: .6rem 0; font-weight: 650; color: var(--muted); }
   .editor-overview[open] > summary { margin-bottom: .5rem; border-bottom: 1px solid var(--rule); }
   .editor-overview h2 { display: none; }
@@ -523,13 +551,14 @@
   .character-heading h1 { overflow-wrap: anywhere; }
   .character-name svg { top: .36rem; }
   .character-identity-line { font-size: .96rem; }
+  .character-heading-actions { column-gap: .35rem; }
   .sheet-mode button svg { width: .92rem; }
+  .draft-reset { padding-inline: .35rem; font-size: .94rem; }
   .section-jump { margin: 0; }
   .character-sheet .section-heading { margin-bottom: .7rem; padding-bottom: .18rem; }
   .character-sheet #identidade { padding-bottom: .9rem; margin-bottom: 1.05rem; }
   .character-sheet .field-grid.identity-choices { gap: .85rem; }
   .character-sheet .choice-description { font-size: .94rem; line-height: 1.48; }
-  .character-sheet .catalog-autocomplete .MuiOutlinedInput-root { min-height: 2.75rem; }
   .attribute-toolbar { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .attribute-toolbar .rollable-field { width: 100%; }
   .attribute-toolbar[data-has-array='false'] > .dice-button, .stat-grid[data-has-array='false'] { display: none; }
@@ -569,7 +598,7 @@
   .guide-index { display: none; }
   .guide-page .section-jump { display: grid; margin-bottom: .65rem; }
   .reference-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .5rem; margin-bottom: .7rem; }
-  .reference-toolbar :is(.reference-filter-toggle.MuiButton-root, .reference-search .MuiOutlinedInput-root) { min-height: 2.75rem; }
+  .reference-toolbar .reference-filter-toggle.MuiButton-root { min-height: 2.75rem; }
   .reference-toolbar[data-collapsible='false'] .reference-search, .reference-filters, .reference-count { grid-column: 1 / -1; }
   .reference-toolbar .reference-count { padding-block: 0; }
   .reference-filters > .field { flex-basis: calc(50% - .65rem); }

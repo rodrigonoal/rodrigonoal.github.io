@@ -23,7 +23,19 @@ const theme = createTheme({
   components: {
     MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { minHeight: 40 } } },
     MuiTextField: { defaultProps: { size: 'small' } },
-    MuiOutlinedInput: { styleOverrides: { notchedOutline: { borderColor: c.border } } },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          minHeight: '2.75rem',
+          backgroundColor: c.paper,
+          '&.Mui-disabled': {
+            backgroundColor: c.recess,
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: c.border, borderStyle: 'dashed' },
+          },
+        },
+        notchedOutline: { borderColor: c.border },
+      },
+    },
     MuiAutocomplete: {
       styleOverrides: {
         paper: { border: `1px solid ${c.border}` },

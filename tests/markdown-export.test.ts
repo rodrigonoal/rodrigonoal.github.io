@@ -23,18 +23,25 @@ describe('Markdown export', () => {
     expect(pt).toContain('Draconata (Ácido) · Maga · Nível 1')
     expect(pt).toContain('## Resistências')
     expect(pt).toContain('| Adaga | d4 |')
+    expect(pt).toMatch(/^\| Sopro do dragão \| 2d6! \| — \| Cone de 5 m \| — \| (?:Fortitute|Vontade) \d+ \|$/m)
+    expect(pt).toMatch(/^\| Magia \| — \| — \| — \| — \| Arcanismo \d+ \|$/m)
     expect(pt).toMatch(/^- \*\*Agarrar\*\*$/m)
     expect(pt).not.toContain('Um herói agarrado')
     expect(pt).toContain('### Combustão')
     expect(pt).toContain('**Mana Máx. por Feitiço** · 3')
     expect(pt).toContain('## Inventário')
-    expect(pt.match(/\*\*Conjuração\*\*/g)).toHaveLength(1)
+    expect(pt).not.toContain('**Conjuração**')
+    expect(pt.split('\n').filter((line) => line.startsWith('## '))).toEqual([
+      '## Atributos', '## Recursos', '## Velocidades', '## Resistências', '## Perícias', '## Ataques',
+      '## Inventário', '## Modificadores e sentidos', '## Regras dos ataques', '## Traços e habilidades', '## Talentos', '## Feitiços',
+    ])
 
     const en = serializeMarkdown(wizard, true)
     expect(en).toContain('Draken (Acid) · Wizard · Level 1')
     expect(en).toContain('## Saves')
     expect(en).toContain('### Burn')
     expect(en).toContain('**Damage** · Fire')
+    expect(en).toMatch(/^\| Magic \| — \| — \| — \| — \| Arcana \d+ \|$/m)
     expect(en).toMatch(/^- \*\*Grapple\*\*$/m)
     expect(en).not.toContain('A grappled Hero')
     expect(filename(wizard.name, 'md')).toBe('erica-aventureira-vagabond.md')

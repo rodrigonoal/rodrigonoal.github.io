@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Clover, Feather, Heart, PencilLine, Shield, Sparkles, Swords } from 'lucide-react'
+import { Clover, Feather, Heart, PencilLine, RotateCcw, Shield, Sparkles, Swords } from 'lucide-react'
 import { draconicName } from '../catalog/draconic'
 import { glossary } from '../catalog/glossary'
 import type { Character } from '../domain/character'
@@ -8,8 +8,8 @@ import { displayName, useLanguage, useT } from './language'
 
 export type SheetMode = 'create' | 'play'
 
-export function CharacterHeader({ state, sheet, change, mode, switchMode }: SheetProps & {
-  mode: SheetMode; switchMode: (mode: SheetMode) => void
+export function CharacterHeader({ state, sheet, change, mode, switchMode, onReset }: SheetProps & {
+  mode: SheetMode; switchMode: (mode: SheetMode) => void; onReset?: () => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -33,9 +33,14 @@ export function CharacterHeader({ state, sheet, change, mode, switchMode }: Shee
       </div>}
       {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
     </div>
-    <div className="sheet-mode" role="group" aria-label={t('Modo da ficha', 'Sheet view')}>
-      <button type="button" aria-pressed={mode === 'create'} onClick={() => switchMode('create')}><Feather size={17} aria-hidden="true" />{t('Criar', 'Create')}</button>
-      <button type="button" aria-pressed={mode === 'play'} onClick={() => switchMode('play')}><Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}</button>
+    <div className="character-heading-actions">
+      <div className="sheet-mode" role="group" aria-label={t('Modo da ficha', 'Sheet view')}>
+        <button type="button" aria-pressed={mode === 'create'} onClick={() => switchMode('create')}><Feather size={17} aria-hidden="true" />{t('Criar', 'Create')}</button>
+        <button type="button" aria-pressed={mode === 'play'} onClick={() => switchMode('play')}><Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}</button>
+      </div>
+      {onReset && <button className="draft-reset" type="button" onClick={onReset}>
+        <RotateCcw size={16} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}
+      </button>}
     </div>
   </header>
 }
