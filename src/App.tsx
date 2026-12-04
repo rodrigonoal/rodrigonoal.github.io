@@ -10,10 +10,15 @@ import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, Info, LibraryBig } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
+import { confirmAdvance } from './domain/advance'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
 import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
+import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './domain/play'
+import type { PlayAction } from './domain/play'
+import { initialProgress, recordProgress } from './domain/progress'
+import type { LevelChoices, ProgressAction } from './domain/progress'
 import type { Decisions, Issue, Skill } from './domain/choices'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
@@ -32,6 +37,8 @@ import { catalogForPage, referenceLabels, referencePages, RulesReference } from 
 import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayDetails, PlayMagic, PlaySkills, usePinnedSkills } from './sheet/PlayDetails'
+import { PlayResources } from './sheet/PlayResources'
+import { PlayProgress } from './sheet/PlayProgress'
 import { feetToMeters, formatDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
 
@@ -48,12 +55,28 @@ type Editor = {
   removed: { pt: string; en: string }[]
   undo?: { state: Decisions; pins?: readonly Skill[] }
 }
-type Edit = { patch: Partial<Decisions>; pins?: readonly Skill[] } | 'undo' | 'reset'
+type Edit = { patch: Partial<Decisions>; pins?: readonly Skill[] } | { play: PlayAction } | { progress: ProgressAction }
+  | { advance: { level: number; choices: LevelChoices } } | 'undo' | 'reset'
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
   if (action === 'undo') return editor.undo ? { state: editor.undo.state, removed: [] } : editor
+  if ('play' in action) {
+    const previous = editor.state.play ?? initialPlay
+    const play = applyPlayAction(previous, deriveCharacter(editor.state), action.play)
+    return play === previous ? editor : { state: { ...editor.state, play }, removed: [] }
+  }
+  if ('progress' in action) {
+    const previous = editor.state.progress ?? initialProgress
+    const progress = recordProgress(previous, action.progress)
+    return progress === previous ? editor : { state: { ...editor.state, progress }, removed: [] }
+  }
+  if ('advance' in action) {
+    const state = confirmAdvance(editor.state, action.advance.level, action.advance.choices)
+    return state === editor.state ? editor : { state, removed: [] }
+  }
   const updated = revise(editor, action.patch)
+  if (updated.state.play) updated.state.play = reconcilePlay(updated.state.play, deriveCharacter(updated.state))
   return updated.removed.length ? { ...updated, undo: { state: editor.state, pins: action.pins } } : updated
 }
 
@@ -200,7 +223,9 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   return { state, removed }
 }
 
-function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 'sheet'> & { play?: boolean; compact?: boolean }) {
+function Resources({ sheet, play = false, compact = false, currentSpeed }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; compact?: boolean; currentSpeed?: number | null
+}) {
   const language = useLanguage()
   const t = useT()
   const movement = (id: string, name: string, value: number | null, unit: string, note: string) => ({
@@ -209,16 +234,18 @@ function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 's
   })
   const distance = (feet: number | null) => feet === null || language === 'en' ? feet : feetToMeters(feet)
   const distancePerTurn = t('metros por turno', 'feet per turn')
+  const speed = currentSpeed === undefined ? sheet.speed : currentSpeed
   const speedNote = sheet.gear.restrained
     ? t('Contido. Sua velocidade é 0.', 'Restrained. Your speed is 0.')
+    : speed === 0 ? t('Sua velocidade atual é 0.', 'Your current Speed is 0.')
     : sheet.speedBase !== null && sheet.speedBonus > 0
       ? t('Inclui os bônus de velocidade do personagem.', `${sheet.speedBase} base + ${sheet.speedBonus} bonus.`)
       : t('Distância que você pode andar no turno.', 'Distance you can walk on your turn.')
   const movementItems = [
-    movement('speed', t('Combate', 'Combat'), distance(sheet.speed), distancePerTurn, speedNote),
+    movement('speed', t('Combate', 'Combat'), distance(speed), distancePerTurn, speedNote),
     movement('crawl', t('Exploração', 'Crawl'), distance(sheet.crawl), t('metros por cena', 'feet per scene'),
       t('Distância de exploração por cena. Até 3 × a velocidade base determinada pela Destreza.', 'Exploration distance per scene. Up to 3 × base speed, which is determined by Dexterity.')),
-    movement('travel', t('Viagem', 'Travel'), sheet.travel, t('milhas por jornada', 'miles per shift'),
+    movement('travel', t('Viagem', 'Travel'), speed === null ? null : speed / 5, t('milhas por jornada', 'miles per shift'),
       t('Ritmo normal, calculado a partir da velocidade em combate.', 'Normal pace. Combat speed ÷ 5.')),
   ]
   const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1
@@ -232,7 +259,7 @@ function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 's
     {play && <SaveTooltips saves={sheet.saves} />}
     {compact ? <details className="reference play-speed">
       <summary><span>{t('Velocidade', 'Speed')}</span>
-        <strong>{sheet.speed === null ? '—' : `${formatDistance(sheet.speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
+        <strong>{speed === null ? '—' : `${formatDistance(speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
       </summary>
       <p>{speedNote}</p>
       <TooltipGroup className="movement-grid" items={movementItems.slice(1)} />
@@ -356,6 +383,8 @@ export default function App() {
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
+  const creation = useMemo(() => mode === 'create' && sheet.level > 1
+    ? deriveCharacter({ ...state, progress: undefined }) : sheet, [mode, sheet, state])
   const lastDraft = useRef(state)
   useEffect(() => {
     if (lastDraft.current === state) return
@@ -379,8 +408,9 @@ export default function App() {
     if (target !== null && target.id !== page) target.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [page])
-  const props = { state, sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
-  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} /></div>
+  const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
+  const play = state.play ?? initialPlay
+  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} currentSpeed={playResources(play, sheet).speed} /></div>
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -455,7 +485,7 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} mode={mode} switchMode={setMode} onReset={state === initialDecisions ? undefined : () => {
+        <CharacterHeader {...props} sheet={sheet} mode={mode} switchMode={setMode} onReset={state === initialDecisions ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
         }} />
@@ -500,7 +530,10 @@ export default function App() {
             <Combat {...props} />
           </div>
         </div> : <>
-          <ResourceStrip sheet={sheet} />
+          <PlayResources sheet={sheet} state={play} act={(action) => dispatch({ play: action })}>
+            <PlayProgress character={state} sheet={sheet} state={state.progress ?? initialProgress}
+              act={(action) => dispatch({ progress: action })} confirm={(level, choices) => dispatch({ advance: { level, choices } })} />
+          </PlayResources>
           <div className="play-grid">
             {narrowPlay && playSaves}
             <div className="play-primary">

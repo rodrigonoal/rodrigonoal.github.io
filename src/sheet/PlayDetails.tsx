@@ -108,7 +108,7 @@ export function PlayDetails({ sheet }: { sheet: Character }) {
   const entries = [
     ...sheet.traits.map((entry) => ({ ...entry, name: displayName(language, entry), text: traitText(entry, sheet.draconicElement, english) })),
     ...[...sheet.features, ...sheet.perks.map(({ entry }) => entry)].map((entry) =>
-      ({ ...entry, name: displayName(language, entry), text: english ? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text })),
+      ({ ...entry, name: displayName(language, entry), text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text })),
   ]
   return <div className="play-details">
     <details className="reference" id="equipamento-jogo">

@@ -4,6 +4,10 @@ import { deriveAbilities } from './abilities';
 import { baseMovement, deriveGear } from './gear';
 import { check, elements, skillIds, skills, statIds, stats } from './choices';
 import type { Decisions, Issue, IssueReporter, Stat } from './choices';
+import { classGrowth, maxHpForLevel } from './progress';
+import type { LevelChoices } from './progress';
+import classReference from '../catalog/class-reference.json';
+import type { Feature, HeroClass } from '../catalog/people';
 
 export const coreRules = [
 	{
@@ -107,18 +111,30 @@ function save(
 	};
 }
 
-export function deriveCharacter(state: Decisions) {
+export function classFeaturesAt(entry: HeroClass | undefined, level: number): Feature[] {
+	if (!entry) return [];
+	const reference: { name: string; levels: number[]; title?: string; pt?: string; en: string }[] =
+		classReference[entry.id as keyof typeof classReference]?.features ?? [];
+	const unlocked = reference.filter(({ levels }) => levels[0] > 1 && levels[0] <= level);
+	return [...entry.features, ...unlocked.map(({ name, title, pt, en }) => ({
+		id: `${entry.id}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+		page: entry.page, original: name, name: title ?? name, text: pt ?? en, englishText: en,
+	}))];
+}
+
+export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const issues: Issue[] = [];
 	const addIssue: IssueReporter = (area, field, text, severity = 'pending') =>
 		issues.push({ area, field, text, severity });
-	const abilities = deriveAbilities(state, addIssue);
+	const abilities = deriveAbilities(state, addIssue, preview);
 	const gear = deriveGear(state, abilities, addIssue);
-	const { ancestry, heroClass, attributes, bonuses, countPerk } = abilities;
+	const { ancestry, heroClass, attributes, bonuses, countPerk, level } = abilities;
 	const { might, dexterity, awareness, reason, presence, luck } = attributes;
-	const hp = might === undefined ? null : might + countPerk('tough');
+	const hp = maxHpForLevel(might, level, countPerk('tough'));
 	const speedBase = baseMovement(dexterity);
 	const speedBonus =
-		5 * (countPerk('skirmisher') + countPerk('treads-lightly'));
+		5 * (countPerk('skirmisher') + countPerk('treads-lightly')
+			+ (heroClass?.id === 'barbarian' || heroClass?.id === 'hunter' ? Math.floor((level + 2) / 4) : 0));
 	const speed =
 		speedBase === null || gear.restrained === null
 			? null
@@ -153,21 +169,24 @@ export function deriveCharacter(state: Decisions) {
 		);
 
 	const formulas = [];
-	const maxFormulas = heroClass?.formulae?.count ?? 0;
-	const maxPrice = (heroClass?.formulae?.maxSilver ?? 0) * 100;
+	const startingFormulas = heroClass?.formulae?.count ?? 0;
+	const startingPrice = (heroClass?.formulae?.maxSilver ?? 0) * 100;
+	const grownFormulas = heroClass && classGrowth(heroClass, level).formulae;
+	const maxFormulas = grownFormulas?.count ?? 0;
+	const maxPrice = (grownFormulas?.maxSilver ?? 0) * 100;
 	const eligible = maxFormulas
 		? alchemyItems.filter(({ price }) => price <= maxPrice)
 		: [];
 	const used = new Set<string>();
-	if (maxFormulas) {
+	if (startingFormulas) {
 		for (const id of state.formulas) {
 			if (!id) continue;
 			const item = formulaById.get(id);
 			if (
 				!item ||
-				item.price > maxPrice ||
+				item.price > startingPrice ||
 				used.has(id) ||
-				formulas.length >= maxFormulas
+				formulas.length >= startingFormulas
 			) {
 				addIssue(
 					'alquimia',
@@ -180,7 +199,7 @@ export function deriveCharacter(state: Decisions) {
 				used.add(id);
 			}
 		}
-		const remaining = maxFormulas - formulas.length;
+		const remaining = startingFormulas - formulas.length;
 		if (remaining > 0)
 			addIssue(
 				'alquimia',
@@ -194,6 +213,20 @@ export function deriveCharacter(state: Decisions) {
 			'As fórmulas estão sem uma fonte de aprendizado ativa.',
 			'error',
 		);
+	const learnFormula = (choice: string | undefined, next: number) => {
+		const prior = heroClass && classGrowth(heroClass, next - 1).formulae;
+		const gained = heroClass && classGrowth(heroClass, next).formulae;
+		const options = prior && gained && gained.count > prior.count
+			? alchemyItems.filter(({ id, price }) => price <= gained.maxSilver * 100 && !used.has(id)) : [];
+		if (choice !== undefined || options.length) {
+			const formula = options.find(({ id }) => id === choice);
+			if (formula) { formulas.push(formula); used.add(formula.id); }
+			else addIssue('progressao', `level-${next}-formula`, `Nível ${next} · Escolha uma fórmula disponível.`, choice === undefined ? 'pending' : 'error');
+		}
+		return options;
+	};
+	state.progress?.advances?.forEach(({ choices }, index) => learnFormula(choices.formula, index + 2));
+	const formulaOptions = preview && learnFormula(preview.formula, level);
 
 	const skillsList = skillIds.map((id) => {
 		const { name, stat, text } = skills[id];
@@ -284,7 +317,7 @@ export function deriveCharacter(state: Decisions) {
 		},
 	];
 	const traits = ancestry?.features ?? [];
-	const features = heroClass?.features ?? [];
+	const features = classFeaturesAt(heroClass, level);
 	const rulings = [...gear.rulingNotes];
 	if (state.rulings.ancestryGrant === 'grant-without-training')
 		rulings.push(ancestryGrantRulings[1].name);
@@ -312,6 +345,10 @@ export function deriveCharacter(state: Decisions) {
 			name: 'Natação',
 			text: 'Ignore terreno difícil causado por líquidos.',
 		});
+	if (heroClass?.id === 'hunter' && level >= 2) {
+		if (!modes.some(({ name }) => name === 'Escalada')) modes.push({ name: 'Escalada', text: 'Ignore terreno difícil causado por escalada.' });
+		if (!modes.some(({ name }) => name === 'Natação')) modes.push({ name: 'Natação', text: 'Ignore terreno difícil causado por líquidos.' });
+	}
 
 	return {
 		...abilities,
@@ -354,6 +391,7 @@ export function deriveCharacter(state: Decisions) {
 		maxFormulas,
 		maxPrice,
 		eligible,
+		formulaOptions,
 		craftLimit,
 	};
 }

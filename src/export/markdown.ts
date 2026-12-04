@@ -53,6 +53,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   ]
   if (recursos.mana !== null) resources.push(['Mana', `${recursos.mana.atual} / ${recursos.mana.maximo}`])
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
+  if (recursos.concentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.concentracao.nome])
   section(t('Recursos', 'Resources'), facts(resources))
   section(t('Velocidades', 'Speed'), facts([
     [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],

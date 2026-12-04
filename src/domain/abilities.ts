@@ -6,6 +6,8 @@ import { objectSpellRulings, spells } from '../catalog/magic'
 import type { Spell } from '../catalog/magic'
 import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './choices'
 import type { Decisions, IssueReporter, PerkDecision, Skill, Stat } from './choices'
+import { classGrowth } from './progress'
+import type { LevelChoices } from './progress'
 
 export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
 export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
@@ -62,7 +64,7 @@ export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignor
   return missing
 }
 
-export function deriveAbilities(state: Decisions, issue: IssueReporter) {
+export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?: LevelChoices) {
   const ancestry = namedForCharacter(ancestries.find(({ id }) => id === state.ancestry), state.gender)
   const heroClass = namedForCharacter(classes.find(({ id }) => id === state.heroClass), state.gender)
   if (!ancestry) issue('identidade', 'ancestry', 'Escolha uma ancestralidade.', state.ancestry ? 'error' : 'pending')
@@ -209,6 +211,18 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter) {
     return missing
   }
 
+  const admit = (entry: Perk, slot: PerkSlot, decision: PerkDecision) => {
+    const variant = decision.variant
+    if (entry.choice === 'attribute') addStat(variant as Stat, entry.name)
+    if (entry.choice === 'training') train(variant as Skill, entry.name)
+    if (entry.choice === 'spell') {
+      const shared = facts.known.get(variant!)
+      if (shared) shared.secretSource = entry.name
+      else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, options: secretSkills })
+    }
+    acquired.push({ entry, source: slot.label, slot: slot.id, decision })
+  }
+
   // Only admitted choices add facts. Each pass must admit a new choice, so a cycle cannot support itself.
   const trainedSlots = new Set<number>()
   const admitted = new Set<string>()
@@ -226,15 +240,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter) {
       const decision = state.perks[slot.id]
       const entry = decision && perkById.get(decision.id)
       if (!entry || admitted.has(slot.id) || reasons(entry, slot, decision).length) continue
-      const variant = decision.variant
-      if (entry.choice === 'attribute') addStat(variant as Stat, entry.name)
-      if (entry.choice === 'training') train(variant as Skill, entry.name)
-      if (entry.choice === 'spell') {
-        const shared = facts.known.get(variant!)
-        if (shared) shared.secretSource = entry.name
-        else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, options: secretSkills })
-      }
-      acquired.push({ entry, source: slot.label, slot: slot.id, decision })
+      admit(entry, slot, decision)
       admitted.add(slot.id)
       progress = true
     }
@@ -269,6 +275,76 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter) {
     if (!slots.some((slot) => slot.id === id)) issue('habilidades', `perk-${id}`, 'Este talento está sem uma concessão ativa.', 'error')
   }
 
+  const advance = (choices: LevelChoices, level: number) => {
+    const source = `Nível ${level}`
+    const report = (field: keyof LevelChoices, present: unknown, pt: string) => {
+      issue('progressao', `level-${level}-${field}`, `${source} · ${pt}`, present === undefined ? 'pending' : 'error')
+    }
+    const beforeTraining = trainingCount() ?? 0
+    const statOptions = level % 2 === 0 ? statIds.filter((stat) => (attributes[stat] ?? 7) < 7) : []
+    if (choices.stat !== undefined || statOptions.length) {
+      if (choices.stat && statOptions.includes(choices.stat)) addStat(choices.stat, source)
+      else report('stat', choices.stat, 'Escolha um atributo abaixo de 7 para aumentar.')
+    }
+
+    const previousCasting = heroClass && classGrowth(heroClass, level - 1).casting
+    const currentCasting = heroClass && classGrowth(heroClass, level).casting
+    const spellOptions = previousCasting && currentCasting && currentCasting.spells > previousCasting.spells
+      ? spells.filter((entry) => !facts.known.has(entry.id)) : []
+    if (choices.spell !== undefined || spellOptions.length) {
+      const chosen = spellOptions.find(({ id }) => id === choices.spell)
+      if (chosen && heroClass) facts.known.set(chosen.id, { entry: chosen, source: heroClass.name, skill: classSkill })
+      else report('spell', choices.spell, 'Escolha um feitiço de classe que você ainda não conheça.')
+    }
+
+    const opportunities: { field: 'perk' | 'fightingStyle'; slot: PerkSlot }[] = []
+    if (level % 2 === 1) opportunities.push({ field: 'perk', slot: { id: `level-${level}`, label: source, mode: 'normal' } })
+    else if (choices.perk !== undefined) report('perk', choices.perk, 'Este nível não concede um talento geral.')
+    if (heroClass?.id === 'fighter' && level % 4 === 0) {
+      opportunities.push({ field: 'fightingStyle', slot: { id: `level-${level}-fighter`, label: `Estilo de combate · ${source}`, mode: 'fighter' } })
+    } else if (choices.fightingStyle !== undefined) report('fightingStyle', choices.fightingStyle, 'Este nível não concede um Estilo de combate.')
+
+    const admitted = new Set<string>()
+    let trainingUsed = false
+    for (let changed = true; changed;) {
+      changed = false
+      if (!trainingUsed && choices.training && validSkill(choices.training) && !facts.trained.has(choices.training)
+        && (trainingCount() ?? 0) > beforeTraining) {
+        train(choices.training, `Razão · ${source}`)
+        trainingUsed = true
+        changed = true
+      }
+      for (const { field, slot } of opportunities) {
+        const decision = choices[field]
+        const entry = decision && perkById.get(decision.id)
+        if (!decision || !entry || admitted.has(slot.id) || reasons(entry, slot, decision).length) continue
+        admit(entry, slot, decision)
+        admitted.add(slot.id)
+        changed = true
+      }
+    }
+    const trainingOptions = (trainingCount() ?? 0) > beforeTraining
+      ? skillIds.filter((id) => !facts.trained.has(id) || trainingUsed && id === choices.training) : []
+    if (!trainingUsed && (choices.training !== undefined || trainingOptions.length)) {
+      report('training', choices.training, 'Escolha uma perícia sem treino para a vaga de Razão.')
+    }
+    const advancePerks = opportunities.map(({ field, slot }) => {
+      const decision = choices[field]
+      if (!admitted.has(slot.id)) report(field, decision, 'Escolha um talento e cumpra seus requisitos e escolhas.')
+      return {
+        field,
+        options: perks.filter((entry) => (admitted.has(slot.id) && entry.id === decision?.id) || !reasons(entry, slot).length),
+      }
+    })
+    return { statOptions, spellOptions, trainingOptions, perks: advancePerks }
+  }
+
+  const advances = state.progress?.advances ?? []
+  advances.forEach(({ choices }, index) => advance(choices, index + 2))
+  const previewChoices = preview && advance(preview, advances.length + 2)
+  const level = advances.length + 1 + Number(preview !== undefined)
+  const advancedCasting = heroClass && classGrowth(heroClass, level).casting
+
   const secrets = countPerk('secret-of-mana')
   const castProfile = (skill: Skill, source: string, discount?: number) => ({
     id: skill, name: skillName(skill), source, discount, difficulty: check(attributes[skills[skill].stat], facts.trained.has(skill)),
@@ -293,8 +369,9 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter) {
     perks: acquired, perkSlots: slots, spellSlots, spells: spellList, overlap: Boolean(overlapSource), overlapSource, overlapRuling,
     classReplacementSource, multipleOverlap: elfOverlap && Boolean(secretOverlap), objectRulingCandidates,
     elfSkill, castingSkill: classSkill ?? elfSkill,
-    mana: casting || secrets ? (casting?.mana ?? 0) + 2 * secrets : null,
-    castMax: casting || secrets ? (casting?.castMax ?? 0) + secrets : null,
+    level, previewChoices,
+    mana: advancedCasting || secrets ? (advancedCasting?.mana ?? 0) + 2 * secrets : null,
+    castMax: advancedCasting || secrets ? (advancedCasting?.castMax ?? 0) + secrets : null,
     countPerk, perkReasons: (perk: Perk, slot: PerkSlot) => reasons(perk, slot),
   }
 }

@@ -1,18 +1,12 @@
 import classReference from '../catalog/class-reference.json'
 import { startingPacks } from '../catalog/gear'
 import type { HeroClass } from '../catalog/people'
-import { money, skills, stats } from '../domain/choices'
+import { coin, money, skills, stats } from '../domain/choices'
 import type { Skill, Stat } from '../domain/choices'
+import { classGrowth } from '../domain/progress'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { ClassIndicators } from './ClassIndicators'
 import { MechanicalText } from './MechanicalText'
-
-type Progression = {
-  level: number
-  alchemy?: number[]
-  casting?: number[]
-  sneakAttack?: string
-}
 
 const actions: Record<string, string> = {
   'Use (Craft & Attack)': 'Usar (fabricar e atacar)',
@@ -74,7 +68,6 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
     }
   })
 
-  const progression: Progression[] = data.progression
   const columns = entry.casting ? [t('Feitiços', 'Spells'), 'Mana', t('Mana Máx. por Feitiço', 'Cast max')]
     : entry.formulae ? [t('Fórmulas', 'Formulas'), t('Valor máximo', 'Max value')]
     : entry.id === 'rogue' ? [t('Ataque furtivo', 'Sneak Attack')] : []
@@ -90,13 +83,14 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
         <table className="reference-progression">
           <thead><tr><th scope="col">{t('Nível', 'Level')}</th><th scope="col">{t('Ganhos', 'Gains')}</th>
             {columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-          <tbody>{progression.map(({ level, casting, alchemy, sneakAttack }) => {
+          <tbody>{data.progression.map(({ level }) => {
+            const { casting, formulae, sneakAttackDice } = classGrowth(entry, level)
             const gains = features.filter(({ levels }) => levels.includes(level)).map(({ title }) => title)
             if (level > 1 && level % 2 === 1) gains.push(t('Talento à escolha', 'Perk of your choice'))
             return <tr key={level}><th scope="row">{level}</th><td>{gains.join(' · ')}</td>
-              {casting?.map((value, index) => <td key={columns[index]}>{value}</td>)}
-              {alchemy && <><td>{alchemy[0]}</td><td>{money(alchemy[1], language === 'en')}</td></>}
-              {sneakAttack && <td>{sneakAttack}</td>}
+              {casting && <><td>{casting.spells}</td><td>{casting.mana}</td><td>{casting.castMax}</td></>}
+              {formulae && <><td>{formulae.count}</td><td>{money(formulae.maxSilver * coin.silver, language === 'en')}</td></>}
+              {sneakAttackDice !== undefined && <td>{sneakAttackDice}d4</td>}
             </tr>
           })}</tbody>
         </table>

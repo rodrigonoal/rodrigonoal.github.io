@@ -29,6 +29,7 @@ export interface Feature {
 	original: string;
 	page: number;
 	text: string;
+	englishText?: string;
 }
 
 export interface Perk extends Feature {

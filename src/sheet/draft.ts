@@ -1,5 +1,7 @@
 import { arrays, initialDecisions } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
+import { isPlayState } from '../domain/play'
+import { isProgressState } from '../domain/progress'
 
 const key = 'vagabond-character-draft'
 
@@ -32,7 +34,8 @@ export function readDraft(): Decisions {
         && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
       && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
       && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)))
-    if (valid) return choices
+    if (valid) return { ...choices, play: isPlayState(choices.play) ? choices.play : undefined,
+      progress: isProgressState(choices.progress) ? choices.progress : undefined }
   } catch { /* An unreadable draft must not prevent use of the builder. */ }
   return initialDecisions
 }

@@ -152,6 +152,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     ]] },
     layout: grid,
   })
+  if (recursos.concentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), recursos.concentracao.nome]]))
   const movement: Content = {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([
       [t('Combate', 'Combat'), distance(movimento.efetivoPes)],

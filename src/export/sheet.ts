@@ -12,6 +12,7 @@ import { coreRules, deriveCharacter } from '../domain/character'
 import { attackCrit } from '../domain/gear'
 import { beingTypes, money, skills, stats } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
+import { initialPlay, playResources } from '../domain/play'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
 
@@ -26,14 +27,23 @@ export function publicEntry<T extends { page: number; original: string; aliases?
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
-  ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})` : source)
+  ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})`
+    : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 
 function sheetPayload(state: Decisions, english: boolean) {
   const sheet = deriveCharacter(state)
   if (!sheet.ready) throw new Error('Complete as pendências da ficha antes de exportar.')
   const { ancestry, heroClass, gear } = sheet
+  const play = state.play ?? initialPlay
+  const current = playResources(play, sheet)
+  const speed = state.play ? current.speed : sheet.speed
+  const conditions = english ? sheet.conditions.map(({ id }) => ({ id, ...statusRules.restrained.en })) : sheet.conditions
+  const activeConditions = [...current.conditions].filter((id) => !conditions.some((condition) => condition.id === id))
+    .map((id) => ({ id, ...statusRules[id][english ? 'en' : 'pt'] }))
   const { magic, alchemy } = exportMagic(sheet, english)
-  const feature = (entry: typeof sheet.traits[number]) => ({ ...publicEntry(entry), ...(english ? { name: entry.original, text: englishPeopleText[`${entry.page}:${entry.original}`] } : {}) })
+  const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
+    ...publicEntry(entry), ...(english ? { name: entry.original, text: englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text } : {}),
+  })
   const sourceName = (source: string) => english ? namedSource(source) : source
   const shownName = (entry: { name: string; original: string } | undefined) => english ? entry?.original : entry?.name
   const talents = sheet.perks.map(({ entry, source, slot, decision }) => {
@@ -64,16 +74,18 @@ function sheetPayload(state: Decisions, english: boolean) {
   return {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
-      nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: 1, xp: 0,
+      nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: sheet.level, xp: state.progress?.xp ?? 0,
       ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size },
       classe: { id: heroClass?.id, nome: shownName(heroClass) }, tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize, notas: state.notes,
     },
+    ...(state.progress && { progressao: { metodo: state.progress.method, marcos: state.progress.milestones, avancos: state.progress.advances } }),
     recursos: {
-      pv: { atual: sheet.hp, maximo: sheet.hp }, armadura: gear.armorRating, sorte: { atual: sheet.luck, atributo: sheet.luck },
-      mana: sheet.mana === null ? null : { atual: sheet.mana, maximo: sheet.mana }, limiteDeConjuracao: sheet.castMax,
-      fadiga: 0, condicoes: english ? sheet.conditions.map(({ id }) => ({ id, ...statusRules.restrained.en })) : sheet.conditions,
+      pv: { atual: current.hp, maximo: current.maxHp }, armadura: gear.armorRating, sorte: { atual: current.luck, atributo: sheet.luck },
+      mana: sheet.mana === null ? null : { atual: current.mana, maximo: sheet.mana }, limiteDeConjuracao: sheet.castMax,
+      fadiga: play.fatigue, condicoes: state.play ? [...conditions, ...activeConditions] : conditions,
+      ...(current.focus && { concentracao: { id: current.focus.id, nome: shownName(current.focus) } }),
     },
-    movimento: { basePes: sheet.speedBase, bonusPes: sheet.speedBonus, efetivoPes: sheet.speed, exploracaoPes: sheet.crawl, viagemMilhasPorJornada: sheet.travel, modos: english ? sheet.modes.map(localizeMode) : sheet.modes },
+    movimento: { basePes: sheet.speedBase, bonusPes: sheet.speedBonus, efetivoPes: speed, exploracaoPes: sheet.crawl, viagemMilhasPorJornada: speed === null ? null : speed / 5, modos: english ? sheet.modes.map(localizeMode) : sheet.modes },
     sentidos: english ? sheet.senses.map(() => ({ name: 'Darksight', text: 'You can see in darkness.' })) : sheet.senses,
     resistencias: sheet.resistance && state.resistance ? [english ? `Half damage from ${englishElements[state.resistance]}.` : `Metade do dano de ${sheet.resistance.toLocaleLowerCase('pt-BR')}.`] : [],
     imunidades: [], fraquezas: sheet.weaknesses.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),

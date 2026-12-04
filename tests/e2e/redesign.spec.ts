@@ -332,9 +332,9 @@ test.describe('conjurador no celular', () => {
 			'Elfo · Cavaleiro Arcano',
 		);
 		await expect(page.locator('.metric-mana')).toContainText(
-			'Mana inicial',
+			'Mana',
 		);
-		await expect(page.locator('.metric-mana dd')).toHaveText('2');
+		await expect(page.locator('.metric-mana dd')).toHaveText('2 / 2');
 		const resourceRows = await page
 			.locator('.resource-summary-play .hero-metric')
 			.evaluateAll((metrics) =>

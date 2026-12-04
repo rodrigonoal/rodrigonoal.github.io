@@ -143,7 +143,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const wornBackpack = getWorn(state.backpack, 'backpack')
   const wornClothing = getWorn(state.clothing, 'clothing')
 
-  let total = 0
+  let total = state.play?.fatigue ?? 0
   let unknownOccupancy = false
   for (const line of lines.values()) {
     const { item } = line
@@ -170,7 +170,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     total += line.occupancy
   }
   const might = abilities.attributes.might
-  const slotBonus = 2 * abilities.countPerk('pack-mule') + (abilities.heroClass?.slotsBonus ?? 0)
+  const classSlots = (abilities.heroClass?.slotsBonus ?? 0) * (abilities.heroClass?.id === 'merchant' ? 1 + Math.floor((abilities.level - 1) / 3) : 1)
+  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots
   const capacityBase = might === undefined ? null : inventoryRules.baseSlots + might
   const capacity = capacityBase === null ? null : capacityBase + slotBonus + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0)
   if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
@@ -286,7 +287,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   return {
     id, name, damage, alternativeDamage, range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
-    critic: 20 - Number(active.includes('keen')),
+    critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
     criticEffect: attackCrit.pt,
     properties: [...properties].map((id) => ({ id, ...weaponProperties[id], active: active.includes(id) })),
     skills: profile.skills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),

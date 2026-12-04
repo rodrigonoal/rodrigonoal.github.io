@@ -32,7 +32,8 @@ export const skillOptions = (english: boolean) => skillIds.map((id) => {
   return { id, name: `${english ? englishSkills[id] : name} [${abbreviation}]` }
 })
 
-export function englishIssue({ field, severity }: Issue) {
+export function englishIssue({ area, field, severity }: Issue) {
+  if (area === 'progressao') return `Review the advancement choice for level ${field.split('-')[1]}.`
   if (field === 'ancestry') return 'Choose an ancestry.'
   if (field === 'resistance') return 'Choose the Draken’s element.'
   if (field === 'heroClass') return 'Choose a class.'
@@ -227,7 +228,8 @@ const localizedPerkSlots: Record<string, string> = { initial: 'Starting perk', a
 export function englishSource(source: string): string {
   return englishPeopleNames.get(source)
     ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
-    ?? (source.startsWith('Talento de ') ? `Class perk (${englishSource(source.slice('Talento de '.length))})` : source)
+    ?? (source.startsWith('Talento de ') ? `Class perk (${englishSource(source.slice('Talento de '.length))})`
+      : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 }
 
 export function Abilities({ state, sheet, change }: SheetProps) {

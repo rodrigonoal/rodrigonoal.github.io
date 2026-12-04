@@ -1,4 +1,6 @@
 import { glossary } from '../catalog/glossary'
+import type { PlayState } from './play'
+import type { ProgressState } from './progress'
 
 export const stats = glossary.stats
 
@@ -71,6 +73,8 @@ export type Decisions = {
   focusHand?: Hand
   ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'>
   rulings: Record<string, string>
+  play?: PlayState
+  progress?: ProgressState
 }
 
 export const initialDecisions: Decisions = {
@@ -79,7 +83,7 @@ export const initialDecisions: Decisions = {
   purchases: [], stored: {}, armor: '', clothing: 'casual-clothes', backpack: '', weapons: [], rulings: {},
 }
 
-export type Area = 'identidade' | 'atributos' | 'treinos' | 'habilidades' | 'magia' | 'alquimia' | 'equipamento'
+export type Area = 'identidade' | 'atributos' | 'treinos' | 'habilidades' | 'magia' | 'alquimia' | 'equipamento' | 'progressao'
 export type Issue = { area: Area; field: string; text: string; severity: 'pending' | 'error' }
 export type IssueReporter = (area: Area, field: string, text: string, severity?: Issue['severity']) => void
 
