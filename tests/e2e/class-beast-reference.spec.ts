@@ -53,7 +53,7 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
   await expect(page.getByRole('dialog').getByText('Matéria-prima', { exact: false }).last()).toBeVisible()
 })
 
-test('mostra os ícones das feras e abre fichas completas no celular', async ({ page }) => {
+test('mostra as formas desbloqueadas por nível, com veneno e porte de montaria', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/#referencia')
   await page.getByRole('navigation', { name: 'Catálogos de regras' }).getByRole('link', { name: 'Feras' }).click()
@@ -74,6 +74,8 @@ test('mostra os ícones das feras e abre fichas completas no celular', async ({ 
   const thunderfoot = page.getByRole('button', { name: 'Ver ficha de Pé-de-trovão' })
   await expect(mastodon).toHaveCount(0)
   await level.selectOption('2')
+  await expect(page.getByText('Formas liberadas neste nível · 2–3 DV')).toBeVisible()
+  await expect(cards.getByRole('heading', { name: 'Coruja', exact: true })).toHaveCount(0)
   await expect(cards.getByRole('heading', { name: 'Aranha gigante', exact: true })).toHaveCount(0)
   const crocodile = markers('Jacaré ou crocodilo')
   await expect(crocodile.nth(0)).toHaveAccessibleName('Natação · 9 m')
@@ -84,6 +86,7 @@ test('mostra os ícones das feras e abre fichas completas no celular', async ({ 
   await expect(markers('Lobo').first()).toHaveAccessibleName('Caça em grupo')
 
   await level.selectOption('5')
+  await expect(cards.getByRole('heading', { name: 'Jacaré ou crocodilo', exact: true })).toHaveCount(0)
   const spider = markers('Aranha gigante')
   await expect(spider.nth(0)).toHaveAccessibleName('Escalada e aderência · 11 m')
   await expect(spider.nth(1)).toHaveAccessibleName('Teias')
@@ -92,7 +95,7 @@ test('mostra os ícones das feras e abre fichas completas no celular', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   await level.selectOption('10')
-  await expect(page.getByText(/Metamorfose até 13 DV/)).toBeVisible()
+  await expect(page.getByText('Formas liberadas neste nível · 12–13 DV')).toBeVisible()
   await expect(mastodon).toBeVisible()
   await expect(thunderfoot).toHaveCount(0)
   await expect(level.locator('option')).toHaveText(Array.from({ length: 10 }, (_, index) => String(index + 1)))

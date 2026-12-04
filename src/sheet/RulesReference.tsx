@@ -172,9 +172,10 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     ...entry.trainings.map((id) => t(skills[id as keyof typeof skills].name, englishSkills[id as keyof typeof englishSkills])),
   ])).sort((a, b) => compare(a.title, b.title)) : []
   const hitDiceLimit = maxBeastHitDice(druidLevel)
-  const savageryBonus = hitDiceLimit - druidLevel
+  const firstNewHitDice = druidLevel === 1 ? 1 : maxBeastHitDice(druidLevel - 1) + 1
+  const newHitDice = firstNewHitDice === hitDiceLimit ? String(hitDiceLimit) : `${firstNewHitDice}–${hitDiceLimit}`
   const beastResults = catalog === 'beasts' ? beasts.filter((entry) =>
-    entry.hd <= hitDiceLimit
+    entry.hd >= firstNewHitDice && entry.hd <= hitDiceLimit
     && matches([entry.name, entry.original, beastSize(entry.size, english), entry.description[language]]),
   ).sort((a, b) => compare(displayName(language, a), displayName(language, b))) : []
   const count = {
@@ -266,8 +267,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           </select>
         </label>
         <p className="beast-filter-help quiet" id="beast-level-help">
-          {t(`Metamorfose até ${hitDiceLimit} DV.`, `Polymorph up to ${hitDiceLimit} HD.`)}
-          {savageryBonus > 0 && t(` Inclui +${savageryBonus} de Selvageria.`, ` Includes +${savageryBonus} from Savagery.`)}
+          {t(`Formas liberadas neste nível · ${newHitDice} DV`, `Forms unlocked at this level · ${newHitDice} HD`)}
         </p>
       </>}
       {filtersActive && <Button type="button" className="reference-clear-filters" onClick={() => {
