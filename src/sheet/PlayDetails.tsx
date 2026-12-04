@@ -1,0 +1,128 @@
+import { useState } from 'react'
+import { Star } from 'lucide-react'
+import { englishSkillDescriptions } from '../catalog/locale'
+import { englishPeopleText } from '../catalog/people-en'
+import { traitText } from '../catalog/draconic'
+import type { Character } from '../domain/character'
+import { money, skillIds } from '../domain/choices'
+import type { Skill } from '../domain/choices'
+import { Section, TextBlocks } from './controls'
+import { MechanicalText } from './MechanicalText'
+import { FormulaText, FormulaTitle } from './FormulaText'
+import { englishSource } from './PeopleSheet'
+import { SpellText } from './SpellText'
+import { SpellTitle } from './SpellIndicators'
+import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
+
+const pinKey = 'vagabond-pinned-skills'
+
+function storedPins(): Skill[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(pinKey) ?? '[]')
+    if (Array.isArray(saved)) return [...new Set(saved.filter((id): id is Skill => skillIds.includes(id)))].slice(0, 3)
+  } catch { /* Start with no pins when storage is unavailable or invalid. */ }
+  return []
+}
+
+export function usePinnedSkills() {
+  const [pins, setPins] = useState<readonly Skill[]>(storedPins)
+  const savePins = (next: readonly Skill[]) => {
+    setPins(next)
+    try { localStorage.setItem(pinKey, JSON.stringify(next)) } catch { /* Keep this session’s pins. */ }
+  }
+  return [pins, savePins] as const
+}
+
+export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: readonly Skill[]; savePins: (next: readonly Skill[]) => void }) {
+  const english = useLanguage() === 'en'
+  const t = useT()
+  const nameOf = (skill: Character['skillList'][number]) => english ? englishSkills[skill.id] : skill.name
+  const sortedSkills = [...sheet.skillList].sort((a, b) => Number(b.trained) - Number(a.trained))
+  const togglePin = (id: Skill) => {
+    savePins(pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id].slice(0, 3))
+  }
+  return <Section id="pericias-jogo" title={t('Perícias', 'Skills')} lead={pins.length > 0 && t(`${pins.length}/3 fixadas`, `${pins.length}/3 pinned`)}>
+    {pins.length > 0 && <dl className="pinned-skills" aria-label={t('Perícias fixadas', 'Pinned skills')}>
+      {pins.map((id) => {
+        const skill = sheet.skillList.find((entry) => entry.id === id)
+        return skill && <div key={id}><dt><Star size={15} aria-hidden="true" fill="currentColor" />{nameOf(skill)}</dt><dd>{skill.difficulty ?? '—'}</dd></div>
+      })}
+    </dl>}
+    <details className="reference play-skill-details">
+      <summary>{t('Todas as perícias', 'All skills')}</summary>
+      <ul className="play-skill-list">{sortedSkills.map((skill) => {
+        const name = nameOf(skill)
+        const pinned = pins.includes(skill.id)
+        const label = pinned ? t(`Desafixar ${name}`, `Unpin ${name}`) : t(`Fixar ${name}`, `Pin ${name}`)
+        return <li key={skill.id}>
+          <button type="button" className="icon-action skill-pin" aria-label={label} aria-pressed={pinned} title={label}
+            disabled={!pinned && pins.length >= 3} onClick={() => togglePin(skill.id)}>
+            <Star aria-hidden="true" size={18} fill={pinned ? 'currentColor' : 'none'} />
+          </button>
+          <details>
+            <summary><strong>{name}</strong>{skill.trained && <small>{t('Treinada', 'Trained')}</small>}</summary>
+            <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
+            {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
+            {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
+          </details>
+          <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
+        </li>
+      })}</ul>
+    </details>
+  </Section>
+}
+
+export function PlayMagic({ sheet }: { sheet: Character }) {
+  const language = useLanguage()
+  const t = useT()
+  const english = language === 'en'
+  return <>
+    {sheet.spells.length > 0 && <Section id="magia-jogo" title={t('Feitiços', 'Spells')}>
+      <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
+        <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
+        <SpellText entry={entry} />
+        {casts.some(({ discount }) => discount) && <p className="quiet">
+          {t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')}
+        </p>}
+      </details>)}</div>
+    </Section>}
+    {sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}>
+      <div className="text-blocks">{sheet.formulas.map((entry) => <details key={entry.id}>
+        <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} />
+      </details>)}</div>
+    </Section>}
+  </>
+}
+
+export function PlayDetails({ sheet }: { sheet: Character }) {
+  const language = useLanguage()
+  const t = useT()
+  const english = language === 'en'
+  const entries = [
+    ...sheet.traits.map((entry) => ({ ...entry, name: displayName(language, entry), text: traitText(entry, sheet.draconicElement, english) })),
+    ...[...sheet.features, ...sheet.perks.map(({ entry }) => entry)].map((entry) =>
+      ({ ...entry, name: displayName(language, entry), text: english ? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text })),
+  ]
+  return <div className="play-details">
+    <details className="reference" id="equipamento-jogo">
+      <summary>
+        <span>{t('Inventário', 'Inventory')}</span>
+        <small>{t('Ocupação', 'Carried slots')} {sheet.gear.occupied ?? '—'} / {sheet.gear.capacity ?? '—'} · {money(sheet.gear.balance, english)}</small>
+      </summary>
+      <ul className="play-inventory">{sheet.gear.lines.map((line) => <li key={line.key}>
+        <span>{line.quantity} × {displayName(language, line.item)}{line.metal && ` · ${displayName(language, line.metal)}`}</span>
+        {line.key === sheet.gear.wornArmor?.key || line.key === sheet.gear.wornBackpack?.key || line.key === sheet.gear.wornClothing?.key
+          ? <small>{t('Vestido', 'Worn')}</small>
+          : (sheet.gear.heldFocus?.line.key === line.key || sheet.gear.equipped.some(({ line: equipped }) => equipped.key === line.key)) && <small>{t('Equipado', 'Equipped')}</small>}
+      </li>)}</ul>
+    </details>
+    {entries.length > 0 && <details className="reference" id="habilidades-jogo">
+      <summary>{t('Traços e habilidades', 'Traits and features')}</summary><TextBlocks entries={entries} />
+    </details>}
+    {sheet.stats.some(({ value }) => value !== null) && <details className="reference" id="atributos-jogo">
+      <summary>{t('Atributos', 'Stats')}</summary>
+      <dl className="play-stats">{sheet.stats.map(({ id, name, value }) =>
+        <div key={id}><dt>{english ? englishStats[id] : name}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
+    </details>}
+  </div>
+}
