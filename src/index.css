@@ -51,7 +51,6 @@ section, [id] { scroll-margin-top: 6rem; }
 .masthead .export-button { color: #202b25; background: var(--gold); white-space: nowrap; }
 .masthead .export-button:hover:not(:disabled) { background: var(--gold); filter: brightness(1.09); }
 .masthead .export-button:disabled { color: #e0e7dc; background: #334940; }
-.masthead .theme-toggle { color: var(--coverInk); min-width: 2.5rem; min-height: 2.5rem; font-size: 1.25rem; }
 
 .status { display: flex; align-items: baseline; gap: .42rem; color: var(--warning); font-size: .87rem; font-weight: 700; }
 .status span { width: .56rem; height: .56rem; flex: none; background: var(--accent); border-radius: 50%; }

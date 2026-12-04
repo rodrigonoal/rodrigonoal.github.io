@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
-import { Moon } from 'lucide-react'
 import CssBaseline from '@mui/material/CssBaseline'
 import GlobalStyles from '@mui/material/GlobalStyles'
-import IconButton from '@mui/material/IconButton'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
-import { useT } from './language'
 
 const typeface = '"Source Sans 3", "Segoe UI", system-ui, sans-serif'
 const c = {
@@ -45,11 +42,4 @@ export function SheetTheme({ children }: { children: ReactNode }) {
     <GlobalStyles styles={{ ':root': { ...css, colorScheme: 'light' } }} />
     {children}
   </ThemeProvider>
-}
-
-export function ThemeToggle() {
-  const t = useT()
-  return <IconButton className="theme-toggle" aria-label={t('Tema escuro desativado', 'Dark theme disabled')} disabled size="small">
-    <Moon size={20} aria-hidden="true" />
-  </IconButton>
 }

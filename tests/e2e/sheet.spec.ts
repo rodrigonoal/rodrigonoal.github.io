@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { chooseCatalog } from './catalog'
+import { downloadCharacter } from './export'
 
 const normal = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
 const higherReason = { ...normal, reason: 4, luck: 3 }
@@ -31,11 +32,7 @@ async function buy(page: Page, id: string, query?: string) {
 }
 
 async function exportData(page: Page) {
-  const button = page.getByRole('button', { name: /^(Exportar ficha|Export sheet)/ })
-  await expect(button).toBeEnabled()
-  const downloading = page.waitForEvent('download')
-  await button.click()
-  const download = await downloading
+  const download = await downloadCharacter(page)
   const path = await download.path()
   if (!path) throw new Error('Arquivo exportado não encontrado')
   return { data: JSON.parse(await readFile(path, 'utf8')), filename: download.suggestedFilename() }
@@ -129,8 +126,7 @@ test('Segredo arcano e concessão obrigatória preservam as duas formas de conju
 
 test('Hazel no desktop, compra pesquisável, armadura, armas e download', async ({ page }) => {
   await expect(page.getByPlaceholder('Novo personagem')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Formatos de exportação' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
   await fit(page)
   await page.screenshot({ path: 'docs/desktop-initial.png' })
   await base(page, 'dwarf', 'rogue')
@@ -217,7 +213,7 @@ test('Elfo Guerreiro exporta em português e inglês preservando as decisões', 
   const pt = (await exportData(page)).data
   expect(pt.recursos.mana).toBeNull()
   expect(pt.magia.feiticos[0].conjuracoes[0]).toMatchObject({ id: 'arcana', difficulty: 14, discount: 1 })
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { name: 'Identity' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Ancestry', exact: true })).toHaveValue('Elf')
@@ -226,7 +222,7 @@ test('Elfo Guerreiro exporta em português e inglês preservando as decisões', 
   expect(en.identidade.ancestralidade.nome).toBe('Elf')
   expect(en.magia.feiticos[0].name).toBe('Ward')
   expect(en.escolhas).toEqual(pt.escolhas)
-  await page.getByRole('button', { name: 'Português' }).click()
+  await page.getByRole('button', { name: 'PT — Português', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Identidade' })).toBeVisible()
   await pick(page, 'pack', 'charlatan')
   const updated = (await exportData(page)).data
@@ -283,7 +279,7 @@ test.describe('Ficha com toque', () => {
     await page.getByRole('button', { name: 'Jogar', exact: true }).click()
     await expect(movement.getByRole('button')).toHaveCount(3)
     await expect(crawl).toBeVisible()
-    await page.getByRole('button', { name: 'English' }).click()
+    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
     await expect(movement.locator('.movement-label')).toHaveText(['Combat', 'Crawl', 'Travel'])
     await expect(movement.getByRole('button', { name: /^Crawl/ })).toContainText('105 feet per scene')
     await fit(page)
@@ -326,10 +322,10 @@ test('Draconato registra escamas, resistência e o sopro', async ({ page }) => {
   await page.getByRole('button', { name: 'Jogar', exact: true }).click()
   const playBreath = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Sopro do dragão' }) })
   await expect(playBreath).toContainText('Vontade 13')
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   const englishBreath = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Breath Attack' }) })
   await expect(englishBreath).toContainText('Will 13')
-  await page.getByRole('button', { name: 'Português' }).click()
+  await page.getByRole('button', { name: 'PT — Português', exact: true }).click()
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   await chooseCatalog(page, 'ancestry', 'orc')
   await expect(element).toHaveCount(0)
@@ -447,7 +443,7 @@ test('Cavaleiro Arcano exige um feitiço com base de dano', async ({ page }) => 
   await pick(page, 'perk-initial', 'pack-mule')
   await pick(page, 'spell-class-1', 'ward')
   await pick(page, 'spell-class-2', 'guide')
-  await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
   await expect(page.locator('#damage-base')).toBeVisible()
   await pick(page, 'spell-class-2', 'burn')
   expect((await exportData(page)).data.magia.feiticos.find(({ id }: { id: string }) => id === 'burn').damageBase).toBe('Fogo')
@@ -469,7 +465,7 @@ test('sorteio de classe completa a base de dano e evita repetir o feitiço', asy
   await expect(field).not.toHaveValue(first)
   await expect(field.locator('option:checked')).toContainText('Dano:')
   await expect(slot.getByRole('status')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeEnabled()
 })
 
 test('sorteia Afinidade mágica e Segredo arcano sem repetir feitiços já escolhidos', async ({ page }) => {
@@ -498,9 +494,9 @@ test('Mudança na Razão invalida treino extra e permite retirar decisão', asyn
   await pick(page, 'perk-initial', 'pack-mule')
   await pick(page, 'perk-ancestry', 'new-training')
   await page.locator('#variant-ancestry').selectOption('craft')
-  await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeEnabled()
   await page.locator('#potential').selectOption('dexterity')
-  await expect(page.getByRole('button', { name: 'Exportar ficha (.json)' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: /Retirar treino sem vaga/ }).click()
   const { data } = await exportData(page)
   expect(data.pericias.find(({ id }: { id: string }) => id === 'ranged').trained).toBe(false)

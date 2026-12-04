@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { chooseCatalog, openCatalog } from './catalog'
+import { downloadCharacter } from './export'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
 
@@ -39,9 +40,8 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await page.locator('#elfSkill').selectOption('arcana')
   const button = page.getByRole('button', { name: /^Exportar ficha/ })
   await expect(button).toBeEnabled()
-  const download = page.waitForEvent('download')
-  await button.click()
-  const data = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(data.magia.feiticos.map(({ id }: { id: string }) => id)).toEqual(['burn'])
   expect(data.magia.feiticos[0].conjuracoes[0]).toMatchObject({ id: 'arcana', discount: 1 })
 })
@@ -100,6 +100,16 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.locator('.known-spells')).toContainText('Metamorfose')
   await expect(page.locator('#magia .field-issues .error')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Proteção')
+  await page.getByRole('button', { name: 'Desfazer' }).press('Enter')
+  await expect(page.locator('#heroClass')).toBeFocused()
+  await expect(page.locator('#heroClass')).toHaveValue('Mago')
+  await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'polymorph')
+  await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click()
+  await expect(page.locator('.pinned-skills dt')).toHaveText(['Arcanismo', 'Misticismo', 'Ofício'])
+  await page.reload()
+  await expect(page.locator('#heroClass')).toHaveValue('Mago')
+  await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
 })
 
 test('mantém o talento escolhido e permite recuperar o pré-requisito após trocar de classe', async ({ page }) => {

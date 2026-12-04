@@ -3,7 +3,7 @@ import { LibraryBig, List, Search } from 'lucide-react'
 import { glossary } from '../catalog/glossary'
 import { playerGuide } from '../catalog/player-guide'
 import { statusRules } from '../catalog/status'
-import { contains } from './controls'
+import { contains, SectionJump } from './controls'
 import { LibraryHeader } from './LibraryHeader'
 import { distanceText } from './distance'
 
@@ -33,6 +33,7 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
 
   return <main className="library-page guide-page" id="guia" tabIndex={-1} hidden={hidden} lang="pt-BR">
     <LibraryHeader title="Guia do Jogador" icon={<LibraryBig size={23} />} />
+    {results.length > 0 && <SectionJump label="Ir para categoria" links={results.map(({ id, title }) => [`guia-${id}`, title])} />}
     <div className="guide-grid">
       <nav className="guide-index" aria-label="Categorias do guia">
         <p><List size={17} aria-hidden="true" /> Categorias</p>

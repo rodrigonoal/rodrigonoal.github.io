@@ -6,13 +6,13 @@ import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { distanceText } from './distance'
 
-export function SpellText({ entry }: { entry: Spell }) {
+export function SpellText({ entry, showDamage = true }: { entry: Spell; showDamage?: boolean }) {
   const english = useLanguage() === 'en'
   const t = useT()
   const spell = english ? englishSpells[entry.id] ?? entry : entry
   const references = english ? englishSpellReferences : spellReferences
   return <div className="spell-text">
-    {spell.damageBase && <p className="quiet">{t('Dano', 'Damage')}: {spell.damageBase}</p>}
+    {showDamage && spell.damageBase && <p className="quiet">{t('Dano', 'Damage')}: {spell.damageBase}</p>}
     <p className="mechanics"><MechanicalText text={spell.description} /></p>
     {spell.duration && <p><strong>{t('Duração', 'Duration')}</strong> · <MechanicalText text={spell.duration} /></p>}
     {spell.critical && <p><strong>{t('Crítico', 'Critical')}</strong> · <MechanicalText text={spell.critical} /></p>}

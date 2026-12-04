@@ -42,21 +42,21 @@ export function CharacterHeader({ state, sheet, change, mode, switchMode }: Shee
 
 export function ResourceStrip({ sheet, compact = false }: { sheet: Character; compact?: boolean }) {
   const t = useT()
-  const hp = { key: 'hp', icon: Heart, label: t('Pontos de Vida', 'Hit points'), value: sheet.hp === null ? null : `${sheet.hp} / ${sheet.hp}` }
-  const mana = sheet.mana === null ? [] : [{ key: 'mana', icon: Sparkles, label: 'Mana', value: `${sheet.mana} / ${sheet.mana}` }]
+  const hp = { key: 'hp', icon: Heart, label: compact ? t('Pontos de Vida', 'Hit points') : t('PV iniciais', 'Starting HP'), value: sheet.hp }
+  const mana = sheet.mana === null ? [] : [{ key: 'mana', icon: Sparkles, label: compact ? 'Mana' : t('Mana inicial', 'Starting mana'), value: sheet.mana }]
   const common = [
     { key: 'armor', icon: Shield, label: t('Armadura', 'Armor'), value: sheet.gear.armorRating },
-    { key: 'luck', icon: Clover, label: t('Sorte', 'Luck'), value: sheet.luck },
+    { key: 'luck', icon: Clover, label: compact ? t('Sorte', 'Luck') : t('Sorte inicial', 'Starting luck'), value: sheet.luck },
   ]
   const values = compact ? [hp, ...common, ...mana] : [hp, ...mana, ...common]
   return <div className={`resource-summary ${compact ? 'resource-summary-compact' : 'resource-summary-play'}`}>
-    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')}>
+    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')} data-count={values.length + Number(!compact)}>
       {values.map(({ key, label, value, icon: Icon }) => <div key={key} className={`hero-metric metric-${key}`}>
-        <dt><Icon size={17} aria-hidden="true" />{!compact && key === 'hp' ? <abbr title={label}>{t('PV', 'HP')}</abbr> : label}</dt>
-        <dd>{value ?? '—'}{!compact && key === 'mana' && sheet.castMax !== null &&
-          <small className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{sheet.castMax}</strong></small>}</dd>
+        <dt><Icon size={17} aria-hidden="true" />{label}</dt>
+        <dd>{value ?? '—'}</dd>
       </div>)}
-      {!compact && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga', 'Fatigue')}</dt><dd>0</dd></div>}
+      {!compact && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga inicial', 'Starting fatigue')}</dt><dd>0</dd></div>}
     </dl>
+    {!compact && sheet.castMax !== null && <p className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{sheet.castMax}</strong></p>}
   </div>
 }

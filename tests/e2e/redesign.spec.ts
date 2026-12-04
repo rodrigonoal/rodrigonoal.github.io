@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { chooseCatalog } from './catalog'
+import { downloadCharacter } from './export'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
 
@@ -15,10 +16,7 @@ async function build(page: Page, name: string, ancestry: string, heroClass: stri
 }
 
 async function exportSheet(page: Page) {
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: /^Exportar ficha/ }).click(),
-  ])
+  const download = await downloadCharacter(page)
   return readFile(await download.path(), 'utf8')
 }
 
@@ -85,6 +83,8 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
   await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', 'ambusher')
   await page.reload()
   await expect(page.locator('.character-monogram')).toBeVisible()
+  await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
+  expect(await exportSheet(page)).toBe(before)
   await page.getByRole('button', { name: 'Jogar', exact: true }).click()
   await expect(pinnedNames).toHaveText(['Finesse', 'Furtividade', 'Medicina'])
   await expect(skills).toBeHidden()
@@ -124,6 +124,33 @@ test('atualiza as perícias fixadas apenas quando a classe muda', async ({ page 
   await expect(pinnedNames).toHaveText(['Ofício', 'Influência', 'Finesse'])
 })
 
+test('mostra o próximo passo no celular e só substitui o rascunho após confirmação', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('/')
+  const progress = page.locator('.create-mobile-progress')
+  await expect(progress.getByRole('status')).toHaveText('3 seções a concluir')
+  const nextChoice = progress.getByRole('link')
+  await expect(nextChoice).toBeInViewport()
+  await nextChoice.press('Enter')
+  await expect(page.locator('#ancestry')).toBeFocused()
+  await page.getByRole('combobox', { name: 'Ir para seção' }).selectOption('equipamento')
+  await expect(page.locator('#equipamento-heading')).toBeFocused()
+
+  const name = page.getByRole('textbox', { name: 'Nome do personagem' })
+  await name.fill('Hazel')
+  await page.reload()
+  await expect(name).toHaveValue('Hazel')
+  const newCharacter = page.getByRole('button', { name: 'Novo personagem', exact: true })
+  await newCharacter.click()
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(name).toHaveValue('Hazel')
+  await newCharacter.click()
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click()
+  await expect(name).toHaveValue('')
+  await page.reload()
+  await expect(name).toHaveValue('')
+})
+
 test.describe('conjurador no celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce' })
 
@@ -145,8 +172,9 @@ test.describe('conjurador no celular', () => {
     await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
     await page.getByRole('button', { name: 'Jogar', exact: true }).tap()
     await expect(page.locator('.character-identity-line')).toHaveText('Elfo · Cavaleiro Arcano')
-    await expect(page.locator('.metric-mana')).toContainText('2 / 2')
-    await expect(page.locator('.metric-mana')).toContainText('Mana Máx. por Feitiço')
+    await expect(page.locator('.metric-mana')).toContainText('Mana inicial')
+    await expect(page.locator('.metric-mana dd')).toHaveText('2')
+    await expect(page.locator('.resource-summary-play .mana-limit')).toHaveText('Mana Máx. por Feitiço 2')
     await expect(page.getByRole('button', { name: 'Fortitute 12' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Desarmado', exact: true })).toBeVisible()
     await expect(page.locator('#magia-jogo')).toContainText('Combustão')
@@ -159,7 +187,8 @@ test.describe('conjurador no celular', () => {
     await expect(knownSpells).not.toContainText('Arcanismo · Dificuldade')
     await expect(classSpell).not.toContainText('desconto na Forma de Entrega')
     await expect(elvenSpell.getByText('1 Mana de desconto na Forma de Entrega, uma vez por rodada.')).toBeVisible()
-    await page.getByRole('button', { name: 'Formatos de exportação' }).tap()
+    const exportButton = page.getByRole('button', { name: 'Exportar ficha' })
+    await exportButton.tap()
     const markdownDownload = page.waitForEvent('download')
     await page.getByRole('menuitem', { name: 'Markdown (.md)' }).tap()
     const markdown = await markdownDownload
@@ -168,9 +197,12 @@ test.describe('conjurador no celular', () => {
     expect(markdownText).toContain('# Érica da Conceição')
     expect(markdownText).toContain('## Feitiços')
     expect(markdownText).toContain('### Combustão')
+    await expect(exportButton).toBeFocused()
     const spellTop = await page.locator('#magia-jogo').evaluate((element) => element.getBoundingClientRect().top)
     const skillTop = await page.locator('#pericias-jogo').evaluate((element) => element.getBoundingClientRect().top)
-    expect(spellTop).toBeLessThan(skillTop)
+    const savesTop = await page.locator('.play-saves').evaluate((element) => element.getBoundingClientRect().top)
+    expect(skillTop).toBeLessThan(spellTop)
+    expect(spellTop).toBeLessThan(savesTop)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 
     await page.getByRole('link', { name: 'Referência', exact: true }).tap()
@@ -211,6 +243,7 @@ test('realça o atributo atribuído e respeita a preferência por movimento redu
     await page.goto('/')
     await page.locator('#array').selectOption('2')
     const might = page.locator('#might')
+    await might.selectOption('')
     await might.selectOption('4')
     // Let the post-render effect run before reading the animation on the field.
     const animated = await might.evaluate(async (element) => {

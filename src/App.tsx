@@ -2,16 +2,22 @@ import { traitTitles } from './catalog/editorial-names'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, LibraryBig, ListChecks } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
 import { classSkillPins } from './domain/creation-suggestions'
 import { defaultWearables } from './domain/gear-actions'
-import type { Decisions } from './domain/choices'
+import type { Decisions, Issue, Skill } from './domain/choices'
 import { downloadSheet } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
-import { FieldIssues, Section } from './sheet/controls'
+import { FieldIssues, focusIssue, Section, SectionJump } from './sheet/controls'
 import { LanguageContext, displayName, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
@@ -20,12 +26,12 @@ import { Alchemy, Magic } from './sheet/MagicSheet'
 import { Combat, Gear } from './sheet/GearSheet'
 import { draconicName, elementName } from './catalog/draconic'
 import { PlayerGuide } from './sheet/PlayerGuide'
-import { catalogForPage, referencePages, RulesReference } from './sheet/RulesReference'
-import { ThemeToggle } from './sheet/theme'
+import { catalogForPage, referenceLabels, referencePages, RulesReference } from './sheet/RulesReference'
 import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayDetails, PlayMagic, PlaySkills, usePinnedSkills } from './sheet/PlayDetails'
 import { feetToMeters } from './sheet/distance'
+import { readDraft, writeDraft } from './sheet/draft'
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
@@ -34,7 +40,19 @@ function currentPage() {
   return catalog ? referencePages[catalog] : 'ficha'
 }
 
-type Editor = { state: Decisions; removed: { pt: string; en: string }[] }
+type Editor = {
+  state: Decisions
+  removed: { pt: string; en: string }[]
+  undo?: { state: Decisions; pins?: readonly Skill[] }
+}
+type Edit = { patch: Partial<Decisions>; pins?: readonly Skill[] } | 'undo' | 'reset'
+
+function editCharacter(editor: Editor, action: Edit): Editor {
+  if (action === 'reset') return { state: initialDecisions, removed: [] }
+  if (action === 'undo') return editor.undo ? { state: editor.undo.state, removed: [] } : editor
+  const updated = revise(editor, action.patch)
+  return updated.removed.length ? { ...updated, undo: { state: editor.state, pins: action.pins } } : updated
+}
 
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const previous = editor.state
@@ -176,7 +194,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       mention('adaga ritual indisponível', 'unavailable ritual dagger')
     }
   }
-  return { state, removed: removed.length ? removed : editor.removed }
+  return { state, removed }
 }
 
 function Resources({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
@@ -313,14 +331,21 @@ export default function App() {
   const editing = page === 'ficha'
   const t = translate(language)
   const english = language === 'en'
-  const title = guide ? 'Guia do Jogador' : reference === 'alchemy' ? t('Alquimia', 'Alchemy')
-    : reference === 'classes' ? t('Classes', 'Classes') : reference === 'beasts' ? t('Feras', 'Beasts')
-    : reference ? t('Feitiços e talentos', 'Spells and perks') : t('Ficha de personagem', 'Character sheet')
-  const [editor, change] = useReducer(revise, { state: initialDecisions, removed: [] })
-  const { state, removed } = editor
+  const title = guide ? 'Guia do Jogador' : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
+  const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
+  const { state, removed, undo } = editor
   const [pins, savePins] = usePinnedSkills()
+  const [saved, setSaved] = useState(true)
+  const [resetOpen, setResetOpen] = useState(false)
   const [downloadError, setDownloadError] = useState(false)
+  const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
+  const lastDraft = useRef(state)
+  useEffect(() => {
+    if (lastDraft.current === state) return
+    lastDraft.current = state
+    setSaved(writeDraft(state))
+  }, [state])
   useEffect(() => {
     const navigate = () => setPage(currentPage())
     window.addEventListener('hashchange', navigate)
@@ -338,39 +363,53 @@ export default function App() {
     if (target !== null && target.id !== page) target.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [page])
-  const props = { state, sheet, change }
+  const props = { state, sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const selectClass = (id: string) => {
     if (id === state.heroClass) return
-    change({ heroClass: id })
+    dispatch({ patch: { heroClass: id }, pins })
     const suggested = classSkillPins[id]
     if (suggested) savePins(suggested)
+  }
+  const undoChanges = () => {
+    if (!undo) return
+    const field = undo.state.heroClass !== state.heroClass ? 'heroClass' : undo.state.ancestry !== state.ancestry ? 'ancestry' : null
+    if (undo.pins) savePins(undo.pins)
+    dispatch('undo')
+    if (field && mode === 'create') requestAnimationFrame(() => { focusIssue({ area: 'identidade', field }) })
+    else document.getElementById('ficha')?.focus({ preventScroll: true })
   }
   const links = [
     ['identidade', t('Identidade', 'Identity')], ['atributos', t('Atributos', 'Stats')], ['recursos', t('Recursos', 'Resources')], ['treinos', t('Treinamentos', 'Training')],
     ['habilidades', t('Talentos', 'Perks')], ...(sheet.spellSlots.length || sheet.spells.length ? [['magia', t('Feitiços', 'Spells')]] : []),
     ...(sheet.maxFormulas ? [['alquimia', t('Fórmulas', 'Formulas')]] : []), ['equipamento', t('Equipamento', 'Equipment')], ['combate', t('Combate', 'Combat')],
-  ]
-  const errorCount = sheet.issues.filter(({ severity }) => severity === 'error').length
-  const pendingCount = sheet.issues.length - errorCount
-  const progress = [
-    pendingCount && `${pendingCount} ${pendingCount === 1 ? t('pendência', 'pending choice') : t('pendências', 'pending choices')}`,
+  ] as const
+  const firstIssues = sheet.issues.filter((issue, index) => issue.severity === 'error' || sheet.issues.findIndex(
+    ({ area, severity }) => area === issue.area && severity === 'pending',
+  ) === index)
+  const errorCount = firstIssues.filter(({ severity }) => severity === 'error').length
+  const pendingCount = firstIssues.length - errorCount
+  const progress = sheet.ready ? t('Ficha completa', 'Sheet complete') : [
+    pendingCount && `${pendingCount} ${pendingCount === 1 ? t('seção a concluir', 'section to complete') : t('seções a concluir', 'sections to complete')}`,
     errorCount && `${errorCount} ${errorCount === 1 ? t('erro', 'error') : t('erros', 'errors')}`,
   ].filter(Boolean).join(' · ')
-  const firstIssues = sheet.issues.filter((issue, index) => issue.severity === 'error'
-    || sheet.issues.findIndex(({ area, severity }) => area === issue.area && severity === 'pending') === index)
-  const pendingLink = (issue: (typeof firstIssues)[number]) => {
+  const pendingLink = (issue: Issue) => {
     if (issue.severity === 'pending') {
       if (issue.field === 'ancestryGrant') return t('Resolva o treino de ancestralidade.', 'Resolve the ancestry training.')
       if (statIds.some((id) => id === issue.field)) return t('Distribua os atributos.', 'Assign the stat values.')
     }
     return english ? englishIssue(issue) : issue.text
   }
-  const playLinks = [
-    ['combate', t('Ataques', 'Attacks')],
+  const issueLinks = firstIssues.map((issue) => ({ ...issue, text: pendingLink(issue) }))
+  const magicLinks = [
     ...(sheet.spells.length ? [['magia-jogo', t('Feitiços', 'Spells')]] : []),
     ...(sheet.formulas.length ? [['alquimia-jogo', t('Fórmulas', 'Formulas')]] : []),
-    ['pericias-jogo', t('Perícias', 'Skills')], ['equipamento-jogo', t('Inventário', 'Inventory')],
   ]
+  const skillsLink = ['pericias-jogo', t('Perícias', 'Skills')] as const
+  const playLinks = [
+    ['combate', t('Ataques', 'Attacks')],
+    ...(narrowPlay ? [skillsLink, ...magicLinks] : [...magicLinks, skillsLink]),
+    ['recursos', t('Resistências', 'Saves')], ['equipamento-jogo', t('Inventário', 'Inventory')],
+  ] as const
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={`#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
     <header className="masthead">
@@ -378,15 +417,14 @@ export default function App() {
         <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
         <nav className="main-nav" aria-label={t('Navegação principal', 'Main navigation')}>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          <a href="#guia" lang="pt-BR" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />Guia do Jogador</a>
+          <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{t('Guia do Jogador', 'Guide (PT)')}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
         </nav>
         <div className="header-actions">
           <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
-            <button type="button" lang="pt-BR" aria-label="Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
-            <button type="button" lang="en" aria-label="English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
+            <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
+            <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          <ThemeToggle />
           {editing && <ExportActions ready={sheet.ready} onExport={(format) => {
             try { downloadSheet(state, english, format); setDownloadError(false) } catch { setDownloadError(true) }
           }} />}
@@ -397,13 +435,23 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} mode={mode} switchMode={setMode} />
-        <nav className={`sheet-navigation${mode === 'play' ? ' play-navigation' : ''}`} aria-label={t('Seções da ficha', 'Sheet sections')}>
+        <nav className={`sheet-navigation ${mode === 'play' ? 'play-navigation' : 'create-navigation'}`} aria-label={t('Seções da ficha', 'Sheet sections')}>
           {(mode === 'create' ? links : playLinks).map(([id, name]) => <a key={id} href={`#${id}`} onClick={() => {
             const target = document.getElementById(id)
             if (target instanceof HTMLDetailsElement) target.open = true
           }}>{name}</a>)}
         </nav>
-        {removed.length > 0 && <Alert severity="info" role="status" sx={{ mb: 2 }}>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
+        {mode === 'create' && <div className="create-mobile-tools">
+          <SectionJump label={t('Ir para seção', 'Jump to section')} links={links} />
+          <div className="create-mobile-progress">
+            <p className={`status ${sheet.ready ? 'ready' : ''}`} role="status">{progress}</p>
+            <FieldIssues issues={issueLinks.slice(0, 1)} />
+          </div>
+        </div>}
+        {removed.length > 0 && <Alert severity="info" role="status" sx={{ mb: 2 }} action={
+          <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
+        }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
+        {!saved && state !== initialDecisions && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
         {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{t('O navegador não conseguiu baixar a ficha. Verifique as pendências e tente novamente.', 'The browser could not download the sheet. Check pending choices and try again.')}</Alert>}
         {mode === 'create' ? <div className="editor-grid">
           <div className="editor-first"><Identity {...props} selectClass={selectClass} /><Attributes {...props} /></div>
@@ -416,11 +464,12 @@ export default function App() {
               <h2 id="editor-pending">{t('Criação', 'Creation')}</h2>
               <div className={`status ${sheet.ready ? 'ready' : ''}`} role="status">
                 {sheet.ready ? <Check size={17} aria-hidden="true" /> : <ListChecks size={17} aria-hidden="true" />}
-                {sheet.ready ? t('Ficha completa', 'Sheet complete') : progress}
+                {progress}
               </div>
-              <FieldIssues issues={firstIssues.map((issue) => ({
-                ...issue, text: pendingLink(issue),
-              }))} />
+              <FieldIssues issues={issueLinks} />
+              {state !== initialDecisions && <button className="text-button draft-reset" type="button" onClick={() => setResetOpen(true)}>
+                {t('Novo personagem', 'New character')}
+              </button>}
             </section>
           </aside>
           <div className="editor-more">
@@ -435,12 +484,15 @@ export default function App() {
         </div> : <>
           <ResourceStrip sheet={sheet} />
           <div className="play-grid">
-            <div className="play-saves"><Resources {...props} play /></div>
             <div className="play-primary">
               <Combat {...props} play />
-              <PlayMagic sheet={sheet} />
+              {!narrowPlay && <PlayMagic sheet={sheet} />}
             </div>
-            <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
+            <div className="play-secondary">
+              <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
+              {narrowPlay && <PlayMagic sheet={sheet} />}
+              <div className="play-saves"><Resources {...props} play /></div>
+            </div>
             <PlayDetails sheet={sheet} />
           </div>
         </>}
@@ -449,5 +501,19 @@ export default function App() {
           sheet.heroClass && displayName(language, sheet.heroClass),
         ].filter(Boolean).join(' · ') || t('Ficha de nível 1', 'Level 1 sheet')}<span>Vagabond · Alpha 4</span></footer>
     </main>
+    <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description">
+      <DialogTitle id="reset-draft-title">{t('Criar outro personagem?', 'Create a new character?')}</DialogTitle>
+      <DialogContent id="reset-draft-description">{t('Isso substitui o rascunho salvo neste navegador.', 'This replaces the draft saved in this browser.')}</DialogContent>
+      <DialogActions>
+        <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button onClick={() => {
+          dispatch('reset')
+          savePins([])
+          setDownloadError(false)
+          setResetOpen(false)
+          requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
+        }}>{t('Criar novo personagem', 'Create new character')}</Button>
+      </DialogActions>
+    </Dialog>
   </LanguageContext.Provider>
 }

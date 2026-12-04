@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test'
 import { chooseCatalog } from './catalog'
 
-test('mantém o tema claro com o seletor de tema desativado', async ({ page }) => {
+test('mantém o tema claro com o seletor de tema oculto', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 238, 229)')
-  await expect(page.getByRole('button', { name: 'Tema escuro desativado' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Tema escuro desativado' })).toHaveCount(0)
 
   await page.evaluate(() => localStorage.setItem('vagabond-color-mode', 'dark'))
   await page.reload()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
-  await page.getByRole('button', { name: 'English' }).click()
-  await expect(page.getByRole('button', { name: 'Dark theme disabled' })).toBeDisabled()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Dark theme disabled' })).toHaveCount(0)
 })
 
 const reviewCycle = process.env.UI_REVIEW_CYCLE

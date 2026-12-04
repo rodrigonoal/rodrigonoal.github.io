@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { chooseCatalog, chooseCatalogName, openCatalog } from './catalog'
+import { downloadCharacter } from './export'
 
 const ancestries = ['Humano', 'Anão', 'Elfo', 'Hobbit', 'Draconato', 'Goblin', 'Orc']
 
@@ -60,7 +61,7 @@ test('rola as tabelas de criação e de focos do Alpha 4', async ({ page }) => {
   await setDice(page, 20, [20])
   await page.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click()
   await expect(page.locator('.rolled-suggestion').filter({ hasText: 'Leque de penas de coruja' })).toHaveText('Leque de penas de coruja')
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.locator('.rolled-suggestion').filter({ hasText: 'Fan of owl feathers' })).toHaveText('Fan of owl feathers')
   await setDice(page, 6, [5, 4])
   await page.getByRole('button', { name: 'Roll d66 · Ancestry' }).click()
@@ -82,7 +83,7 @@ test('rola Draconato na tabela e sorteia o elemento separadamente', async ({ pag
   await setDice(page, 4, [4])
   await page.getByRole('button', { name: 'Rolar d4 · Elemento dracônico' }).click()
   await expect(element).toHaveValue('shock')
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.getByRole('combobox', { name: 'Draconic element' }).locator('option:checked')).toHaveText('Shock')
 })
 
@@ -130,7 +131,7 @@ test('exibe uma única linha de Magia em combate e herda a perícia da classe', 
 test('expõe as descrições das ancestralidades e os 18 valores de complexidade em português por padrão', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
-  await expect(page.getByRole('button', { name: 'Português' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'PT — Português', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: 'Recursos e Resistências' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Fortitute/ })).toHaveAccessibleDescription(/Resista a venenos/)
   await expect(page.getByLabel('Descrição e notas de jogo')).toHaveCount(0)
@@ -156,7 +157,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
   await chooseCatalog(page, 'ancestry', 'halfling')
   await chooseCatalog(page, 'heroClass', 'revelator')
   await expect(page.locator('.choice-description').filter({ hasText: 'O paladino' }).getByRole('img', { name: 'Complexidade 3 de 5' })).toBeVisible()
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('combobox', { name: 'Ancestry', exact: true })).toHaveValue('Halfling')
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveValue('Revelator')
@@ -182,9 +183,8 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
   }
   const button = page.getByRole('button', { name: /^Exportar ficha/ })
   await expect(button).toBeEnabled()
-  const download = page.waitForEvent('download')
-  await button.click()
-  const data = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  const download = await downloadCharacter(page)
+  const data = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(data.idioma).toBe('pt-BR')
   expect(data.identidade.ancestralidade).toMatchObject({ id: 'halfling', nome: 'Hobbit' })
   expect(data.identidade.classe).toMatchObject({ id: 'magus', nome: 'Cavaleiro Arcano' })
@@ -194,9 +194,8 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
   await expect(gender.getByRole('radio', { name: 'Feminino' })).toBeChecked()
   await expect(page.locator('#heroClass')).toHaveValue('Cavaleira Arcana')
   await expect(page.locator('#class-help')).toContainText('A cavaleira arcana combina')
-  const feminineDownload = page.waitForEvent('download')
-  await button.click()
-  const feminineData = JSON.parse(await readFile(await (await feminineDownload).path(), 'utf8'))
+  const feminineDownload = await downloadCharacter(page)
+  const feminineData = JSON.parse(await readFile(await feminineDownload.path(), 'utf8'))
   expect(feminineData.identidade.genero).toBe('feminine')
   expect(feminineData.identidade.classe).toEqual({ id: 'magus', nome: 'Cavaleira Arcana' })
   expect(feminineData.escolhas).toEqual(data.escolhas)
@@ -209,7 +208,7 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
   await page.getByRole('button', { name: 'Ver classe Cavaleira Arcana' }).click()
   await expect(page.getByRole('dialog', { name: 'Cavaleira Arcana' })).toContainText('A cavaleira arcana combina')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.getByRole('button', { name: 'View class Magus' })).toBeVisible()
   await page.getByRole('link', { name: 'Sheet', exact: true }).click()
   await expect(page.locator('.character-identity-line')).toHaveText('Halfling · Magus')
@@ -235,7 +234,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
   const exportButton = page.getByRole('button', { name: /^Exportar ficha/ })
   const exportFile = async () => {
     await expect(exportButton).toBeEnabled()
-    const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()])
+    const download = await downloadCharacter(page)
     expect(download.suggestedFilename()).toBe('hazel-vagabond.json')
     return readFile(await download.path(), 'utf8')
   }
@@ -247,7 +246,11 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
   const guide = page.getByRole('main')
   await expect(guide).toBeFocused()
   await expect(guide.getByRole('heading', { name: 'Guia do Jogador' })).toBeVisible()
-  await expect(guide.getByRole('navigation', { name: 'Categorias do guia' })).toBeVisible()
+  const categories = guide.getByRole('combobox', { name: 'Ir para categoria' })
+  await expect(categories).toBeVisible()
+  const firstCategory = await categories.locator('option:not(:disabled)').first().getAttribute('value')
+  await categories.selectOption(firstCategory!)
+  await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused()
   await expect(guideLink).toHaveAttribute('aria-current', 'page')
   await expect(exportButton).toHaveCount(0)
   await expect(guide.getByRole('heading', { level: 2 })).toHaveCount(11)
@@ -281,15 +284,17 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
   await expect(search).toBeFocused()
   await expect(guide.getByRole('heading', { level: 2 })).toHaveCount(11)
 
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(guide.getByRole('heading', { name: 'Guia do Jogador' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Guide (PT)' })).toBeVisible()
+  await expect(guide).toHaveAttribute('lang', 'pt-BR')
   await expect(guide.getByRole('searchbox', { name: 'Buscar regras' })).toBeVisible()
   await page.getByRole('link', { name: 'Sheet', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Export sheet/ })).toBeEnabled()
-  await page.getByRole('button', { name: 'Português' }).click()
+  await page.getByRole('button', { name: 'PT — Português', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await exportFile()).toBe(before)
 })

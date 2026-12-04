@@ -191,6 +191,26 @@ export function Section({ id, title, lead, children }: { id: string; title: stri
   </Paper>
 }
 
+export function SectionJump({ label, links }: { label: string; links: readonly (readonly string[])[] }) {
+  return <label className="field section-jump">
+    <span className="sr-only">{label}</span>
+    <select value="" onChange={(event) => {
+      const id = event.target.value
+      const section = document.getElementById(id)
+      if (!id || !section) return
+      if (section instanceof HTMLDetailsElement) section.open = true
+      const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
+      if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
+      window.location.hash = id
+      target.focus({ preventScroll: true })
+      section.scrollIntoView()
+    }}>
+      <option value="" disabled>{label}…</option>
+      {links.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    </select>
+  </label>
+}
+
 export function FieldIssues({ issues }: { issues: Issue[] }) {
   const t = useT()
   if (!issues.length) return null
