@@ -3,7 +3,8 @@ import { metalsEn, weaponPropertiesEn } from './gear-en'
 import { englishSkills, englishSkillDescriptions, englishStats } from './locale'
 import { castingLimitReference } from './magic'
 import { englishAlchemyItemUse, englishAlchemyUseRules, englishCastingRules, englishDeliveries, englishTrinketRules } from './magic-en'
-import { playerGuide } from './player-guide'
+import { guideContent, guideRule as rule, playerGuide } from './player-guide'
+import type { GuideParagraph } from './player-guide'
 import { statusRules } from './status'
 import { skillIds, skills } from '../domain/choices'
 
@@ -15,65 +16,79 @@ const categoryTitles: Record<string, string> = {
   classes: 'Class features and creatures',
 }
 
-type TopicCopy = { title: string; text: readonly string[]; keywords?: string }
-const topic = (title: string, text: readonly string[], keywords?: string): TopicCopy => ({ title, text, keywords })
+type TopicCopy = ReturnType<typeof guideContent> & { title: string; keywords?: string }
+const topic = (title: string, paragraphs: readonly GuideParagraph[], keywords?: string): TopicCopy => ({
+  title, ...guideContent(paragraphs), keywords,
+})
 
 const topics: Record<string, TopicCopy> = {
   'testes-basicos': topic('Checks, Difficulty and Crits', [
-    'Roll a d20 when the outcome of an Action is uncertain. Meet or exceed the Difficulty to pass. Difficulty is 20 minus the associated Stat, or 20 minus twice the Stat when trained. For example, Dexterity 5 and training in Sneak give Difficulty 10.',
-    'A natural 20 is a Crit unless a rule changes the threshold. Choose one benefit. On any Check, you can gain 1 Luck. On an attack or cast, you can add the Stat to damage or use the Spell’s Crit benefit. On a Save, you can ignore the triggering effect and take an Action.',
-    'If an ability calls for a Check without naming a Skill, use a suitable one. Attacks often use Melee or Brawl, and casts often use Arcana.',
+    rule('When to roll', 'Roll 1d20 when the outcome of an Action is uncertain. You pass if the total meets or exceeds the Difficulty.'),
+    rule('Calculate the Difficulty', 'Without training, subtract the Skill’s Stat from 20. With training, subtract twice the Stat. Dexterity 5 and training in Sneak give Difficulty 10.'),
+    rule('Crit benefit', 'A natural 20 is a Crit unless a rule changes the threshold. Choose one benefit.', [
+      'On any Check, gain 1 Luck.',
+      'On an attack or cast, add the Stat to damage or apply the Spell’s Crit benefit.',
+      'On a Save, ignore the triggering effect and take an Action.',
+    ]),
+    rule('Choose a Skill', 'If an ability calls for a Check without naming a Skill, use a suitable one. Attacks often use Melee or Brawl. Casts often use Arcana.'),
   ]),
   modificadores: topic('Favor and Hinder', [
-    'With Favor, add 1d6 to the d20. With Hinder, subtract 1d6. Sources cancel one for one, and a Check uses at most one d6. With two sources of Favor and one of Hinder, roll d20 + d6.',
+    'With Favor, add 1d6 to the d20. With Hinder, subtract 1d6. Sources cancel one for one, and a Check uses at most one d6.',
+    rule('Example', 'With two sources of Favor and one of Hinder, roll d20 + d6.'),
   ], 'Favored Hindered bonus penalty'),
   sorte: topic('Luck Points', [
-    'Your pool starts at your Luck Stat and returns to that value after a Rest. Spend 1 Luck to Favor a d20 roll or reroll a die you rolled that has not resolved yet.',
-    'A Crit can grant 1 Luck. When it is unclear which Hero an effect targets, it usually hits the one with the least current Luck.',
-    'If the table uses the Plot Armor variant, when you fall to 0 HP you can spend 1 Luck to regain HP equal to your remaining Luck.',
+    rule('Pool and spending', 'Your pool starts at your Luck Stat. A Rest resets the pool to that value. Spend 1 Luck to Favor a d20 roll or reroll a die you rolled that has not resolved yet.'),
+    rule('Crits and targeting', 'A Crit can grant 1 Luck. If an effect has no clear Target, it usually hits the Hero with the least current Luck.'),
+    rule('Optional rule', 'If the table uses the Plot Armor variant, when you fall to 0 HP you can spend 1 Luck to regain HP equal to your remaining Luck.'),
   ]),
   dados: topic('Dice, Exploding Dice and Countdowns', [
-    'The dice are d4, d6, d8, d10, d12 and d20. A number before the die tells you how many to roll and add. For example, 2d6 is the sum of two six-sided dice. For d66, roll two d6, one for the tens digit and one for the ones digit. HD stands for Hit Dice, a measure used to describe creatures and some Objects.',
-    'Die sizes run from d4 to d12. Stepping below d4 gives a result of 1, which cannot explode. Stepping above d12 adds a +1 bonus.',
-    'In 1d6!, the exclamation mark means the die explodes on its highest result. Add that result and roll another die of the same size. Repeat if the new die also explodes. An ability can change which result explodes.',
-    'Roll a countdown die (Cd) each Round unless stated otherwise. A 1 steps it down one die size. A 1 on a Cd4 ends the countdown. Round divisions down unless stated otherwise.',
+    rule('Read the notation', 'The dice are d4, d6, d8, d10, d12 and d20. For 2d6, add two six-sided dice. For d66, roll two d6. Use the first for the tens digit and the second for the ones digit. HD stands for Hit Dice, used for creatures and some Objects.'),
+    rule('Die size', 'The sequence runs from d4 to d12. Below d4, the result is 1 and cannot explode. Above d12, apply a +1 bonus.'),
+    rule('Exploding dice', 'In 1d6!, the die explodes on its highest result. Add the result and roll another die of the same size. Repeat for each explosion. An ability can change which result explodes.'),
+    rule('Countdown dice', 'Roll a countdown die (Cd) each Round unless stated otherwise. A 1 steps it down one die size. A 1 on a Cd4 ends the countdown. Round divisions down unless stated otherwise.'),
   ]),
   atributos: topic('Stats and Training', [
     'Might measures physical power, Dexterity agility, Awareness attention and aim, Reason deduction and logic, Presence charisma, and Luck the pool you can spend. Character Stats range from 2 to 7.',
     'Your Class grants starting training, and Ancestries and Perks can grant more. You gain additional trainings equal to half your Reason, rounded up. Training the same Skill again does not double its benefit.',
   ]),
-  pericias: topic('Skills', skillIds.map((id) => `${englishSkills[id]} (${englishStats[skills[id].stat]}). ${englishSkillDescriptions[id]}`)),
+  pericias: topic('Skills', skillIds.map((id) => rule(`${englishSkills[id]} · ${englishStats[skills[id].stat]}`, englishSkillDescriptions[id]))),
   salvaguardas: topic('Endure, Reflex and Will', [
-    'Endure = 20 − (2 × Might). Use it against poisons, extreme temperatures, restraint, petrification and other physical hazards.',
-    'Reflex = 20 − (Dexterity + Awareness) + the Slots of worn Armor. Use it to escape explosions, sudden traps and attacks that call for a Save. A Save against an enemy Action is usually Reflex, and on a pass you avoid that Action unless a rule says otherwise.',
-    'Will = 20 − (Reason + Presence). Use it against enchantment, terror and mental control.',
+    rule('Endure', 'Difficulty = 20 − (2 × Might). Use against poisons, extreme temperatures, restraint, petrification and other physical hazards.'),
+    rule('Reflex', 'Difficulty = 20 − (Dexterity + Awareness) + the Slots of worn Armor. Use against explosions, sudden traps and attacks that call for a Save. Passing a Reflex Save usually avoids the enemy Action, unless a rule says otherwise.'),
+    rule('Will', 'Difficulty = 20 − (Reason + Presence). Use against enchantment, terror and mental control.'),
   ], 'Save Saving Throw Fortitude'),
   'vida-dano': topic('Hit Points, Armor, Immunities and Weaknesses', [
-    'A Hero’s maximum HP is Might × Level, adjusted by abilities. Subtract damage from HP, to a minimum of 0 damage. Roll damage once for all Targets of the same effect. A Being dies at 0 HP and cannot regain HP.',
-    'Armor reduces damage except damage from Statuses. Immunity prevents the matching damage. Weakness ignores Armor and Immunity and adds a damage die.',
-    'The table decides which abilities apply to the source of damage. Describe how you use your weapon, such as piercing with the point or cutting with the edge. Spells usually specify the source more precisely.',
+    rule('HP and damage rolls', 'Maximum HP is Might × Level, with adjustments from abilities. Roll damage once for every Target of the effect. Subtract damage from each Target’s HP, to a minimum of 0 damage. A Being dies at 0 HP and cannot regain HP.'),
+    rule('Protection and weaknesses', 'Armor reduces damage except damage from Statuses. Immunity prevents the matching damage. Weakness ignores Armor and Immunity and adds a damage die.'),
+    rule('Damage source', 'Describe how the weapon hits, for example with its point or edge. Spells usually specify the source in their text. The table decides which abilities apply to it.'),
   ]),
   descansar: topic('Rest, Breather and Fatigue', [
-    'A Rest requires a 6-hour Shift in which you are fed and rested. Restore HP and Mana to their maximums and reset Luck to its Stat. If HP was already at its maximum, the Rest removes 1 Fatigue.',
-    'Once per Shift, you can take a Breather for one Scene, eat a ration and drink water to regain HP equal to your Might.',
-    statusRules.fatigued.en.text,
+    rule('Rest · one Shift', 'Eat and rest for 6 hours. Restore all HP and Mana and reset Luck to its Stat. If you already had full HP, remove 1 Fatigue.'),
+    rule('Breather · one Scene', 'Once per Shift, spend a Scene eating a ration and drinking water. Regain HP equal to your Might.'),
+    rule('Fatigue', statusRules.fatigued.en.text),
   ], 'healing sleep'),
   temperaturas: topic('Bitter Cold and Sweltering Heat', [
     'Each Shift spent in bitter cold or sweltering heat calls for an Endure Save. On a failure, gain 1 Fatigue. Immunity to Cold or Fire, respectively, guarantees a pass. In more extreme temperatures, the GM can require more frequent Saves.',
   ]),
   turnos: topic('Rounds, Turns and Actions', [
-    'A Round lasts about 10 seconds and gives each side one Turn. Heroes act first. If the party is surprised, each Hero rolls Detect. Those who fail cannot act on the first Turn.',
-    'On your Turn, use your Action when you like and split your Move across the Turn. Speed refreshes at the start of your Turn. To skip your Move for an effect, you must be able to Move and must not have used it yet. Skipping uses no Speed.',
-    'Attack makes a Check with an equipped Weapon and deals its damage on a pass. An individual attack can be part of an Action that allows several. Cast casts a Spell. Use activates an Object.',
-    'Hold lets you use an Action or Move during the opposing side’s Turn. To Jump, spend half your Speed to jump up to that distance horizontally or one quarter of it vertically. Rush gives an extra Move equal to your Speed on the same Turn. Other Actions are possible as the situation allows.',
+    rule('Who acts first', 'Each side gets one Turn per Round, which lasts about 10 seconds. Heroes act first. If surprised, each Hero rolls Detect. A failure costs their first Turn.'),
+    rule('Action and Move', 'Use your Action whenever you like during your Turn and split your Move across it. Speed refreshes at the start of your Turn. To skip your Move, you must be able to Move and must not have used it yet. Skipping uses no Speed.'),
+    rule('Common actions', 'The situation may allow other actions besides these.', [
+      'Attack. Make a Check with an equipped Weapon. On a pass, deal its damage. Some Actions allow more than one attack.',
+      'Cast. Cast a Spell.',
+      'Use. Use an Object.',
+      'Hold. Use an Action or Move during the opposing side’s Turn.',
+      'Jump. Spend half your Speed to jump up to that distance horizontally or one quarter of it vertically.',
+      'Rush. Gain an extra Move equal to Speed on the same Turn.',
+    ]),
   ], 'initiative'),
   alvos: topic('Range, Areas, Vision and Senses', [
-    'Close is within 5 feet, Near is beyond Close and up to 30 feet, and Far is beyond 30 feet within sight in the Scene. A Being is affected if any part of it is inside an area you can target.',
+    'A Being is affected if any part of it is inside an area you can target.',
     'In darkness without a suitable Sense, act as Blinded. A blind attack is made as if you were Vulnerable. Even on a pass, you only hit a Target within the area you attacked.',
     'Truesight sees through illusions and invisibility. Blindsight works even while Blinded. Darksight sees in darkness. Echolocation uses hearing. Tremorsense detects contact with the same ground. Telepathy detects those who can think.',
-  ], 'lighting visibility target'),
+  ], 'lighting visibility target close near far squares'),
   deslocar: topic('Speed, Terrain, Falls and Mounts', [
-    'Base Speed is 25 feet at Dexterity 2–3, 30 feet at 4–5 and 35 feet at 6–7. On a grid, that is 5, 6 and 7 squares. Difficult Terrain such as thick brush, rubble, climbing or liquid above half your height costs 2 feet of Speed per foot moved and makes you Vulnerable.',
+    rule('Difficult Terrain', 'Thick brush, rubble, climbing and liquid above half your height cost double Speed. Each square you travel uses 2 squares of movement, and you are Vulnerable.'),
     'Climb ignores Difficult Terrain from climbing. Cling also lets you move on ceilings. Fly allows air movement at full Speed. Swim ignores Difficult Terrain from liquid. Phase movement passes through occupied spaces. Ending your Turn in one pushes you into the nearest free space and deals 5 damage.',
     'A fall onto a hard surface deals 1d6 per 10 feet, ignoring Armor, up to 20d6 at 200 feet. If you take damage, you fall Prone.',
     'Mount with an Action or by skipping your Move. The mount must be willing and at least one Size larger. Intelligent mounts act independently. While you control a mount, use its Speed instead of yours. It uses your relevant Skill for Checks.',
@@ -85,9 +100,9 @@ const topics: Record<string, TopicCopy> = {
     'To Retreat as a group, party members spend their Action and Move. If there is no pursuit, combat ends after the Round. An accepted surrender can also end combat. A successful Influence Check to persuade a Foe to stop fighting lets you add Presence to the 2d6 reaction roll.',
   ]),
   equipar: topic('Attacks and Grips', [
-    'You can wield up to 3 Slots of equipped Weapons. Swap equipped Weapons with an Action or by skipping your Move. One-handed Weapons require one hand, and two-handed Weapons require two. Versatile Weapons can use one hand, but their damage die increases one size when held in two.',
-    'When you take the Attack Action with two Weapons equipped, you can also attack with the second before the Turn ends. Make each attack with an allowed Skill. Ranged attacks against Close Targets have Hinder.',
-    'You can only use a Weapon’s properties if trained in one of its allowed Skills. Thrown is the exception.',
+    rule('Equipped Weapons', 'Equip up to 3 Slots of Weapons. Use an Action or skip your Move to swap equipped Weapons. Weapon type determines whether it takes one or two hands. When you wield a Versatile Weapon in two hands, increase the damage die one size.'),
+    rule('Attacks', 'When you Attack with two Weapons equipped, you can attack with the second before the Turn ends. Use a Skill the Weapon allows for each attack. Ranged attacks against Close Targets have Hinder.'),
+    rule('Properties', 'To use a Weapon property, train in one of the Skills the Weapon allows. Thrown works without that training.'),
   ]),
   ...Object.fromEntries(Object.entries(weaponProperties).map(([id]) => {
     const rule = weaponPropertiesEn[id as keyof typeof weaponPropertiesEn]
@@ -103,15 +118,24 @@ const topics: Record<string, TopicCopy> = {
     'A magic Ritual takes one Scene and may require an Item or the presence of another Being.',
   ]),
   investigar: topic('Searching, Opening Doors and Traps', [
-    'During exploration, each Move to investigate an area takes a Scene. If a distance matters, you can reach an accessible area up to three times your base Speed away. A new Scene, loud noise or a failed Skill Check outside combat can advance the situation’s progress clock.',
-    'Spend a Scene searching an area, usually a 10-foot square. You find anything hidden there. To pick a lock, make a Finesse Check while holding a lockpick or similar tool. On a failure, the lockpick breaks and you make noise.',
-    'Breaking in follows object damage rules and makes noise even on a success unless you take precautions. Attacks against unequipped Objects hit automatically. Armor by material is 0 for fragile, 1 for light, 2 for medium, 3 for ordinary metal, 4 for dense (+1) metal, 5 for titanic (+2) metal and 6 for near-indestructible (+3) metal. HP by Size is 1 for Small, 4 for Medium, 16 for Large, 50 for Huge, 200 for Giant and 1,000 for Colossal. Flammable materials are Weak to Fire, and stone to Blunt damage.',
-    'If you trigger a trap without being surprised, you can choose how to react. A useful reaction can Favor the Save. If there is no obvious Target, the trap hits whoever has the least current Luck.',
+    rule('Move during exploration', 'Each Move to investigate an area takes a Scene. You can reach an accessible area up to three times your base Speed away. A new Scene, loud noise or a failed Skill Check outside combat can advance the progress clock.'),
+    rule('Search', 'Spend a Scene searching an area, usually a 10-foot square. You find anything hidden there.'),
+    rule('Pick a lock', 'Make a Finesse Check while holding a lockpick or similar tool. On a failure, the lockpick breaks and you make noise.'),
+    rule('Break in and damage Objects', 'Breaking in follows object damage rules. Without precautions, even a success makes noise. Attacks against unequipped Objects hit automatically.', [
+      'Armor by material. Fragile 0, light 1, medium 2, ordinary metal 3, dense (+1) metal 4, titanic (+2) metal 5 and near-indestructible (+3) metal 6.',
+      'HP by Size. Small 1, Medium 4, Large 16, Huge 50, Giant 200 and Colossal 1,000.',
+      'Flammable materials are Weak to Fire. Stone is Weak to Blunt damage.',
+    ]),
+    rule('React to traps', 'If you trigger a trap without being surprised, choose how to react. A useful reaction can Favor the Save. Without a clear Target, the trap hits whoever has the least current Luck.'),
   ]),
   viajar: topic('Navigation, Pace and Travel Limits', [
-    'Each leg of Travel takes one Shift. At a normal pace, the party travels a number of miles equal to the navigator’s Speed divided by 5. A Travel hex is 6 miles. Hazardous regions such as mountains, jungles and swamps halve the distance.',
-    'Slow pace halves distance and lets you Forage. Add 1d6 to the complication roll and use the highest two dice. Normal pace keeps the usual distance and roll. Fast pace doubles distance, adds 1d6 and uses the lowest two dice. If a complication gets the party lost, the navigator rolls Survival. On a failure, return to the previous hex.',
-    'After a Rest, you can Travel for two Shifts. Each additional Shift of Travel before resting adds 1 Fatigue.',
+    rule('Distance per Shift', 'At a normal pace, Travel 1 mile per square of the navigator’s Speed. A Travel hex is 6 miles. Hazardous regions such as mountains, jungles and swamps halve the distance.'),
+    rule('Pace and complications', 'If a complication gets the party lost, the navigator rolls Survival. On a failure, return to the previous hex.', [
+      'Slow. Travel half the distance. You can Forage. Add 1d6 to the complication roll and use the two highest dice.',
+      'Normal. Keep the usual distance and complication roll.',
+      'Fast. Double the distance. Add 1d6 to the complication roll and use the two lowest dice.',
+    ]),
+    rule('Limit before a Rest', 'You can Travel for two Shifts after a Rest. Each additional Shift of Travel before resting adds 1 Fatigue.'),
   ], 'Crawl'),
   oficio: topic('Crafting, Salvaging and Building', [
     'Crafting requires Materials worth at least half the Item’s Value and suitable tools or a workspace. You can split the work across nonconsecutive Shifts or make several Items in one Shift if their combined Value fits your limit.',
@@ -128,11 +152,11 @@ const topics: Record<string, TopicCopy> = {
     'Other activities such as gathering information or making contacts can take a Shift and require an investment and a Check. Add +1 to the Check per 10 gold invested. Completing an activity with an Action through an ability does not count as spending a Shift on it.',
   ], 'downtime'),
   carga: topic('Capacity, Slots and Carried Load', [
-    'Base carrying capacity is 8 + Might Slots. Count one Slot for each group of up to 10 copies of the same 0-Slot Item. Coins and one worn set of clothes take 0 Slots. Armor uses its usual Slots. Each Fatigue occupies 1 Slot.',
-    'A 1-Slot Item usually fits in one hand, a 2-Slot Item takes two hands to carry, and a 3-Slot Item is heavy and takes two hands. You cannot Rush while your inventory is full. Containers and transport have their own capacity.',
-    'A worn Backpack adds 2 Slots of capacity and occupies 0 Slots. Carried unworn, it uses 1 Slot. You only benefit from one Backpack at a time.',
-    'With Might 4, you have 12 Slots. Light Armor, seven arrows and 1 Fatigue each take a Slot, leaving 9. A worn Backpack brings that to 11 remaining.',
-    'Track carried load separately from your three equipped weapon Slots and the two hands available to wield them.',
+    rule('Capacity and Slots', 'Base carrying capacity is 8 + Might Slots. Count 1 Slot per group of up to 10 copies of the same 0-Slot Item and per point of Fatigue. Coins and one worn set of clothes take 0 Slots. Armor uses its usual Slots.'),
+    rule('Carrying Items', 'A 1-Slot Item usually fits in one hand. A 2-Slot Item takes two hands. A 3-Slot Item also takes two and is heavy. You cannot Rush while your inventory is full. Containers and transport have their own capacity.'),
+    rule('Backpack', 'A worn Backpack adds 2 Slots of capacity and occupies 0. Carrying it unworn takes 1 Slot. Only one Backpack grants the benefit at a time.'),
+    rule('Load example', 'With Might 4, you have 12 Slots. Light Armor, seven arrows and 1 Fatigue each take 1 Slot. You have 9 Slots left, or 11 with a worn Backpack.'),
+    rule('Weapons and hands', 'Track carried load, your three equipped Weapon Slots and your two wielding hands separately.'),
   ]),
   armaduras: topic('Worn Armor and Might Requirements', [
     'Only worn Armor grants its Armor rating. Light Armor gives Armor 1, takes 1 Slot and requires Might 2. Medium gives Armor 2, takes 2 Slots and requires Might 4. Heavy gives Armor 3, takes 3 Slots and requires Might 6.',
@@ -143,40 +167,56 @@ const topics: Record<string, TopicCopy> = {
     ...metals.map(({ original, id, multiplier }) => `${original} (×${multiplier}).${metalsEn[id] ? ` ${metalsEn[id]}` : ''}`),
   ]),
   lancar: topic('Casting a Spell', [
-    ...englishCastingRules.slice(0, 2),
-    'An unwilling Being is a Target that does not agree to receive the magic.',
+    rule('Requirements and delivery', englishCastingRules[0]),
+    rule('Damage, effect and the Check', englishCastingRules[1]),
+    rule('Unwilling Targets', 'An unwilling Being is a Target that does not agree to receive the magic.'),
   ], 'Cast Casting Upcast'),
   mana: topic('Mana, Casting Limits and Upcasting', [
     'Mana is the pool you spend to Cast, upcast damage or Delivery, and maintain Focus when specified. Your Class and other abilities determine the pool and limit. Knowing a Spell alone does not grant a Mana pool. A Rest restores Mana.',
     'Some Spells can be cast at no cost. Each time you take Mana Secret, your Mana pool increases by 2 and the limit by 1.',
     castingLimitReference.en,
-    englishCastingRules[2],
-    'Upcasting can also increase the effect when the Spell description allows it.',
-    'A Sphere with a 15-foot radius costs 4 Mana. Increasing damage from 1d6 to 3d6 costs 2 Mana, and applying the effect as well costs 1 Mana. The total is 7 Mana before any costs to maintain Focus.',
+    rule('Upcast damage', englishCastingRules[2]),
+    rule('Upcast an effect', 'Apply effect upcasting when the Spell description offers that option.'),
+    rule('Cost example', 'A Sphere with a 15-foot radius costs 4 Mana. Add 2 Mana to go from 1d6 to 3d6 damage and 1 Mana to apply the effect too. The total is 7 Mana before any Focus upkeep.'),
   ], 'Cast Max'),
   entrega: topic('Spell Deliveries', [
     ...englishDeliveries.map(({ name, cost, description, upcast }) => `${name} (${cost} Mana). ${description}${upcast ? ` ${upcast}` : ''}`),
     englishCastingRules[6],
   ], 'Deliveries area range'),
-  foco: topic('Focus, Duration and Continual Effects', englishCastingRules.slice(3, 6)),
+  foco: topic('Focus, Duration and Continual Effects', [
+    rule('Choosing and ending Focus', englishCastingRules[3]),
+    rule('Maintaining Focus on unwilling Targets', englishCastingRules[4]),
+    rule('Continual duration', englishCastingRules[5]),
+  ]),
   'foco-de-conjuracao': topic('Casting Trinkets', englishTrinketRules, 'wand'),
   'usar-alquimia': topic('Using, Throwing and Applying Alchemical Items', [
-    'Take the Use Action as directed by the Item’s effect.',
-    ...englishAlchemyUseRules,
-    ...Object.values(englishAlchemyItemUse).map(({ name, description }) => `${name}. ${description}`),
+    'Follow the Item’s description when you take the Use Action.',
+    ...englishAlchemyUseRules.map((text) => rule('Carrying and throwing', text)),
+    ...Object.values(englishAlchemyItemUse).map(({ name, description }) => rule(name, description)),
   ]),
   'fabricar-alquimia': topic('Crafting and Learning Formulae', [
     'Ordinary crafting follows Craft rules and costs Materials worth at least half the Item’s Value, with suitable tools or a workspace.',
     'At Level 1, an Alchemist chooses 4 different Formulae each worth at most 50 silver. Making a known Formula costs only 5 silver in Materials and requires equipped Alchemy Tools. Catalyze lets you Craft Alchemical Items with the Use Action without spending a Shift on the Activity.',
   ]),
   experiencia: topic('Earning XP or Following Destiny', [
-    'At the end of the session, the party marks 1 XP for each yes. Did you complete a quest? Fail and let the failure resolve? Defeat a boss Foe? Pass a Check with Hinder? Make a discovery? Loot at least 50 gold worth of treasure?',
-    'The table chooses the XP pace. Suggested advancement costs are 5 XP per Level, 5 × the next Level, 7 × the next Level, or 10 × the next Level.',
-    'If the table uses Destiny instead of XP, each of the 9 milestones set for the story grants every Hero one Level when reached.',
+    rule('Session XP', 'At the end of the session, the party marks 1 XP for each yes.', [
+      'Did you complete a quest?',
+      'Did you fail and let the failure resolve?',
+      'Did you defeat a boss Foe?',
+      'Did you pass a Check with Hinder?',
+      'Did you make a discovery?',
+      'Did you loot at least 50 gold worth of treasure?',
+    ]),
+    rule('Advancement pace', 'The table chooses a cost to advance: 5 XP per Level, 5 × the next Level, 7 × the next Level, or 10 × the next Level.'),
+    rule('Story milestones', 'If the table uses Destiny instead of XP, each of the 9 story milestones grants every Hero one Level when reached.'),
   ]),
   nivel: topic('What Changes When You Level Up', [
-    'Your maximum HP increases with Might × Level, and your Class grants new or improved features. On even Levels, increase one Stat by 1, to a maximum of 7. On odd Levels after Level 1, gain a Perk as shown in the Class table. Raising Reason can grant another training when its rounded-up half increases.',
-    'If a Trait, Class feature or Perk grants a Perk or Spell you already have, you can choose another one of the same kind for which you qualify. The game has no maximum Level.',
+    rule('Gains by Level', 'Maximum HP increases with Might × Level, and your Class grants new or improved features.', [
+      'On even Levels, increase one Stat by 1, to a maximum of 7.',
+      'On odd Levels after Level 1, gain a Perk as shown in the Class table.',
+      'Raising Reason can grant another training when its rounded-up half increases.',
+    ]),
+    rule('Duplicate grants', 'If a Trait, Class feature or Perk grants a Perk or Spell you already have, you can choose another one of the same kind for which you qualify. The game has no maximum Level.'),
   ], 'Level Up Milestone'),
   reliquias: topic('Relics and Bonding', [
     'Relics carry magical powers. Some require a one-Scene Bonding ritual before their powers can be used. Each Being can have up to three Bonds, and each Relic can only be Bound to one Being.',

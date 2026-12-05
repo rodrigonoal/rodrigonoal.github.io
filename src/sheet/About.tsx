@@ -26,10 +26,12 @@ export function About({ title }: { title: string }) {
         <p>{t('Já no nível 1 dá pra improvisar uma adaga de gelo, mandar uma cadeira voadora atacar ou, com o talento certo, reanimar um inimigo como zumbi explosivo. Algumas conjurações básicas custam zero Mana. Guarde a reserva pra hora de tentar algo mais absurdo.',
           'Even at level 1, you can improvise an ice dagger, send a flying chair into battle, or, with the right perk, raise an enemy as an exploding zombie. Some basic casts cost zero Mana. Save your pool for the moment you want to try something ridiculous.')}</p>
       </section>
-      <p>{t('Esse é o espírito de Vagabond. Use o cenário e o que seu herói sabe fazer. Às vezes a melhor jogada é conversar, contornar um inimigo ou ter uma ideia que resolve a cena antes de pegar os dados.',
-        'That’s the spirit of Vagabond. Use the scene and what your hero knows how to do. Sometimes the best move is to talk, get around an enemy, or come up with an idea that solves the scene before you reach for the dice.')}</p>
-      <a href="https://landoftheblind.myshopify.com/">{t('Livro oficial na Land of the Blind', 'Official rulebook at Land of the Blind')}</a>
-      <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 4</p>
+      <div className="about-footer">
+        <p>{t('Esse é o espírito de Vagabond. Use o cenário e o que seu herói sabe fazer. Às vezes a melhor jogada é conversar, contornar um inimigo ou ter uma ideia que resolve a cena antes de pegar os dados.',
+          'That’s the spirit of Vagabond. Use the scene and what your hero knows how to do. Sometimes the best move is to talk, get around an enemy, or come up with an idea that solves the scene before you reach for the dice.')}</p>
+        <a href="https://landoftheblind.myshopify.com/">{t('Livro oficial na Land of the Blind', 'Official rulebook at Land of the Blind')}</a>
+        <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 4</p>
+      </div>
     </div>
   </main>
 }

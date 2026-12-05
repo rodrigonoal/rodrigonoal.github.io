@@ -4,8 +4,9 @@ import { englishSkillDescriptions } from '../catalog/locale'
 import { englishPeopleText } from '../catalog/people-en'
 import { traitText } from '../catalog/draconic'
 import { glossary } from '../catalog/glossary'
+import { spellById } from '../domain/abilities'
 import type { Character } from '../domain/character'
-import { money, skillIds } from '../domain/choices'
+import { beingTypes, money, skillIds, skills, stats } from '../domain/choices'
 import type { Skill } from '../domain/choices'
 import { Section, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
@@ -75,6 +76,7 @@ export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: 
             <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
             {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
             {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
+            {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
             <BookPages pages={[20, 21]} />
           </details>
           <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
@@ -120,13 +122,46 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
+  const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
+  const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
+  const levelLabel = (level: number) => t(`Nv. ${level}`, `Lv. ${level}`)
+  const source = (origin?: string, level?: number) => [origin, level && levelLabel(level)].filter(Boolean).join(' · ')
+  const localize = (entry: Character['features'][number] | Character['perks'][number]['entry']) => ({
+    name: displayName(language, entry), text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
+  })
+  const groupOrder = { class: 0, general: 1, ancestry: 2 }
+  const perks = new Map<string, { name: string; text: string; group: keyof typeof groupOrder; origin?: string; level?: number; count: number }>()
+  for (const { entry, slot, decision } of sheet.perks) {
+    const advance = /^level-(\d+)(-fighter)?$/.exec(slot)
+    const ancestral = /^(?:replace-)?ancestry(?:-|$)/.test(slot)
+    const classPerk = !!advance?.[2] || /^(?:replace-)?class-/.test(slot)
+    const group = ancestral ? 'ancestry' : classPerk ? 'class' : 'general'
+    const origin = ancestral ? ancestry : classPerk ? heroClass : undefined
+    const level = advance ? Number(advance[1]) : classPerk ? 1 : undefined
+    const variant = decision?.variant
+    const key = `${entry.id}:${variant ?? ''}:${group}`
+    const previous = perks.get(key)
+    if (previous) {
+      previous.count++
+      if (level && (!previous.level || level > previous.level)) previous.level = level
+      continue
+    }
+    const localized = localize(entry)
+    const chosenSpell = variant && entry.choice === 'spell' ? spellById.get(variant) : undefined
+    const choice = !variant ? undefined : entry.choice === 'attribute' ? (english ? englishStats : stats)[variant as keyof typeof stats]
+      : entry.choice === 'training' ? (english ? englishSkills[variant as Skill] : skills[variant as Skill]?.name)
+        : chosenSpell ? displayName(language, chosenSpell) : entry.choice === 'being-type' ? t(beingTypes[variant as keyof typeof beingTypes], variant) : undefined
+    perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1 })
+  }
   const entries = [
-    ...sheet.traits.map((entry) => {
-      return { ...entry, name: displayName(language, entry), text: traitText(entry, sheet.draconicElement, english) }
-    }),
-    ...[...sheet.features, ...sheet.perks.map(({ entry }) => entry)].map((entry) =>
-      ({ ...entry, name: displayName(language, entry), text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text })),
-  ]
+    ...sheet.traits.map((entry) => ({ id: entry.id, name: displayName(language, entry),
+      text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry, sortLevel: 0 })),
+    ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: source(heroClass, entry.level),
+      group: groupOrder.class, sortLevel: entry.level })),
+    ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
+      text: perk.text, source: source(perk.origin, perk.level), group: groupOrder[perk.group],
+      sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),
+  ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   return entries.length > 0 && <Section id="habilidades-jogo" title={t('Traços e habilidades', 'Traits and features')}>
     <TextBlocks entries={entries} />
   </Section>

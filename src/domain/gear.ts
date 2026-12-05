@@ -16,6 +16,7 @@ export const itemCatalog = [...itemById.values()]
 export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const rangeNames = glossary.ranges
+export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
 const shieldIds = new Set(['shield', 'greatshield', 'spiked-shield'])
 
@@ -354,7 +355,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     pt: 'Exaltar · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
     en: 'Exalt · the die includes +1. Add 1 more per die against Hellspawn and Undead.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
-  const maximumRange = profile.range === 'far' ? null : (profile.range === 'near' ? 30 : 5) * (active.includes('long') ? 2 : 1)
+  const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
   return {
     id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
     range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],

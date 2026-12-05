@@ -29,7 +29,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('## Resistências');
 		expect(pt).toContain('| Adaga | d4 |');
 		expect(pt).toMatch(
-			/^\| Sopro do dragão \| 2d6! \| — \| Cone de 5 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
+			/^\| Sopro do dragão \| 2d6! \| — \| Cone de 4,5 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
 		);
 		expect(pt).toMatch(
 			/^\| Magia \| — \| — \| — \| — \| Arcanismo \d+ \|$/m,
@@ -39,6 +39,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('### Combustão');
 		expect(pt).toContain('**Mana Máx. por Feitiço** · 3');
 		expect(pt).toContain('## Inventário');
+		expect(pt).toContain('**Combate por turno** · 10,5 m · 7 quadrados');
 		expect(pt).not.toContain('**Conjuração**');
 		expect(pt.split('\n').filter((line) => line.startsWith('## '))).toEqual(
 			[
@@ -60,6 +61,7 @@ describe('Markdown export', () => {
 		const en = serializeMarkdown(wizard, true);
 		expect(en).toContain('Draken (Acid) · Wizard · Level 1');
 		expect(en).toContain('## Saves');
+		expect(en).toContain('**Combat per turn** · 35 ft · 7 squares');
 		expect(en).toContain('### Burn');
 		expect(en).toContain('**Damage** · Fire');
 		expect(en).toMatch(/^\| Magic \| — \| — \| — \| — \| Arcana \d+ \|$/m);

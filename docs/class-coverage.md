@@ -41,6 +41,6 @@ As colunas de conjuração mostram, nesta ordem, feitiços conhecidos, Mana máx
 | Bruxo / Witch | 61 | Talento com requisito de Misticismo. Quatro feitiços iniciais, mais um nos níveis 3, 5, 7 e 9. | Conjuração 4/4/3 → 8/40/12. Malefício e melhora de Widdershins nos níveis 2, 6 e 10. |
 | Mago / Wizard | 63 | Quatro feitiços iniciais. Novo feitiço nos níveis 3, 5, 7 e 9. | Conjuração 4/4/3 → 8/40/12. Concentração adicional nos níveis 2, 6 e 10, Arquimago no 10. |
 
-As tabelas de progressão nas páginas ímpares de 29 a 63 servem de gabarito para os dados de classe. A matriz exercita 126 combinações de criação e 162 avanços confirmados, nove por classe. Os testes de progressão também verificam a combinação de um feitiço novo com um talento que o exige, a repetição de talentos, o teto de atributo, a vaga extra de Razão e a restauração de avanços históricos acima de 10.
+As tabelas de progressão nas páginas ímpares de 29 a 63 servem de gabarito para os dados de classe. A matriz exercita 126 combinações de criação e 1.134 avanços confirmados, nove por combinação de ancestralidade e classe. Os testes de progressão também verificam a combinação de um feitiço novo com um talento que o exige, a repetição de talentos, o teto de atributo, a vaga extra de Razão e a restauração de avanços históricos acima de 10.
 
 [Tabelas de classe](../src/catalog/class-reference.json) · [Matriz de combinações](../tests/build-matrix.test.ts) · [Testes de progressão](../tests/play-progress.test.ts)

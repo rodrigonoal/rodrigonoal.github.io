@@ -58,7 +58,7 @@ export const coreRules = [
 	},
 	{
 		name: 'Distâncias',
-		text: 'Use pés e milhas. Imediato: até 5 pés. Próximo: além de Imediato, até 30 pés. Distante: além de Próximo, à vista na cena.',
+		text: 'Cada quadrado no mapa mede 5 pés. Imediato vai até 1 quadrado. Próximo vai além de Imediato até 6 quadrados. Distante fica além de Próximo e à vista na Cena.',
 	},
 	{
 		name: 'Visão e alvos',
@@ -113,14 +113,20 @@ function save(
 	};
 }
 
-export function classFeaturesAt(entry: HeroClass | undefined, level: number): Feature[] {
+type LeveledFeature = Feature & { level: number };
+
+export function classFeaturesAt(entry: HeroClass | undefined, level: number): LeveledFeature[] {
 	if (!entry) return [];
 	const reference: { name: string; levels: number[]; title?: string; pt?: string; en: string }[] =
 		classReference[entry.id as keyof typeof classReference]?.features ?? [];
+	const latest = (levels: number[]) => levels.filter((at) => at <= level).at(-1) ?? 1;
+	const initial = entry.features.map((feature) => ({
+		...feature, level: latest(reference.find(({ name }) => name === feature.original)?.levels ?? []),
+	}));
 	const unlocked = reference.filter(({ levels }) => levels[0] > 1 && levels[0] <= level);
-	return [...entry.features, ...unlocked.map(({ name, title, pt, en }) => ({
+	return [...initial, ...unlocked.map(({ name, levels, title, pt, en }) => ({
 		id: `${entry.id}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-		page: entry.page, original: name, name: title ?? name, text: pt ?? en, englishText: en,
+		page: entry.page, original: name, name: title ?? name, text: pt ?? en, englishText: en, level: latest(levels),
 	}))];
 }
 

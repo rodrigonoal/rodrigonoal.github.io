@@ -10,6 +10,9 @@ import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, Info, LibraryBig } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
+import { advanceLevel } from './domain/advance'
+import { initialProgress, recordProgress } from './domain/progress'
+import type { LevelChoices } from './domain/progress'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
 import { statusRules } from './catalog/status'
@@ -37,9 +40,10 @@ import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits, usePinnedSkills } from './sheet/PlayDetails'
 import { PlayDialog } from './sheet/PlayDialog'
 import { PlayResources } from './sheet/PlayResources'
+import { PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
-import { formatDistance } from './sheet/distance'
+import { feetPerSquare, formatDistance, formatSquares } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
 import './sheet/play-sheet.css'
 
@@ -56,11 +60,22 @@ type Editor = {
   removed: { pt: string; en: string }[]
   undo?: Decisions
 }
-type Edit = { patch: Partial<Decisions> } | 'undo' | 'reset'
+type Edit = { patch: Partial<Decisions> } | { xp: number }
+  | { advance: { level: number; choices: LevelChoices } } | 'undo' | 'reset'
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
   if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [] } : editor
+  if ('xp' in action) {
+    const current = editor.state.progress ?? initialProgress
+    const progress = recordProgress(current, { type: 'xp', total: action.xp })
+    return progress === current ? editor : { state: { ...editor.state, progress }, removed: [] }
+  }
+  if ('advance' in action) {
+    const { level, choices } = action.advance
+    const state = advanceLevel(editor.state, level, choices)
+    return state === editor.state ? editor : { state, removed: [] }
+  }
   const updated = revise(editor, action.patch)
   return updated.removed.length ? { ...updated, undo: editor.state } : updated
 }
@@ -222,10 +237,10 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
   const english = language === 'en'
   const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
   const { speed, saves } = trackedStatistics(sheet, tracking)
-  const travel = speed === null ? '—' : `${(speed / 5).toLocaleString(english ? 'en-US' : 'pt-BR')} mi`
+  const travel = speed === null ? '—' : `${(speed / feetPerSquare).toLocaleString(english ? 'en-US' : 'pt-BR')} mi`
   const movement = [
-    { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn') },
-    { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene') },
+    { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn'), squares: speed === null ? undefined : formatSquares(speed, english) },
+    { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene'), squares: sheet.crawl === null ? undefined : formatSquares(sheet.crawl, english) },
     { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
   ]
   const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1 || sheet.immunities.length > 0
@@ -243,8 +258,8 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
       {t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)} {t(holyDiverSaves.exalt.pt, holyDiverSaves.exalt.en)}</p>}
     <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
     <dl className="speed-grid" aria-label={t('Velocidades', 'Speed')}>
-      {movement.map(({ name, value, unit }) => <div key={name}>
-        <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small></dd>
+      {movement.map(({ name, value, unit, squares }) => <div key={name}>
+        <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
       </div>)}
     </dl>
     {sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
@@ -480,7 +495,10 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} onReset={state === initialDecisions ? undefined : () => {
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode}
+          progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
+          onReset={state === initialDecisions ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
         }} />

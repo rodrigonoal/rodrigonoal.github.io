@@ -1,8 +1,19 @@
 import { Crosshair, Diamond, Sword } from 'lucide-react'
 import { deliveries } from '../catalog/magic'
 import { englishDeliveries } from '../catalog/magic-en'
-import { distanceText } from './distance'
+import { baseMovement, rangeLimits, rangeNames } from '../domain/gear'
+import { distanceText, feetPerSquare, formatDistance } from './distance'
 import { useLanguage, useT } from './language'
+
+function GuideTable({ label, headings, rows }: { label: string; headings: string[]; rows: string[][] }) {
+  return <table className="guide-table" aria-label={label}>
+    <thead><tr>{headings.map((heading) => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
+    <tbody>{rows.map(([name, ...values]) => <tr key={name}>
+      <th scope="row">{name}</th>
+      {values.map((value, index) => <td key={headings[index + 1]}>{value}</td>)}
+    </tr>)}</tbody>
+  </table>
+}
 
 export function TimeUnits() {
   const t = useT()
@@ -11,10 +22,41 @@ export function TimeUnits() {
     [t('Cena', 'Scene'), t('10 minutos · cerca de 60 Rodadas', '10 minutes · about 60 Rounds'), t('Exploração, Pausa e rituais', 'Exploration, Breathers and Rituals')],
     [t('Jornada', 'Shift'), t('6 horas · 36 Cenas', '6 hours · 36 Scenes'), t('Viagem, Estudo e Descanso', 'Travel, Study and Rest')],
   ]
-  return <table className="guide-time" aria-label={t('Unidades de tempo', 'Units of time')}>
-    <thead><tr><th scope="col">{t('Unidade', 'Unit')}</th><th scope="col">{t('Duração', 'Duration')}</th><th scope="col">{t('Uso', 'Use')}</th></tr></thead>
-    <tbody>{rows.map(([unit, duration, use]) => <tr key={unit}><th scope="row">{unit}</th><td>{duration}</td><td>{use}</td></tr>)}</tbody>
-  </table>
+  return <GuideTable label={t('Unidades de tempo', 'Units of time')} headings={[t('Unidade', 'Unit'), t('Duração', 'Duration'), t('Uso', 'Use')]} rows={rows} />
+}
+
+export function BaseSpeeds() {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const rows = [2, 4, 6].map((dexterity) => {
+    const feet = baseMovement(dexterity)!
+    return [`${dexterity}–${dexterity + 1}`, formatDistance(feet, english, true), String(feet / feetPerSquare)]
+  })
+  return <>
+    <p>{t('Na escala da ficha, 1 quadrado equivale a 1,5 m (5 ft). A tabela mostra a Velocidade base, antes dos modificadores.',
+      'On this sheet’s grid scale, 1 square equals 5 ft (1.5 m). The table shows base Speed before modifiers.')}</p>
+    <GuideTable label={t('Velocidade base', 'Base Speed')}
+      headings={[t('Destreza', 'Dexterity'), t('Por turno', 'Per turn'), t('Quadrados', 'Squares')]} rows={rows} />
+  </>
+}
+
+export function CombatRanges() {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const close = rangeLimits.close
+  const near = rangeLimits.near
+  const distance = (feet: number) => formatDistance(feet, english, true)
+  const closeSquares = close / feetPerSquare
+  const nearSquares = near / feetPerSquare
+  const rows = [
+    [t(rangeNames.close, 'Close'), t(`Até ${distance(close)}`, `Up to ${distance(close)}`), t(`Até ${closeSquares}`, `Up to ${closeSquares}`)],
+    [t(rangeNames.near, 'Near'), t(`Mais de ${distance(close)} até ${distance(near)}`, `Over ${distance(close)} up to ${distance(near)}`),
+      t(`Mais de ${closeSquares} até ${nearSquares}`, `Over ${closeSquares} up to ${nearSquares}`)],
+    [t(rangeNames.far, 'Far'), t(`Mais de ${distance(near)}, à vista na Cena`, `Over ${distance(near)}, within sight in the Scene`),
+      t(`Mais de ${nearSquares}`, `Over ${nearSquares}`)],
+  ]
+  return <GuideTable label={t('Alcances de combate', 'Combat ranges')}
+    headings={[t('Alcance', 'Range'), t('Distância', 'Distance'), t('Quadrados', 'Squares')]} rows={rows} />
 }
 
 export function SpellDeliveries() {

@@ -1,24 +1,37 @@
-export function feetToMeters(feet: number) {
-  return feet === 0 ? 0 : Math.max(1, Math.round(feet * 0.3048))
-}
+export const feetPerSquare = 5
+const metersPerSquare = 1.5
+const metricNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
+const feetToMeters = (feet: number) => feet / feetPerSquare * metersPerSquare
 
 export function formatDistance(feet: number, english: boolean, compact = false) {
   if (english) return `${feet} ft`
   const meters = feetToMeters(feet)
-  return `${meters} ${compact ? 'm' : meters === 1 ? 'metro' : 'metros'}`
+  return `${metricNumber.format(meters)} ${compact ? 'm' : meters === 1 ? 'metro' : 'metros'}`
+}
+
+export function formatSquares(feet: number, english: boolean) {
+  const count = feet / feetPerSquare
+  const number = english ? String(count) : metricNumber.format(count)
+  return `${number} ${english ? (count === 1 ? 'square' : 'squares') : (count === 1 ? 'quadrado' : 'quadrados')}`
+}
+
+export function formatGridDistance(feet: number | null, english: boolean) {
+  return feet === null ? '—' : `${formatDistance(feet, english, true)} · ${formatSquares(feet, english)}`
 }
 
 const parseFeet = (value: string) => Number(value.replace(',', '.'))
 
 export function distanceText(text: string, english: boolean) {
   if (english) return text
-  if (text === 'pé') return 'metro'
+  if (text === 'pé') return formatDistance(1, false, true)
   return text
     .replace('na proporção de 2 pés de velocidade por pé percorrido', 'gastando o dobro de Velocidade')
     .replace(/2 pés (?:de velocidade )?por pé percorrido/gi, 'o dobro de Velocidade')
     .replace(/(\d+) pés de largura, (\d+) de comprimento e (\d+) de altura/g,
       '$1 pés de largura, $2 pés de comprimento e $3 pés de altura')
     .replace(/(\d+(?:[,.]\d+)?) a (\d+(?:[,.]\d+)?) pés(?![\p{L}])/gu, (_, from: string, to: string) =>
-      `${feetToMeters(parseFeet(from))} a ${formatDistance(parseFeet(to), false)}`)
+      `${metricNumber.format(feetToMeters(parseFeet(from)))} a ${formatDistance(parseFeet(to), false)}`)
     .replace(/(?<![\p{L}\p{N}])(\d+(?:[,.]\d+)?) p(?:és|é)(?![\p{L}])/gu, (_, feet: string) => formatDistance(parseFeet(feet), false))
+    .replace(/(?<![\p{L}\p{N}])(uma|\d+(?:[,.]\d+)?) polegadas?(?![\p{L}])/giu, (_, inches: string) =>
+      `${metricNumber.format(feetToMeters((inches.toLowerCase() === 'uma' ? 1 : parseFeet(inches)) / 12) * 100)} cm`)
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../docs/source-people.json';
 import classReference from '../src/catalog/class-reference.json';
-import { confirmAdvance } from '../src/domain/advance';
+import { advanceLevel } from '../src/domain/advance';
 import { deriveCharacter } from '../src/domain/character';
 import { initialDecisions } from '../src/domain/choices';
 import type { Decisions, PerkDecision, Skill } from '../src/domain/choices';
@@ -162,21 +162,33 @@ const editorialNames: Record<string, string> = {
 	revelator: 'Paladino',
 };
 
-it.each(reference.classes)('$original avança do nível 1 ao 10 com as escolhas confirmadas na ficha', (entry) => {
-	const ancestry = reference.ancestries.find(({ id }) => id === 'draken')!;
+it.each(pairs)('$label avança do nível 1 ao 10 com escolhas válidas', ({ ancestry, heroClass: entry, index }) => {
 	const published: readonly { level: number; casting?: number[]; alchemy?: number[] }[] =
 		classReference[entry.id as keyof typeof classReference].progression;
 	let state: Decisions = {
 		...complete(ancestry, entry, 2, false),
-		progress: { method: 'quick', xp: 45, milestones: 0 },
+		progress: { xp: index, milestones: 0 },
 	};
-	expect(deriveCharacter(state).issues).toEqual([]);
+	const initial = deriveCharacter(state);
+	const expectedStats = { ...initial.attributes };
+	let tough = initial.countPerk('tough');
+	expect(initial.issues).toEqual([]);
 	for (let level = 2; level <= 10; level++) {
 		const preview = deriveCharacter(state, {});
 		const options = preview.previewChoices!;
 		const choices: LevelChoices = {};
-		if (level % 2 === 0) choices.stat = options.statOptions.includes('might') ? 'might' : options.statOptions[0];
-		if (level % 2 === 1) choices.perk = { id: 'tough' };
+		if (level % 2 === 0) {
+			const preferred = (['might', 'reason', 'luck', 'dexterity', 'presence', 'awareness'] as const)[(index + level / 2) % 6];
+			choices.stat = options.statOptions.includes(preferred) ? preferred : options.statOptions[0];
+			if (choices.stat) expectedStats[choices.stat] = expectedStats[choices.stat]! + 1;
+		}
+		if (level % 2 === 1) {
+			const available = options.perks.find(({ field }) => field === 'perk')!.options;
+			const preferred = (index + level) % 3 === 0 ? ['pack-mule', 'tough'] : ['tough', 'pack-mule'];
+			const id = preferred.find((id) => available.some((perk) => perk.id === id));
+			choices.perk = id ? { id } : { id: 'new-training', variant: skills.find((skill) => !preview.trainings.has(skill)) };
+			tough += Number(choices.perk.id === 'tough');
+		}
 		if (entry.id === 'fighter' && level % 4 === 0) {
 			const available = options.perks.find(({ field }) => field === 'fightingStyle')?.options.find(({ choice }) => !choice);
 			expect(available?.id, `Estilo no nível ${level}`).toBeTruthy();
@@ -186,19 +198,27 @@ it.each(reference.classes)('$original avança do nível 1 ao 10 com as escolhas 
 		choices.formula = preview.formulaOptions?.[0]?.id;
 		choices.training = deriveCharacter(state, choices).previewChoices?.trainingOptions[0];
 		expect(deriveCharacter(state, choices).issues, `Prévia do nível ${level}`).toEqual([]);
-		state = confirmAdvance(state, level, choices);
+		state = advanceLevel(state, level, choices);
 		const sheet = deriveCharacter(state);
 		expect(sheet).toMatchObject({ ready: true, level });
-		expect(state.progress?.xp).toBe((10 - level) * 5);
-		expect(sheet.hp).toBe((7 + Math.floor((level - 1) / 2)) * level);
-		expect(state.tracking?.hp).toBe(6);
+		expect(state.progress?.xp).toBe(index);
+		expect(sheet.attributes).toEqual(expectedStats);
+		expect(sheet.hp).toBe((expectedStats.might! + tough) * level);
+		expect(state.tracking?.hp).toBe(initial.hp);
+		if (choices.training) expect(sheet.trainings.get(choices.training)).toContain(`Razão · Nível ${level}`);
 		const row = published.find((row) => row.level === level);
-		if (row?.casting) expect([sheet.spells.length, sheet.mana, sheet.castMax]).toEqual(row.casting);
+		if (row?.casting) expect([sheet.spells.length, sheet.mana, sheet.castMax]).toEqual([row.casting[0] + Number(ancestry.id === 'elf'), ...row.casting.slice(1)]);
 		if (row?.alchemy) expect(sheet.formulas).toHaveLength(row.alchemy[0]);
+		for (const feature of classReference[entry.id as keyof typeof classReference].features) {
+			const highest = feature.levels.filter((at) => at <= level).at(-1);
+			const shown = sheet.features.find(({ original }) => original === feature.name);
+			expect(shown?.level, feature.name).toBe(highest);
+		}
 	}
+	expect(advanceLevel(state, 11, { perk: { id: 'tough' } })).toBe(state);
 	const restored = JSON.parse(JSON.stringify(state));
 	const exported = JSON.parse(serializeSheet(restored));
-	expect(exported.identidade).toMatchObject({ nivel: 10, xp: 0 });
+	expect(exported.identidade).toMatchObject({ nivel: 10, xp: index });
 	expect(exported.progressao.avancos).toHaveLength(9);
 });
 

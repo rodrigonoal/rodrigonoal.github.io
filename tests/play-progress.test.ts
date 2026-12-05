@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import classReference from '../src/catalog/class-reference.json'
 import { classes, perks } from '../src/catalog/people'
-import { confirmAdvance } from '../src/domain/advance'
+import { advanceLevel, confirmAdvance } from '../src/domain/advance'
 import { deriveCharacter } from '../src/domain/character'
 import { coin } from '../src/domain/choices'
 import type { Decisions } from '../src/domain/choices'
@@ -79,6 +79,18 @@ it('confirma o avanço uma vez, consome o XP exato e preserva os recursos atuais
   expect(next.tracking?.fatigue).toBe(2)
   expect(confirmAdvance(next, 2, { stat: 'might' })).toBe(next)
   expect(confirmAdvance(next, 3, { perk: { id: 'pack-mule' } })).toBe(next)
+})
+
+it('confirma o avanço manual com zero XP e conserva o histórico e a meta de um rascunho antigo', () => {
+  const first = advanceLevel(buyer, 2, { stat: 'might' })
+  expect(first.progress).toEqual({ xp: 0, milestones: 0, advances: [{ method: 'manual', choices: { stat: 'might' } }] })
+  const previous = { ...first, progress: { ...first.progress!, method: 'custom' as const, targetXp: 7, xp: 2 } }
+  const second = advanceLevel(previous, 3, { perk: { id: 'pack-mule' } })
+  expect(second.progress).toMatchObject({ xp: 2, targetXp: 7, method: 'custom', advances: [
+    { method: 'manual', choices: { stat: 'might' } }, { method: 'manual', choices: { perk: { id: 'pack-mule' } } },
+  ] })
+  expect(isProgressState(second.progress)).toBe(true)
+  expect(advanceLevel(second, 3, { perk: { id: 'pack-mule' } })).toBe(second)
 })
 
 it('gasta um marco de Destino somente com escolhas válidas e preserva o saldo de XP', () => {

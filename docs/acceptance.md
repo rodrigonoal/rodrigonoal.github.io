@@ -7,7 +7,7 @@ A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. A
 | Área | Regra ou conjunto verificado | Fonte e evidência |
 |---|---|---|
 | Criação | Sete ancestralidades, 18 classes, oito conjuntos de atributos, atribuição livre, treinos de classe e vagas de Razão. Ficha incompleta indica a próxima escolha. | pp. 20–26 e 29–63 · [Matriz de fichas](../tests/build-matrix.test.ts) e [inventário de fonte](source-people.json) |
-| Talentos e habilidades | 109 talentos, pré-requisitos, alternativas, repetições, exceções de concessão e escolhas de feitiço, atributo, tipo e perícia. | pp. 23–27, 29–73 · [Cláusulas bilíngues](source-people-clauses.json) e [testes](../tests/people.test.ts) |
+| Talentos e habilidades | 109 talentos testados na criação e no avanço ao nível 3, incluindo exportação, pré-requisitos, repetições e escolhas de feitiço, atributo, tipo e perícia. | pp. 23–27, 29–73 · [Cláusulas bilíngues](source-people-clauses.json) e [testes](../tests/people.test.ts) |
 | Equipamento | 36 pacotes, 344 equipamentos, nove metais, carga, empunhadura, Armadura, penalidade de Reflexos e orçamento inicial. | pp. 20, 22, 74–82, 205 · [Auditoria](source-gear.md) e [testes](../tests/gear-source.test.ts) |
 | Magia e alquimia | 59 feitiços, nove entregas, 86 itens alquímicos, 32 fórmulas elegíveis no nível 1 e limites crescentes de classe. | pp. 29, 83–98, 190–191 · [Auditoria](source-magic.md) e [testes](../tests/magic-source.test.ts) |
 | Ficha em jogo | Recursos e resistências, ataques e traços, perícias e feitiços, atributos e inventário formam os pares do desktop. A lista de perícias recolhe e mantém até três fixadas visíveis. | pp. 8, 11, 19–22, 74–91 · [Testes de navegador da ficha em jogo](../tests/e2e/session-play.spec.ts) |
@@ -18,7 +18,7 @@ A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. A
 
 ## Decisões com efeito na ficha
 
-- **Sintonia natural, p. 24.** O Elfo escolhe uma perícia para seu feitiço, inclusive quando a classe concede outra perícia de conjuração. Rascunhos antigos sem perícia registrada preservam a perícia de classe que usavam.
+- **Afinidade mágica, p. 24.** O livro permite ao Elfo escolher uma perícia para o feitiço. Pela regra da ficha, elfos de classe conjuradora usam a perícia da classe. Elfos de outras classes escolhem uma das cinco perícias de conjuração.
 - **Sopro e Resiliência dracônica, pp. 8 e 25.** O Sopro tem perfil de 2d6! e oferece Fortitude ou Vontade. A descrição deixa o elemento do Sopro em aberto. A escolha de Ácido, Frio, Fogo ou Choque pertence à Resiliência.
 - **Vigor, p. 8.** PV representa também a resistência física do personagem. Fadiga é um registro distinto com cinco graus e um espaço de carga por ponto (p. 11). Fibra usa os acúmulos de Mira letal (p. 41).
 - **Redundância de concessões, p. 27.** Quando duas fontes concedem a mesma opção obrigatória, a ficha pede ao jogador que registre a resolução da mesa e selecione a substituição.
@@ -29,7 +29,7 @@ A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. A
 - **Níveis acima de 10, p. 27.** O livro permite níveis superiores. As tabelas da Referência apresentam os ganhos até o nível 10. O histórico já registrado em níveis superiores permanece legível.
 - **Ritmo de XP, p. 27.** O Guia apresenta as quatro cadências impressas. A mesa define qual cadência ou custo adotar.
 - **Trocas de escolhas, pp. 19, 68 e 190.** Estudo e Repertório flexível têm suas regras no Guia ou na Referência. O histórico de trocas permanece nos rascunhos existentes.
-- **Criaturas do personagem, pp. 37, 64, 68, 71 e 97.** O Bestiário oferece a lista completa, filtros de Dados de Vida e consultas específicas para Metamorfose, Invocador, Companheiro animal e Familiar. A mesa resolve as condições do rito, da forma e do uso.
+- **Criaturas do personagem, pp. 37, 64, 68, 71 e 97.** O Bestiário abre em Metamorfose e exibe as criaturas elegíveis da categoria selecionada. Também oferece Invocador, Companheiro animal e Familiar. A mesa resolve as condições do rito, da forma e do uso.
 
 ## Reprodução
 

@@ -173,7 +173,7 @@
         ],
         "en": "You can’t be Charmed, Confused, Frightened, or compelled to act against your will. Further, while Berserk, your attack damage dice can Explode and they each have a +1 bonus. This increases by 1 every 4 Levels hereafter.",
         "title": "Instinto assassino",
-        "pt": "Você fica imune a Encantado, Confuso, Amedrontado e a ser forçado a agir contra a vontade. Em Fúria, seus dados de dano de ataque podem explodir e recebem +1 cada. O bônus sobe em 1 a cada 4 níveis."
+        "pt": "Você fica imune a ficar Enfeitiçado, Confuso ou Amedrontado e a ser forçado a agir contra a vontade. Em Fúria, seus dados de dano de ataque podem explodir e recebem +1 cada. O bônus sobe em 1 a cada 4 níveis."
       },
       {
         "name": "Bloodthirsty",
@@ -267,7 +267,7 @@
         ],
         "en": "When you pass a Performance Check or Crit on any Save, you can cause a Being that can hear you to become Berserk, Charmed, Confused, or Frightened for Cd4 Rounds. Once this ends, they are immune to this Ability for the Shift. This countdown die increases to a Cd6 at 8th Level.",
         "title": "Audácia",
-        "pt": "Ao passar em Atuação ou obter um crítico em uma resistência, faça um ser que ouve você ficar em Fúria, Encantado, Confuso ou Amedrontado por Cd4 rodadas (Cd6 no nível 8). Quando o efeito acaba, ele fica imune a esta habilidade até o fim da Jornada."
+        "pt": "Ao passar em um teste de Atuação ou obter um crítico em um teste de resistência, você pode deixar um ser que ouve você Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4 rodadas. A partir do nível 8, use Cd6. Quando a condição terminar, esse ser fica imune a esta habilidade até o fim da Jornada."
       },
       {
         "name": "Enjoy the Silence",
@@ -276,7 +276,7 @@
         ],
         "en": "You ignore effects that rely on you hearing them to be affected (such as a banshee’s scream), and you have Favor on Saves against being Berserk, Charmed, Confused, or Frightened.",
         "title": "Aprecie o silêncio",
-        "pt": "Ignore efeitos que dependam de você ouvi-los e tenha Vantagem em resistências para evitar Fúria, Encantado, Confuso e Amedrontado."
+        "pt": "Ignore efeitos que dependam de você ouvi-los e tenha Vantagem em testes de resistência contra ficar Em Fúria, Enfeitiçado, Confuso ou Amedrontado."
       },
       {
         "name": "Climax",
@@ -361,7 +361,7 @@
         ],
         "en": "When you pass a Finesse Check or Crit on any Save, you can cause a Being that can see you to become Berserk, Charmed, Confused, or Frightened for Cd4 Rounds. Once this ends, they are immune to this Ability for the Shift. This countdown die increases to a Cd6 at 8th Level.",
         "title": "Cativar",
-        "pt": "Ao passar em Finesse ou obter um crítico em uma resistência, faça um ser que vê você ficar em Fúria, Encantado, Confuso ou Amedrontado por Cd4 rodadas (Cd6 no nível 8). Quando o efeito acaba, ele fica imune a esta habilidade até o fim da Jornada."
+        "pt": "Ao passar em um teste de Finesse ou obter um crítico em um teste de resistência, você pode deixar um ser que vê você Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4 rodadas. A partir do nível 8, use Cd6. Quando a condição terminar, esse ser fica imune a esta habilidade até o fim da Jornada."
       },
       {
         "name": "Don’t Stop Me Now",
@@ -872,7 +872,7 @@
         ],
         "en": "When you restore HP, you can choose to end one Status affecting the Target from either Berserk, Blinded, Charmed, Confused, Dazed, Frightened, Paralyzed, or Sickened. The number of Statuses you can remove at once this way increases by 1 every 4 Levels hereafter.",
         "title": "Cura de aflições",
-        "pt": "Ao restaurar PV, remova um destes estados do alvo: Fúria, Cego, Encantado, Confuso, Atordoado, Amedrontado, Paralisado ou Enjoado. O limite sobe em 1 a cada 4 níveis."
+        "pt": "Ao restaurar PV, você pode encerrar no alvo uma destas condições. Em Fúria, Cego, Enfeitiçado, Confuso, Atordoado, Amedrontado, Paralisado ou Enjoado. O limite sobe em 1 a cada 4 níveis."
       },
       {
         "name": "Revivify",

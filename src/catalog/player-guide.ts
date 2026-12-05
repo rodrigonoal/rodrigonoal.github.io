@@ -12,11 +12,22 @@ import {
 import { statusRules } from './status';
 import { skillIds, skills } from '../domain/choices';
 
-type Topic = {
+export type GuideParagraph = string | { heading: string; text: string; items?: readonly string[] };
+
+export const guideRule = (heading: string, text: string, items?: readonly string[]): GuideParagraph => ({ heading, text, items });
+
+export function guideContent(paragraphs: readonly GuideParagraph[]) {
+	return {
+		paragraphs,
+		text: paragraphs.map((paragraph) => typeof paragraph === 'string'
+			? paragraph : [paragraph.text, ...(paragraph.items ?? [])].join(' ')),
+	};
+}
+
+type Topic = ReturnType<typeof guideContent> & {
 	id: string;
 	title: string;
 	pages: readonly number[];
-	text: readonly string[];
 	keywords?: string;
 };
 
@@ -25,9 +36,11 @@ const topic = (
 	id: string,
 	title: string,
 	pages: number[],
-	text: string[],
+	paragraphs: GuideParagraph[],
 	keywords?: string,
-): Topic => ({ id, title, pages, text, keywords });
+): Topic => ({ id, title, pages, ...guideContent(paragraphs), keywords });
+
+const rule = guideRule;
 
 // Player-facing summaries of the v3 Alpha 4 PDF, with printed page numbers.
 export const playerGuide: Category[] = [
@@ -40,9 +53,14 @@ export const playerGuide: Category[] = [
 				'Testes, dificuldade e críticos',
 				[7, 8, 21, 22],
 				[
-					'Role um d20 quando o resultado de uma ação for incerto. Se o total igualar ou superar a dificuldade, você passa. Abaixo dela, falha. A dificuldade é 20 menos o atributo da perícia, ou 20 menos o dobro do atributo se você tiver treinamento. Com Destreza 5 e Furtividade treinada, por exemplo, a dificuldade é 10.',
-					'Um 20 natural é um crítico, salvo regras que mudam esse limiar. Escolha um único benefício. Em qualquer teste, ganhe 1 Sorte. Em ataque ou conjuração, some o valor do atributo ao dano ou use o benefício de crítico do feitiço. Em um teste de resistência, ignore o efeito que o provocou e faça uma ação.',
-					'Se uma habilidade pedir um teste sem indicar perícia, use uma que faça sentido. Ataques costumam usar Armas Brancas ou Briga, e conjurações costumam usar Arcanismo.',
+					rule('Quando rolar', 'Role 1d20 quando o resultado de uma ação for incerto. Você passa se o total igualar ou superar a dificuldade.'),
+					rule('Calcule a dificuldade', 'A dificuldade é 20 − atributo sem treino e 20 − (2 × atributo) com treino. Com Destreza 5 e Furtividade treinada, a dificuldade é 10.'),
+					rule('Benefício do crítico', 'Um 20 natural é um crítico, salvo regra que mude o limiar. Escolha um benefício.', [
+						'Em qualquer teste, ganhe 1 Sorte.',
+						'Em ataque ou conjuração, some o atributo ao dano ou aplique o crítico do feitiço.',
+						'Em um teste de resistência, ignore o efeito que provocou o teste e faça uma ação.',
+					]),
+					rule('Perícia aplicável', 'Se a habilidade pedir um teste sem indicar perícia, escolha uma adequada. Ataques costumam usar Armas Brancas ou Briga. Conjurações costumam usar Arcanismo.'),
 				],
 			),
 			topic(
@@ -50,7 +68,8 @@ export const playerGuide: Category[] = [
 				`${terms.rolls.favor} e ${terms.rolls.hinder}`,
 				[8],
 				[
-					'Com Vantagem, some 1d6 ao d20. Com Desvantagem, subtraia 1d6. As fontes se anulam uma a uma e cada teste usa no máximo um d6. Por exemplo, com duas Vantagens e uma Desvantagem, role d20 + d6.',
+					'Com Vantagem, some 1d6 ao d20. Com Desvantagem, subtraia 1d6. As fontes se anulam uma a uma e cada teste usa no máximo um d6.',
+					rule('Exemplo', 'Com duas Vantagens e uma Desvantagem, role d20 + d6.'),
 				],
 				'Favor Hinder Favored Hindered bônus penalidade',
 			),
@@ -59,9 +78,9 @@ export const playerGuide: Category[] = [
 				'Pontos de Sorte',
 				[8, 10, 22],
 				[
-					'Sua reserva começa no valor do atributo Sorte e volta a esse valor com um Descanso. Gaste 1 ponto para dar Vantagem a uma rolagem de d20 ou para rolar novamente um dado seu que ainda não foi resolvido.',
-					'Um crítico pode conceder 1 Sorte. Se houver dúvida sobre qual herói é alvo de um efeito, normalmente ele atinge quem tem menos pontos de Sorte no momento.',
-					'Se a mesa adotar a variante Proteção do Enredo, ao cair a 0 PV você pode gastar 1 Sorte para recuperar PV iguais aos pontos de Sorte restantes.',
+					rule('Reserva e gasto', 'A reserva começa no valor do atributo Sorte. Um Descanso a repõe nesse valor. Gaste 1 ponto para dar Vantagem a uma rolagem de d20 ou para rolar novamente um dado seu que ainda não foi resolvido.'),
+					rule('Crítico e escolha de alvo', 'Um crítico pode conceder 1 Sorte. Quando o efeito não tem um alvo claro, normalmente atinge o herói com menos Sorte no momento.'),
+					rule('Variante da mesa', 'Se a mesa adotar a variante Proteção do Enredo, ao cair a 0 PV você pode gastar 1 Sorte para recuperar PV iguais aos pontos de Sorte restantes.'),
 				],
 				'Luck Plot Armor',
 			),
@@ -70,10 +89,10 @@ export const playerGuide: Category[] = [
 				'Dados, explosões e contagens regressivas',
 				[7, 191],
 				[
-					'Os dados são d4, d6, d8, d10, d12 e d20. Quando o número vem antes do dado, some tantos dados quanto indicado. Por exemplo, 2d6 soma dois dados de seis faces. No d66, role dois d6, usando o primeiro para as dezenas e o segundo para as unidades. DV significa Dados de Vida, uma medida usada para descrever criaturas e alguns objetos.',
-					'A sequência de tamanhos vai de d4 a d12. Uma redução abaixo de d4 dá resultado 1, que não explode. Um aumento acima de d12 dá bônus de +1.',
-					'Em 1d6!, o ponto de exclamação indica que o dado explode no valor máximo. Some esse resultado e role outro dado do mesmo tamanho. Repita se o novo dado também explodir. Uma habilidade pode mudar o resultado que faz explodir.',
-					'Role um dado regressivo (Cd) a cada rodada, salvo indicação específica. Um 1 reduz o dado um tamanho. Um 1 em Cd4 encerra a contagem. Salvo indicação contrária, arredonde divisões para baixo.',
+					rule('Como ler a notação', 'Os dados são d4, d6, d8, d10, d12 e d20. Em 2d6, some dois dados de seis faces. Para d66, role dois d6. Use o primeiro para a dezena e o segundo para a unidade. DV significa Dados de Vida de criaturas e alguns objetos.'),
+					rule('Tamanho do dado', 'A sequência vai de d4 a d12. Abaixo de d4, o resultado é 1 e não explode. Acima de d12, aplique um bônus de +1.'),
+					rule('Dado explosivo', 'Em 1d6!, o dado explode se tirar o valor máximo. Some o resultado e role outro dado do mesmo tamanho. Repita a cada explosão. Uma habilidade pode mudar o valor que faz o dado explodir.'),
+					rule('Dado regressivo', 'Role o dado regressivo (Cd) a cada rodada, salvo indicação específica. Um 1 reduz o dado em um tamanho. Um 1 em Cd4 encerra a contagem. Salvo indicação contrária, arredonde divisões para baixo.'),
 				],
 			),
 		],
@@ -97,7 +116,7 @@ export const playerGuide: Category[] = [
 				[20, 21, 22],
 				skillIds.map((id) => {
 					const skill = skills[id];
-					return `${skill.name} (${terms.stats[skill.stat]}). ${skill.text}`;
+					return rule(`${skill.name} · ${terms.stats[skill.stat]}`, skill.text);
 				}),
 			),
 			topic(
@@ -105,9 +124,9 @@ export const playerGuide: Category[] = [
 				`${terms.saves.endure}, ${terms.saves.reflex} e ${terms.saves.will}`,
 				[14, 22, 76],
 				[
-					`${terms.saves.endure} = 20 − (2 × Força). Use contra venenos, temperaturas extremas, contenções, petrificação e outros perigos físicos.`,
-					`${terms.saves.reflex} = 20 − (Destreza + Percepção) + espaços da armadura vestida. Use para escapar de explosões, armadilhas súbitas e ataques que pedem um teste de resistência. Em geral, o teste de resistência contra uma ação inimiga é de Reflexos e, se passar, você evita a ação, salvo regra específica.`,
-					`${terms.saves.will} = 20 − (Razão + ${terms.stats.presence}). Use para resistir a encantamento, terror e controle mental.`,
+					rule(terms.saves.endure, 'Dificuldade = 20 − (2 × Força). Use contra venenos, temperaturas extremas, contenções, petrificação e outros perigos físicos.'),
+					rule(terms.saves.reflex, 'Dificuldade = 20 − (Destreza + Percepção) + espaços da armadura vestida. Use contra explosões, armadilhas súbitas e ataques que pedem resistência. Em geral, você evita a ação inimiga se passar no teste de Reflexos, salvo regra específica.'),
+					rule(terms.saves.will, `Dificuldade = 20 − (Razão + ${terms.stats.presence}). Use contra encantamento, terror e controle mental.`),
 				],
 				'Endure Fortitude Reflex Will Save Saving Throw',
 			),
@@ -122,9 +141,9 @@ export const playerGuide: Category[] = [
 				'Pontos de Vida, Armadura, imunidades e fraquezas',
 				[8, 20],
 				[
-					'Os PV máximos de um herói são Força × nível, com ajustes de habilidades. Subtraia dos PV o dano sofrido, que tem mínimo de 0. Faça uma única rolagem de dano para todos os alvos do mesmo efeito. Com 0 PV, um ser morre e não pode recuperar PV.',
-					'Armadura reduz o dano recebido, exceto o dano de condições. Imunidade impede o dano correspondente. Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano.',
-					'A mesa determina quais habilidades se aplicam à fonte do dano. Descreva como sua arma ataca, por exemplo perfurando com a ponta ou cortando com o fio. Feitiços costumam indicar a fonte com mais precisão.',
+					rule('PV e rolagem de dano', 'Os PV máximos são Força × nível, com os ajustes de habilidades. Role o dano uma vez para todos os alvos do efeito. Subtraia dos PV de cada alvo o dano recebido, com mínimo de 0 de dano. Um ser morre ao chegar a 0 PV e não pode recuperar PV.'),
+					rule('Proteções e fraquezas', 'Armadura reduz o dano recebido, exceto o de condições. Imunidade impede o dano correspondente. Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano.'),
+					rule('Fonte do dano', 'Descreva como a arma acerta, por exemplo com a ponta ou com o fio. Feitiços costumam indicar a fonte no texto. A mesa decide quais habilidades se aplicam a ela.'),
 				],
 			),
 			topic(
@@ -132,9 +151,9 @@ export const playerGuide: Category[] = [
 				'Descanso, Pausa e Fadiga',
 				[10, 11],
 				[
-					'Um Descanso exige uma Jornada de 6 horas em que você esteja alimentado e descansado. Restaura PV e Mana aos máximos e repõe a reserva de Sorte no valor do atributo. Se os PV já estiverem no máximo, o Descanso remove 1 Fadiga.',
-					'Uma vez por Jornada, você pode fazer uma Pausa de uma Cena, comer uma ração e beber água para recuperar PV iguais à sua Força.',
-					statusRules.fatigued.pt.text,
+					rule('Descanso · uma Jornada', 'Alimente-se e descanse por 6 horas. Recupere todos os PV e Mana e reponha a Sorte no valor do atributo. Se já tinha todos os PV, remova 1 Fadiga.'),
+					rule('Pausa · uma Cena', 'Uma vez por Jornada, use uma Cena para comer uma ração e beber água. Recupere PV iguais à sua Força.'),
+					rule('Fadiga', statusRules.fatigued.pt.text),
 				],
 				'Breather Rest Fatigue cura sono',
 			),
@@ -157,10 +176,16 @@ export const playerGuide: Category[] = [
 				'Rodada, turno e ação',
 				[10, 12, 190],
 				[
-					'Uma Rodada dura cerca de 10 segundos e dá um turno a cada grupo. Os heróis agem primeiro. Se o grupo for surpreendido, cada herói faz um teste de Detecção. Quem falhar não age no primeiro turno.',
-					'No seu turno, use uma ação no momento que preferir e divida seu Movimento ao longo do turno. Sua Velocidade se renova no início do turno. Para abrir mão do Movimento em troca de um efeito, você precisa poder se mover e ainda não ter usado seu Movimento. Abrir mão dele não gasta Velocidade.',
-					`${terms.actions.attack} faz um teste de ataque com uma arma equipada e causa o dano dela se passar. Um ataque individual pode ser parte de uma ação que permite mais de um. ${terms.actions.cast} lança um feitiço. ${terms.actions.use} utiliza um objeto.`,
-					`${terms.actions.hold} permite usar uma ação ou Movimento no turno da oposição. Para ${terms.actions.jump}, gaste metade da Velocidade e salte até essa distância na horizontal ou um quarto dela na vertical. ${terms.actions.rush} dá um Movimento extra igual à Velocidade no mesmo turno. Outras ações são possíveis conforme a situação.`,
+					rule('Quem age primeiro', 'Cada grupo tem um turno por Rodada, que dura cerca de 10 segundos. Os heróis agem primeiro. Se forem surpreendidos, cada herói testa Detecção. Quem falhar perde seu primeiro turno.'),
+					rule('Ação e Movimento', 'Use uma ação quando quiser no seu turno e divida o Movimento ao longo dele. A Velocidade se renova no início do turno. Para abrir mão do Movimento, você precisa poder se mover e ainda não ter usado seu Movimento. Abrir mão dele não gasta Velocidade.'),
+					rule('Ações comuns', 'A situação pode permitir outras ações além destas.', [
+						`${terms.actions.attack}. Teste com uma arma equipada. Se passar, cause o dano da arma. Algumas ações permitem mais de um ataque.`,
+						`${terms.actions.cast}. Lance um feitiço.`,
+						`${terms.actions.use}. Utilize um objeto.`,
+						`${terms.actions.hold}. Use uma ação ou Movimento no turno da oposição.`,
+						`${terms.actions.jump}. Gaste metade da Velocidade e salte até essa distância na horizontal ou um quarto dela na vertical.`,
+						`${terms.actions.rush}. Ganhe um Movimento extra igual à Velocidade no mesmo turno.`,
+					]),
 				],
 				'Atacar Conjurar Usar Preparar Aguardar Saltar Correr iniciativa',
 			),
@@ -169,23 +194,23 @@ export const playerGuide: Category[] = [
 				'Alcance, áreas, visão e sentidos',
 				[9],
 				[
-					`Imediato vai até 5 pés, Próximo vai além de ${terms.ranges.close.toLowerCase()} até 30 pés, e Distante fica acima de 30 pés e à vista na Cena. Se parte de um ser estiver numa área que você pode atingir, ele é afetado.`,
+					'Se parte de um ser estiver numa área que você pode atingir, ele é afetado.',
 					'Sem um sentido que ajude na escuridão, você age como se estivesse Cego. Atacar às cegas faz você agir como se estivesse Vulnerável. Mesmo passando no teste, o alvo só é atingido se estiver na área do ataque.',
 					'Visão total percebe através de ilusões e invisibilidade. Visão às cegas permite enxergar mesmo sob a condição Cego. Visão no escuro percebe na escuridão. Ecolocalização percebe por audição. Sentido sísmico percebe o que toca o mesmo chão. Telepatia percebe quem é capaz de pensar.',
 				],
-				'iluminação luz alvo visibilidade Close Near Far',
+				'iluminação luz alvo visibilidade Imediato Próximo Distante quadrados Close Near Far',
 			),
 			topic(
 				'deslocar',
 				'Velocidade, terreno, quedas e montarias',
 				[13, 21],
 				[
-					'A Velocidade base é 25 pés com Destreza de 2 a 3, 30 pés com 4 a 5 e 35 pés com 6 a 7. Em um mapa quadriculado, essas velocidades equivalem a 5, 6 e 7 quadrados, respectivamente. Terreno difícil, como vegetação densa, escombros, escaladas ou líquido acima de metade da sua altura, custa 2 pés de Velocidade por pé percorrido e deixa você Vulnerável.',
+					rule('Terreno difícil', 'Vegetação densa, escombros, escaladas e líquido acima de metade da sua altura custam o dobro da Velocidade. Cada quadrado percorrido consome 2 quadrados de movimento e você fica Vulnerável.'),
 					'Escalada ignora terreno difícil de subida. Aderência também permite andar no teto. Voo permite movimento aéreo à Velocidade total. Natação ignora terreno difícil por líquido. Movimento em fase atravessa espaços ocupados, mas terminar o turno em um deles empurra para o espaço livre mais próximo e causa 5 de dano.',
 					'Uma queda em superfície dura causa 1d6 a cada 10 pés, ignorando Armadura, até 20d6 a 200 pés. Se sofrer dano, você fica Caído.',
 					'Para montar, use uma ação ou abra mão do Movimento. A montaria deve aceitar e ter pelo menos um tamanho a mais do que você. Montarias inteligentes agem por conta própria. Se você controla a montaria, use a Velocidade dela em lugar da sua. Ela usa sua perícia aplicável para os testes.',
 				],
-				'movimento Speed andar montaria voo escalada natação',
+				'movimento Velocidade base Destreza quadrados Speed andar montaria voo escalada natação',
 			),
 			topic(
 				'posicionamento',
@@ -210,9 +235,9 @@ export const playerGuide: Category[] = [
 				'Ataques e empunhaduras',
 				[12, 76],
 				[
-					'Você pode empunhar até 3 espaços de armas equipadas. Troque as armas equipadas com uma ação ou abrindo mão do Movimento. Armas de uma mão exigem uma mão e armas de duas mãos exigem duas. Armas versáteis usam uma mão, mas o dado de dano sobe um tamanho se você as empunhar com duas.',
-					'Ao usar a ação Atacar com duas armas equipadas, você pode atacar também com a segunda antes de terminar o turno. Faça cada ataque com uma das perícias permitidas pela arma. Ataques que usam Pontaria sofrem Desvantagem em alcance Imediato.',
-					'Só use as propriedades da arma se tiver treinamento em uma das perícias permitidas, com exceção de Arremessável.',
+					rule('Armas equipadas', 'Equipe até 3 espaços de armas. Use uma ação ou abra mão do Movimento para trocar as armas equipadas. O tipo da arma indica se ela exige uma ou duas mãos. Se empunhar uma arma Versátil com as duas mãos, aumente o dado de dano em um tamanho.'),
+					rule('Ataques', 'Ao Atacar com duas armas equipadas, você pode atacar com a segunda antes do fim do turno. Use uma perícia permitida pela arma em cada ataque. Ataques de Pontaria sofrem Desvantagem em alcance Imediato.'),
+					rule('Propriedades', 'Para usar uma propriedade da arma, tenha treino em uma das perícias que ela permite. Arremessável dispensa esse treino.'),
 				],
 			),
 			...Object.entries(weaponProperties).map(([id, property]) =>
@@ -266,10 +291,15 @@ export const playerGuide: Category[] = [
 				'Investigar, abrir portas e lidar com armadilhas',
 				[10, 16, 17],
 				[
-					'Na exploração, cada Movimento para investigar uma área consome uma Cena. Quando for preciso medir, você pode alcançar uma área acessível até três vezes sua Velocidade base. Mudar de Cena, fazer muito barulho ou falhar num teste de perícia fora de combate pode avançar o relógio de progresso da situação.',
-					'Passe uma Cena procurando numa área, geralmente um quadrado de 10 pés de lado. Se houver algo oculto ali, você encontra. Para abrir uma fechadura, faça um teste de Finesse com uma gazua ou ferramenta semelhante na mão. Se falhar, a gazua quebra e você faz barulho.',
-					'Arrombar segue a regra de dano a objetos e, sem precauções, faz barulho mesmo com sucesso. Um ataque contra um objeto que não esteja equipado acerta automaticamente. A Armadura vem do material. Material frágil tem 0, leve 1, médio 2, metal comum 3, metal +1 denso 4, metal +2 titânico 5 e metal +3 quase indestrutível 6. Os PV vêm do tamanho. Pequeno tem 1, Médio 4, Grande 16, Enorme 50, Gigante 200 e Colossal 1.000. Materiais inflamáveis são Fracos a fogo e pedra a impacto.',
-					'Se ativar uma armadilha sem ser surpreendido, você pode escolher como reagir. Uma reação útil pode dar Vantagem no teste de resistência. Se não houver alvo claro, a armadilha atinge quem tiver menos Sorte no momento.',
+					rule('Avançar na exploração', 'Cada Movimento para investigar uma área leva uma Cena. Você alcança uma área acessível a até três vezes sua Velocidade base. Mudar de Cena, fazer muito barulho ou falhar num teste de perícia fora de combate pode avançar o relógio da situação.'),
+					rule('Procurar', 'Passe uma Cena procurando numa área, geralmente um quadrado de 10 pés de lado. Se houver algo oculto ali, você encontra.'),
+					rule('Abrir uma fechadura', 'Faça um teste de Finesse com uma gazua ou ferramenta semelhante na mão. Se falhar, a gazua quebra e você faz barulho.'),
+					rule('Arrombar e danificar objetos', 'Arrombar segue as regras de dano a objetos. Sem precauções, até um sucesso faz barulho. Ataques contra objetos que não estão equipados acertam automaticamente.', [
+						'Armadura pelo material. Frágil 0, leve 1, médio 2, metal comum 3, metal +1 denso 4, metal +2 titânico 5 e metal +3 quase indestrutível 6.',
+						'PV pelo tamanho. Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200 e Colossal 1.000.',
+						'Materiais inflamáveis são Fracos a fogo. Pedra é Fraca a impacto.',
+					]),
+					rule('Reagir a armadilhas', 'Se ativar a armadilha sem ser surpreendido, escolha como reagir. Uma reação útil pode dar Vantagem na resistência. Sem alvo claro, a armadilha atinge quem tiver menos Sorte no momento.'),
 				],
 			),
 			topic(
@@ -277,9 +307,13 @@ export const playerGuide: Category[] = [
 				'Navegação, ritmo e limite de viagem',
 				[17, 18],
 				[
-					'Cada deslocamento de viagem dura uma Jornada. A distância normal do grupo, em milhas por Jornada, é a Velocidade do navegador dividida por 5. Um hexágono de viagem representa 6 milhas. Regiões perigosas, como montanhas, selvas e pântanos, reduzem a distância à metade.',
-					'Ritmo lento rende metade da distância e permite coletar. Na rolagem de complicação, adicione 1d6 e use os dois maiores. Ritmo normal mantém distância e rolagem. Ritmo rápido dobra a distância, adiciona 1d6 e usa os dois menores. Se a complicação fizer o grupo se perder, o navegador testa Sobrevivência. Se falhar, o grupo volta ao hexágono anterior.',
-					'Depois de um Descanso, você pode viajar por duas Jornadas. Cada Jornada adicional viajada antes de descansar causa 1 Fadiga.',
+					rule('Distância por Jornada', 'Em ritmo normal, conte 1 milha por quadrado da Velocidade do navegador. Um hexágono mede 6 milhas. Regiões perigosas, como montanhas, selvas e pântanos, reduzem a distância à metade.'),
+					rule('Ritmo e complicações', 'Se uma complicação fizer o grupo se perder, o navegador testa Sobrevivência. Se falhar, volte ao hexágono anterior.', [
+						'Lento. Percorra metade da distância. Você pode coletar. Acrescente 1d6 à rolagem de complicação e use os dois dados maiores.',
+						'Normal. Mantenha a distância e a rolagem de complicação.',
+						'Rápido. Dobre a distância. Acrescente 1d6 à rolagem de complicação e use os dois dados menores.',
+					]),
+					rule('Limite antes do Descanso', 'Você pode viajar por duas Jornadas depois de um Descanso. Cada Jornada de viagem adicional antes de descansar causa 1 Fadiga.'),
 				],
 				'Crawl Travel navegação deslocamento',
 			),
@@ -326,11 +360,11 @@ export const playerGuide: Category[] = [
 				'Capacidade, espaços e carga',
 				[11, 20, 74, 79, 82],
 				[
-					'Sua capacidade base é 8 + Força espaços. Para cada grupo de até 10 unidades do mesmo item de 0 espaços, conte 1 espaço. Moedas e um conjunto de roupas vestido não ocupam espaços. Armaduras ocupam seus espaços normalmente. Cada ponto de Fadiga ocupa 1 espaço.',
-					'Um item de 1 espaço costuma caber numa mão, um de 2 exige duas mãos para carregar e um de 3 exige duas e é pesado. Você não pode Correr se o inventário estiver cheio. Contêineres e transportes têm capacidade própria.',
-					'Uma mochila vestida concede 2 espaços de capacidade e ocupa 0 espaços. Carregada sem vestir, ocupa 1 espaço. Você só se beneficia de uma mochila por vez.',
-					'Com Força 4, você tem 12 espaços. Armadura leve, sete flechas e 1 ponto de Fadiga ocupam 1 espaço cada, deixando 9 livres. Com uma mochila vestida, sobram 11.',
-					'Conte a carga separadamente dos três espaços de armas equipadas e das duas mãos disponíveis para empunhá-las.',
+					rule('Capacidade e espaços', 'Sua capacidade base é 8 + Força espaços. Conte 1 espaço por grupo de até 10 unidades do mesmo item de 0 espaços e por ponto de Fadiga. Moedas e um conjunto de roupas vestido ocupam 0 espaços. Armaduras ocupam seus espaços normalmente.'),
+					rule('Como carregar', 'Um item de 1 espaço costuma caber numa mão. Um item de 2 exige duas mãos. Um de 3 também exige duas e é pesado. Com o inventário cheio, você não pode Correr. Contêineres e transportes têm capacidade própria.'),
+					rule('Mochila', 'Vestida, a mochila concede 2 espaços de capacidade e ocupa 0. Se a carregar sem vestir, ela ocupa 1 espaço. Só uma mochila por vez concede o benefício.'),
+					rule('Exemplo de carga', 'Com Força 4, você tem 12 espaços. Armadura leve, sete flechas e 1 ponto de Fadiga ocupam 1 espaço cada. Restam 9 espaços, ou 11 com uma mochila vestida.'),
+					rule('Armas e mãos', 'Conte a carga, os três espaços de armas equipadas e as duas mãos disponíveis para empunhá-las separadamente.'),
 				],
 			),
 			topic(
@@ -375,8 +409,9 @@ export const playerGuide: Category[] = [
 				'Lançar um feitiço',
 				[8, 91],
 				[
-					...castingRules.slice(0, 2),
-					'Um ser involuntário é um alvo que não aceita receber a magia.',
+					rule('Requisitos e entrega', castingRules[0]),
+					rule('Dano, efeito e teste', castingRules[1]),
+					rule('Alvo involuntário', 'Um ser involuntário é um alvo que não aceita receber a magia.'),
 				],
 				'Cast Casting Upcast',
 			),
@@ -401,9 +436,9 @@ export const playerGuide: Category[] = [
 					'Mana é a reserva gasta para conjurar, ampliar dano, ampliar a forma de entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
 					'Alguns feitiços podem ser conjurados com custo zero. O talento Segredo de Mana aumenta a reserva em 2 e o limite em 1 por vez que for escolhido.',
 					castingLimitReference.pt,
-					castingRules[2],
-					'Amplificar também pode aumentar o efeito quando a descrição do feitiço prevê essa opção.',
-					'Uma Esfera de raio 15 pés custa 4 Mana. Aumentar o dano de 1d6 para 3d6 custa 2 Mana, e aplicar o efeito junto custa 1 Mana. O total é 7 Mana antes de eventuais gastos de Concentração.',
+					rule('Amplificar dano', castingRules[2]),
+					rule('Amplificar efeito', 'Aplique a amplificação de efeito quando a descrição do feitiço oferecer essa opção.'),
+					rule('Exemplo de custo', 'Uma Esfera de raio 15 pés custa 4 Mana. Some 2 Mana para passar de 1d6 a 3d6 de dano e 1 Mana para aplicar também o efeito. O total é 7 Mana, antes de eventuais gastos de Concentração.'),
 				],
 				'Cast Max Limite de conjuração',
 			),
@@ -411,7 +446,11 @@ export const playerGuide: Category[] = [
 				'foco',
 				`${terms.casting.focus}, duração e efeitos contínuos`,
 				[10, 91],
-				castingRules.slice(3, 6),
+				[
+					rule('Escolher e encerrar a Concentração', castingRules[3]),
+					rule('Manter contra alvos involuntários', castingRules[4]),
+					rule('Duração contínua', castingRules[5]),
+				],
 				'Focus Continual Duration',
 			),
 			topic(
@@ -432,11 +471,9 @@ export const playerGuide: Category[] = [
 				'Usar, arremessar e aplicar itens alquímicos',
 				[12, 76, 83, 85],
 				[
-					'Use a ação Usar conforme o efeito do item.',
-					...alchemyUseRules,
-					...Object.entries(alchemyItemUse).map(
-						([name, text]) => `${name}. ${text}`,
-					),
+					'Siga a descrição do item ao usar a ação Usar.',
+					...alchemyUseRules.map((text) => rule('Carga e arremesso', text)),
+					...Object.entries(alchemyItemUse).map(([name, text]) => rule(name, text)),
 				],
 				'Alchemy ácido óleo elixir poção explosivo veneno tocha',
 			),
@@ -460,9 +497,16 @@ export const playerGuide: Category[] = [
 				'Ganhar XP ou seguir o Destino',
 				[27],
 				[
-					'No fim da sessão, o grupo marca 1 XP por resposta afirmativa. Concluiu uma missão? Falhou e deixou a falha se resolver? Derrotou um chefe inimigo? Passou em um teste com Desvantagem? Fez uma descoberta? Saqueou pelo menos 50 ouros em tesouro?',
-					'A mesa define o ritmo de XP. Os custos sugeridos para subir são 5 XP por nível, 5 × próximo nível, 7 × próximo nível ou 10 × próximo nível.',
-					'Se a mesa usar Destino como alternativa ao XP, cada um dos 9 marcos definidos para a história dá 1 nível a cada herói quando concluído.',
+					rule('XP da sessão', 'No fim da sessão, o grupo marca 1 XP por resposta afirmativa.', [
+						'Concluiu uma missão?',
+						'Falhou e deixou a falha se resolver?',
+						'Derrotou um chefe inimigo?',
+						'Passou em um teste com Desvantagem?',
+						'Fez uma descoberta?',
+						'Saqueou pelo menos 50 ouros em tesouro?',
+					]),
+					rule('Ritmo de avanço', 'A mesa escolhe um custo para subir: 5 XP por nível, 5 × próximo nível, 7 × próximo nível ou 10 × próximo nível.'),
+					rule('Marcos de história', 'Se a mesa usar Destino como alternativa ao XP, cada um dos 9 marcos definidos para a história dá 1 nível a cada herói quando concluído.'),
 				],
 			),
 			topic(
@@ -470,8 +514,12 @@ export const playerGuide: Category[] = [
 				'O que muda quando você sobe de nível',
 				[20, 27],
 				[
-					'Seus PV máximos aumentam com Força × nível, e sua classe concede habilidades novas ou aprimoradas. Em níveis pares, aumente um atributo em 1 até 7. Em níveis ímpares depois do 1º, ganhe um talento conforme a tabela da classe. Um aumento de Razão pode trazer outro treinamento ao aumentar sua metade arredondada para cima.',
-					'Se uma característica, habilidade de classe ou talento conceder um talento ou feitiço que você já tem, pode escolher outro do mesmo tipo para o qual se qualifica. O jogo não tem nível máximo.',
+					rule('Ganhos por nível', 'Seus PV máximos aumentam com Força × nível, e sua classe concede habilidades novas ou aprimoradas.', [
+						'Em níveis pares, aumente um atributo em 1 até 7.',
+						'Em níveis ímpares depois do 1º, ganhe um talento conforme a tabela da classe.',
+						'Um aumento de Razão pode trazer outro treinamento ao aumentar sua metade arredondada para cima.',
+					]),
+					rule('Concessões repetidas', 'Se uma característica, habilidade de classe ou talento conceder um talento ou feitiço que você já tem, pode escolher outro do mesmo tipo para o qual se qualifica. O jogo não tem nível máximo.'),
 				],
 				'Level Up Milestone',
 			),

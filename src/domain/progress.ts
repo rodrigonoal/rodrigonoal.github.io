@@ -20,7 +20,7 @@ export type LevelChoices = {
   formula?: string
 }
 
-export type RecordedAdvance = { method: LevelingMethod; choices: LevelChoices; xpCost?: number }
+export type RecordedAdvance = { method: LevelingMethod | 'manual'; choices: LevelChoices; xpCost?: number }
 export type ProgressState = {
   method?: LevelingMethod; xp: number; milestones: number; targetXp?: number
   advances?: RecordedAdvance[]; revisions?: FeatureRevision[]
@@ -53,7 +53,7 @@ export function isProgressState(value: unknown): value is ProgressState {
   return (method === undefined || hasMethod(method)) && natural(xp) && natural(milestones) && milestones <= destinyMilestones
     && (targetXp === undefined || positive(targetXp))
     && (advances === undefined || Array.isArray(advances)
-      && advances.every((advance) => record(advance) && hasMethod(advance.method) && isLevelChoices(advance.choices)
+      && advances.every((advance) => record(advance) && (hasMethod(advance.method) || advance.method === 'manual') && isLevelChoices(advance.choices)
         && (advance.method === 'custom' ? positive(advance.xpCost) : advance.xpCost === undefined))
       && advances.filter(({ method }) => method === 'destiny').length <= milestones)
     && (revisions === undefined || Array.isArray(revisions) && revisions.every((item) => isFeatureRevision(item)

@@ -1,5 +1,5 @@
 import type { Ancestry } from '../catalog/people'
-import { englishPeopleText } from '../catalog/people-en'
+import { traitText } from '../catalog/draconic'
 import { describeAncestry } from '../catalog/people-help'
 import { englishTypes } from '../catalog/locale'
 import type { CharacterGender } from '../domain/choices'
@@ -21,7 +21,7 @@ export function AncestryReference({ entry, gender }: { entry: Ancestry; gender?:
       <h3>{t('Traços ancestrais', 'Ancestry traits')}</h3>
       <dl className="reference-abilities">{entry.features.map((feature) => <div key={feature.id}>
         <dt>{displayName(language, feature)}</dt>
-        <dd><MechanicalText text={english ? feature.englishText ?? englishPeopleText[`${feature.page}:${feature.original}`] : feature.text} /></dd>
+        <dd><MechanicalText text={traitText(feature, '', english)} /></dd>
       </div>)}</dl>
     </section>
     <BookPages pages={[entry.page]} />

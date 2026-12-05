@@ -8,7 +8,6 @@ import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 
 export const creatureUses = {
-  all: ['Todas as criaturas', 'All creatures'],
   druid: [spellTitles.polymorph, 'Polymorph'],
   summon: [perkTitles.conjurer, 'Conjurer'],
   companion: [perkTitles['animal-companion'], 'Animal Companion'],

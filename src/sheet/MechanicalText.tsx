@@ -32,7 +32,7 @@ for (const [id, rule] of Object.entries(weaponProperties)) {
 }
 
 const reserved = [...help.keys()].sort((a, b) => b.length - a.length).map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-const numbers = String.raw`(?:\d*d\d+!?|Cd\d+!?|[+−-]\s?\d+(?:\s?d\d+)?(?:\s+Mana)?|\d+\s+(?:de\s+)?(?:Mana|Sorte|Luck|PV|HP|metros?|ft|rodadas?|rounds?|cenas?|scenes?|minutos?|minutes?|jornadas?|shifts?|horas?|hours?))`
+const numbers = String.raw`(?:\d*d\d+!?|Cd\d+!?|[+−-]\s?\d+(?:\s?d\d+)?(?:\s+Mana)?|\d+(?:[,.]\d+)?\s+(?:de\s+)?(?:Mana|Sorte|Luck|PV|HP|metros?|cm|ft|quadrados?|squares?|rodadas?|rounds?|cenas?|scenes?|minutos?|minutes?|jornadas?|shifts?|horas?|hours?))`
 const mechanics = String.raw`(?:Ação|Action|Movimento|Move|Rodada|Round|Jornada|Shift|Duração|Duration|Teste|Check|Resistências?|Saves?|Requisitos?|Requirements?|base de dano|Damage Base|Crítico|Crit(?:ical)?|Dificuldade|Difficulty|Mana|uma vez por|once per|até o fim|until the end)`
 const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${reserved.join('|')}|${numbers}|${mechanics})(?![\\p{L}\\p{N}])`, 'giu')
 

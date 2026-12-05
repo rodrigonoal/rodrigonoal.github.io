@@ -1,6 +1,6 @@
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
-import { distanceText, formatDistance } from '../sheet/distance'
+import { distanceText, formatGridDistance } from '../sheet/distance'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -26,7 +26,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   const english = sheet.idioma === 'en'
   const t = (pt: string, en: string) => english ? en : pt
   const prose = (value: string) => inline(distanceText(value, english))
-  const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
+  const distance = (feet: number | null) => formatGridDistance(feet, english)
   const textBlocks = (entries: { name: string; text?: string }[]) =>
     entries.map(({ name, text }) => text ? `**${inline(name)}** · ${prose(text)}` : `**${inline(name)}**`).join('\n\n')
   const { identidade, recursos, movimento, combate, habilidades, inventario, magia, alquimia } = sheet

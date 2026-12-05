@@ -148,7 +148,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [spellFilters, setSpellFilters] = useState(defaultSpellFilters)
   const [perkFilters, setPerkFilters] = useState(defaultPerkFilters)
   const [alchemyFilters, setAlchemyFilters] = useState(defaultAlchemyFilters)
-  const [creatureUse, setCreatureUse] = useState<BestiaryUse>('all')
+  const [creatureUse, setCreatureUse] = useState<BestiaryUse>('druid')
   const [hitDice, setHitDice] = useState('')
   const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
@@ -161,7 +161,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     spells: t('Buscar feitiços', 'Search spells'),
     perks: t('Buscar talentos', 'Search perks'),
     alchemy: t('Buscar itens alquímicos', 'Search alchemical items'),
-    bestiary: creatureUse !== 'all' && creatureUse !== 'familiar' ? t('Buscar criaturas', 'Search creatures') : undefined,
+    bestiary: creatureUse !== 'familiar' ? t('Buscar criaturas', 'Search creatures') : undefined,
     classes: undefined,
     ancestries: undefined,
   }[catalog]
@@ -217,8 +217,8 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     entry, title: characterName(entry, gender, english), preview: describeAncestry(entry.id, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) =>
-    creatureUse === 'all' || (eligibleCreature(entry, creatureUse, Infinity)
-      && (creatureUse !== 'summon' || !/\bHumanlike\b/u.test(entry.type)))) : []
+    eligibleCreature(entry, creatureUse, Infinity)
+    && (creatureUse !== 'summon' || !/\bHumanlike\b/u.test(entry.type))) : []
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
   const creatureResults = bestiaryProfiles
     .filter(({ hd }) => !hitDice || hd === Number(hitDice))

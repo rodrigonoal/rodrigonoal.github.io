@@ -87,7 +87,7 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/#referencia-feras')
-  await page.getByRole('combobox', { name: 'Consultar' }).selectOption('druid')
+  await expect(page.getByRole('combobox', { name: 'Consultar' })).toHaveValue('druid')
   const hitDice = page.getByRole('combobox', { name: 'Dados de Vida' })
   await expect(hitDice).toHaveValue('')
   const cards = page.getByRole('list', { name: 'Bestiário', exact: true })
@@ -133,7 +133,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({ p
   await hitDice.selectOption('6')
   await expect(cards.getByRole('heading', { name: 'Jacaré ou crocodilo', exact: true })).toHaveCount(0)
   const spider = markers('Aranha gigante')
-  await expect(spider.nth(0)).toHaveAccessibleName('Escalada e aderência · 11 m')
+  await expect(spider.nth(0)).toHaveAccessibleName('Escalada e aderência · 10,5 m')
   await expect(spider.nth(1)).toHaveAccessibleName('Teias')
   await expect(spider.nth(2)).toHaveAccessibleName('Ataque venenoso')
   await expect(spider.nth(3)).toHaveAccessibleName('Porte de montaria para um ser Médio')

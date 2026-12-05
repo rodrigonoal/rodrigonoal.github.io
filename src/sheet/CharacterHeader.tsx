@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import type { ReactNode } from 'react'
 import { Clover, Feather, Heart, PencilLine, RotateCcw, Shield, Sparkles, Swords } from 'lucide-react'
 import { draconicName } from '../catalog/draconic'
 import type { Character } from '../domain/character'
@@ -8,8 +9,8 @@ import { displayName, useLanguage, useT } from './language'
 
 export type SheetMode = 'create' | 'play'
 
-export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, onReset }: SheetProps & {
-  mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; onReset?: () => void
+export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, progressActions, onReset }: SheetProps & {
+  mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions?: ReactNode; onReset?: () => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -23,7 +24,7 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
   return <header className={`character-heading character-heading-${mode}`}>
     {mode === 'create' && <div className="character-monogram" aria-hidden="true"><span>{initials}</span></div>}
     <div className="character-heading-details">
-      <p className="character-edition">{t(`Nível ${sheet.level}`, `Level ${sheet.level}`)}</p>
+      {progressActions || <p className="character-edition">{t(`Nível ${sheet.level}`, `Level ${sheet.level}`)}</p>}
       <h1 id="hero-title" className={mode === 'create' ? 'sr-only' : undefined}>{title}</h1>
       {mode === 'create' && <div className="character-name">
         <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>

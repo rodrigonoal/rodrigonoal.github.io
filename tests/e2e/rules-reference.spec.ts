@@ -206,7 +206,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await read.click()
   const panel = page.getByRole('dialog', { name: 'Ácido desfolhante' })
   await expect(panel.getByText('Dano: Ácido · d6', { exact: true })).toBeVisible()
-  await expect(panel).toContainText('1 metro de diâmetro')
+  await expect(panel).toContainText('0,3 metros de diâmetro com 2,5 cm de profundidade')
   await expect(panel).toHaveCSS('width', '320px')
   await panel.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(read).toBeFocused()

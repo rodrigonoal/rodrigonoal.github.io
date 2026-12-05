@@ -2,6 +2,46 @@
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: .45rem;
 }
+.character-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-block-end: .2rem; }
+.character-progress button, .character-progress > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+  background: var(--paper);
+  min-height: 2.75rem;
+  padding: .3rem .6rem;
+}
+.character-progress button:hover { border-color: var(--accent); background: var(--panel); }
+.character-progress .character-xp { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.character-progress .character-xp svg { color: var(--accent); }
+
+.advance-form { display: grid; gap: .65rem; }
+.advance-gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .4rem; }
+.advance-gains > div { background: var(--recess); border: 1px solid var(--rule); border-radius: .3rem; padding: .35rem .55rem; }
+.advance-gains dt { color: var(--muted); font-size: .86rem; }
+.advance-gains dd { display: flex; gap: .35em; font-variant-numeric: tabular-nums; }
+.advance-form .text-blocks { gap: .3rem; margin-block-start: 0; }
+.advance-perk { display: grid; gap: .4rem; }
+.advance-form .text-blocks > details > summary {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: .45rem 1.75rem .45rem .65rem;
+  font-size: .94rem;
+  line-height: 1.25;
+}
+.advance-form .text-blocks > details > summary::after { top: 50%; translate: 0 -50%; }
+.advance-form .text-blocks > details > .mechanics { margin: 0 .65rem .55rem; font-size: .94rem; line-height: 1.4; }
+.MuiDialog-paper:has(.advance-form) .MuiDialogActions-root .MuiButton-root { min-height: 2.75rem; }
+@media (max-width: 28rem) {
+  .advance-form .dice-button { justify-content: center; inline-size: 2.75rem; }
+  .advance-form .dice-label { display: none; }
+  .advance-gains { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
+  .advance-gains > div { padding-inline: .35rem; }
+  .advance-gains dt { line-height: 1.2; margin-block-end: .2rem; }
+}
 
 .play-board {
   display: grid;
@@ -225,6 +265,7 @@
 .play-dialog-heading h2 { margin: 0; font: 600 clamp(1.45rem, 5vw, 2rem)/1.05 var(--serif); }
 .play-dialog .MuiDialogContent-root { padding: clamp(.8rem, 3vw, 1.35rem); }
 .play-resource-form { display: grid; gap: .75rem; }
+.play-resource-form .quantity-field { justify-self: center; }
 .play-resource-form .quantity-stepper { grid-template-columns: 2.85rem minmax(0, 1fr) 2.85rem; width: 100%; }
 .play-resource-form .quantity-stepper :is(input, button) { min-height: 3rem; }
 .play-resource-form .quantity-stepper input { font: 700 1.55rem/1.1 var(--sans); }

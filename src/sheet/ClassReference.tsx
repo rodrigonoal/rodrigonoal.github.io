@@ -96,8 +96,8 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
         </table>
       </div>
       <p className="progression-note quiet">{t(
-        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha um talento para o qual cumpra os pré-requisitos. A progressão continua acima do nível 10.',
-        'Max HP equals Might × level. At even levels, increase one stat by 1, up to 7. At odd levels after level 1, choose a perk whose prerequisites you meet. Advancement continues past level 10.',
+        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha um talento para o qual cumpra os pré-requisitos.',
+        'Max HP equals Might × level. At even levels, increase one stat by 1, up to 7. At odd levels after level 1, choose a perk whose prerequisites you meet.',
       )}</p>
     </section>
     <section>

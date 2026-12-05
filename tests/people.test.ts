@@ -9,6 +9,7 @@ import { statusRules } from '../src/catalog/status'
 import type { Feature, Requirement } from '../src/catalog/people'
 import { perkById, perkRequirements, spellById } from '../src/domain/abilities'
 import type { PerkSlot } from '../src/domain/abilities'
+import { advanceLevel } from '../src/domain/advance'
 import { deriveCharacter } from '../src/domain/character'
 import { initialDecisions, skillIds, statIds } from '../src/domain/choices'
 import type { Decisions, PerkDecision, Skill } from '../src/domain/choices'
@@ -287,6 +288,29 @@ describe('aquisição completa e exportação, uma testemunha para cada talento 
     expect(english.habilidades.talentos).toContainEqual(expect.objectContaining({
       id, vaga: 'initial', nome: perk.original, efeito: englishPeopleText[`${perk.page}:${perk.original}`],
     }))
+  })
+
+  it.each(reference.perks)('$original (p. $page) entra na prévia e no avanço ao nível 3', ({ id, requires }) => {
+    const witness = perkWitness(id, requires as Requirement[])
+    const perk = witness.perks.initial
+    const witnessSheet = deriveCharacter(witness)
+    const extraTraining = skillIds.find((skill) => !witnessSheet.trainings.has(skill))
+    const starting = { ...witness, perks: { ...witness.perks, initial: { id: 'new-training', variant: extraTraining } } }
+    const stat = deriveCharacter(starting, {}).previewChoices!.statOptions
+      .find((option) => option !== 'reason' && option !== perk.variant)
+    const second = advanceLevel(starting, 2, { stat })
+    expect(deriveCharacter(second)).toMatchObject({ ready: true, level: 2 })
+
+    const options = deriveCharacter(second, {}).previewChoices!
+    expect(options.perks.find(({ field }) => field === 'perk')?.options.map((entry) => entry.id)).toContain(id)
+    const spell = options.spellOptions.find((entry) => id !== 'magical-secret' || entry.id !== perk.variant)?.id
+    const choices = { perk, spell }
+    expect(deriveCharacter(second, choices).issues).toEqual([])
+
+    const third = advanceLevel(second, 3, choices)
+    expect(deriveCharacter(third)).toMatchObject({ ready: true, level: 3 })
+    const exported = JSON.parse(serializeSheet(third))
+    expect(exported.habilidades.talentos).toContainEqual(expect.objectContaining({ id, vaga: 'level-3' }))
   })
 })
 

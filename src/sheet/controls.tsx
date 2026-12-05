@@ -88,11 +88,11 @@ export function RandomSelectField({ randomLabel, randomChoices, ...field }: Comp
   const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => id !== field.value)
   return <div className="rollable-field">
     <SelectField {...field} />
-    <button type="button" className="dice-button" disabled={field.disabled || !choices.length}
+    <button type="button" className="dice-button" aria-label={randomLabel} disabled={field.disabled || !choices.length}
       title={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined} onClick={() => {
       const choice = choices[Math.floor(Math.random() * choices.length)]
       field.onChange(choice)
-    }}><Dices aria-hidden="true" size={17} />{randomLabel}</button>
+    }}><Dices aria-hidden="true" size={17} /><span className="dice-label">{randomLabel}</span></button>
   </div>
 }
 

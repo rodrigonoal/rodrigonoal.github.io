@@ -453,6 +453,10 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		guide.getByText('Testes, dificuldade e críticos', { exact: true }),
 	).toBeVisible();
 	await expect(guide.getByText(/20 natural é um crítico/)).toBeVisible();
+	const critBenefits = guide.locator('.guide-rule').filter({
+		has: page.getByRole('heading', { name: 'Benefício do crítico' }),
+	});
+	await expect(critBenefits.getByRole('listitem')).toHaveCount(3);
 	await search.fill('Hinder');
 	await expect(
 		guide.getByText('Vantagem e Desvantagem', { exact: true }),
@@ -464,8 +468,8 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(modifiers.locator('strong')).toHaveText([
 		'Vantagem',
 		'Desvantagem',
-		'Desvantagem',
 	]);
+	await expect(guide.getByText(/Com duas Vantagens e uma Desvantagem/)).toBeVisible();
 	await search.fill('Trinket');
 	await expect(
 		guide.getByText('Foco de conjuração', { exact: true }),
@@ -497,6 +501,16 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const time = guide.getByRole('table', { name: 'Unidades de tempo' });
 	await expect(time.getByRole('rowheader')).toHaveText(['Rodada', 'Cena', 'Jornada']);
 	await expect(time.getByText('6 horas · 36 Cenas')).toBeVisible();
+	await search.fill('velocidade base');
+	const speed = guide.getByRole('table', { name: 'Velocidade base' });
+	await expect(speed.getByRole('rowheader')).toHaveText(['2–3', '4–5', '6–7']);
+	await expect(speed.getByRole('cell')).toHaveText(['7,5 m', '5', '9 m', '6', '10,5 m', '7']);
+	await search.fill('alcance áreas visão sentidos');
+	const ranges = guide.getByRole('table', { name: 'Alcances de combate' });
+	await expect(ranges.getByRole('rowheader')).toHaveText(['Imediato', 'Próximo', 'Distante']);
+	await expect(ranges.getByRole('cell')).toHaveText(['Até 1,5 m', 'Até 1', 'Mais de 1,5 m até 9 m', 'Mais de 1 até 6',
+		'Mais de 9 m, à vista na Cena', 'Mais de 6']);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
 	await search.fill('dados de estudo');
 	await expect(guide.getByText(/resultado é 15/)).toBeVisible();
 	await search.fill('capacidade espaços carga');
@@ -507,6 +521,11 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toBeVisible();
 	await search.fill('1d6!');
 	await expect(guide.getByText(/Em 1d6!,/)).toBeVisible();
+	await search.fill('ganhar xp ou seguir o destino');
+	const sessionXp = guide.locator('.guide-rule').filter({
+		has: page.getByRole('heading', { name: 'XP da sessão' }),
+	});
+	await expect(sessionXp.getByRole('listitem')).toHaveCount(6);
 	await search.fill('zzzz-sem-regra');
 	await expect(guide.getByRole('status')).toHaveText(
 		'Nenhuma regra encontrada.',
@@ -540,6 +559,9 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toBeVisible();
 	await englishSearch.fill('Casting Trinkets');
 	await expect(guide.getByText(/Cast with both hands free/)).toBeVisible();
+	await englishSearch.fill('velocidade base');
+	await expect(guide.getByRole('table', { name: 'Base Speed' }).getByRole('cell'))
+		.toHaveText(['25 ft', '5', '30 ft', '6', '35 ft', '7']);
 	await englishSearch.fill('no-such-rule');
 	await expect(guide.getByRole('status')).toHaveText('No rules found.');
 	await guide.getByRole('button', { name: 'Clear search' }).click();

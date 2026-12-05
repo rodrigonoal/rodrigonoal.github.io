@@ -30,6 +30,10 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Ver ancestralidade Anão' })).toBeFocused()
 
+  await page.getByRole('button', { name: 'Ver ancestralidade Elfo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('Use a perícia de conjuração da sua classe')
+  await page.keyboard.press('Escape')
+
   await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
@@ -38,6 +42,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(englishNav.getByRole('link')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
   await expect(englishNav.getByRole('link', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Bestiary', exact: true, level: 1 })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Browse' }).locator('option:checked')).toHaveText('Polymorph')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   for (const hash of ['referencia-equipamentos', 'referencia-reliquias', 'referencia-regras']) {
@@ -49,29 +54,30 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(page.getByText('Relics and Bonding', { exact: true })).toBeVisible()
 })
 
-test('exibe o Bestiário completo e filtra invocações e companheiros pelos DV', async ({ page }) => {
+test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos DV', async ({ page }) => {
   await page.goto('/#referencia-invocacoes')
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
   const usage = page.getByRole('combobox', { name: 'Consultar' })
-  await expect(usage.getByRole('option')).toHaveText(['Todas as criaturas', 'Metamorfose', 'Invocador', 'Companheiro animal', 'Familiar'])
+  await expect(usage.getByRole('option')).toHaveText(['Metamorfose', 'Invocador', 'Companheiro animal', 'Familiar'])
+  await expect(usage).toHaveValue('druid')
   const search = page.getByRole('searchbox', { name: 'Buscar criaturas' })
   const hitDice = page.getByRole('combobox', { name: 'Dados de Vida' })
   const cards = page.getByRole('list', { name: 'Bestiário', exact: true }).getByRole('listitem')
   const card = (name: string) => cards.filter({ has: page.getByRole('heading', { name, exact: true }) })
   const owl = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Coruja', exact: true }) })
-  await expect(cards).toHaveCount(266)
-  await expect(search).toHaveCount(0)
+  await expect(search).toBeVisible()
   await expect(hitDice).toHaveValue('')
-  await expect(page.getByRole('button', { name: 'Ver ficha de Acólito' })).toBeVisible()
+  await expect(owl).toBeVisible()
+  await expect(card('Acólito')).toHaveCount(0)
   await hitDice.selectOption('35')
   await expect(cards).toHaveCount(1)
   await expect(card('Pé-de-trovão')).toBeVisible()
-  await hitDice.selectOption('')
-  await expect(cards).toHaveCount(266)
+  await search.fill('thunderfoot')
+  await expect(card('Pé-de-trovão')).toBeVisible()
 
   await usage.selectOption('summon')
   await expect(hitDice).toHaveValue('')
-  await expect(search).toBeVisible()
+  await expect(search).toHaveValue('')
   const fields = await Promise.all([search.boundingBox(), usage.boundingBox(), hitDice.boundingBox()])
   expect(fields.map((field) => field?.y)).toEqual([fields[0]?.y, fields[0]?.y, fields[0]?.y])
   expect(fields.map((field) => field?.height)).toEqual([fields[0]?.height, fields[0]?.height, fields[0]?.height])

@@ -4,7 +4,7 @@ import type { Content, ContentCanvas, ContentTable, CustomTableLayout, TableCell
 import grenze from '@fontsource/grenze/files/grenze-latin-600-normal.woff?url'
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
-import { distanceText, formatDistance } from '../sheet/distance'
+import { distanceText, formatGridDistance } from '../sheet/distance'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -105,7 +105,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   const { identidade, recursos, inventario, movimento, combate, magia, alquimia, habilidades } = sheet
   const name = identidade.nome || t('Ficha de personagem', 'Character sheet')
   const prose = (value: string) => distanceText(value, english)
-  const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
+  const distance = (feet: number | null) => formatGridDistance(feet, english)
   const paragraph = (text: string): Content => ({ text: prose(text), style: 'paragraph', margin: [0, 3, 0, 4] })
   const section = (title: string, entries: Content[]): Content[] => entries.length
     ? [{ stack: [sectionBar(title), ...entries], margin: [0, 12, 0, 0] }]

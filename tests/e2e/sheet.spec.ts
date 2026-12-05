@@ -373,7 +373,8 @@ test.describe('Ficha com toque', () => {
 			'Viagem',
 		]);
 		await expect(combatSpeed).toHaveText('12 m');
-		await expect(crawl).toHaveText('32 m');
+		await expect(crawl).toHaveText('31,5 m');
+		await expect(movement.getByText('21 quadrados', { exact: true })).toBeVisible();
 		await expect(travel).toHaveText('8 mi');
 		await buy(page, 'heavy-armor');
 		await page.locator('#compras summary').first().click();
@@ -420,6 +421,7 @@ test.describe('Ficha com toque', () => {
 			'Travel',
 		]);
 		await expect(crawl).toHaveText('105 ft');
+		await expect(movement.getByText('21 squares', { exact: true })).toBeVisible();
 		await fit(page);
 	});
 });

@@ -193,14 +193,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .attack-rules h3 { font-size: 1rem; color: var(--evergreen); }
 .attack-rules p + p, .attack-rules h3 + p { margin-top: .35rem; }
 footer { color: var(--muted); font-size: .88rem; display: flex; justify-content: space-between; gap: .7rem; padding: .3rem 0; }
-.guide-search { display: flex; gap: .75rem; align-items: end; max-width: 43rem; }
-.guide-search .text-button { flex: none; padding-block: .62rem; }
-.guide-results:not(:empty) { margin-top: .6rem; color: var(--muted); font-size: .91rem; }
-.guide-category { margin-top: 1rem; }
-.guide-category h2 { margin-bottom: .85rem; }
-.guide-topic { margin: .4rem 0 0; }
-.guide-text { padding: .05rem .76rem .8rem; max-width: 76ch; }
-.guide-text p + p { margin-top: .55rem; }
 
 .reference-search { max-width: 34rem; }
 .reference-empty { margin: .65rem 0 1rem; }

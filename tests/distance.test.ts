@@ -1,16 +1,23 @@
 import { expect, it } from 'vitest'
-import { distanceText, formatDistance } from '../src/sheet/distance'
+import { distanceText, formatDistance, formatGridDistance } from '../src/sheet/distance'
 
-it('arredonda as medidas, conserva zero e mantém distâncias positivas visíveis', () => {
+it('preserva a escala de 1,5 m por quadrado sem arredondar a metros inteiros', () => {
   expect([0, 1, 5, 15, 30, 35, 105].map((feet) => formatDistance(feet, false)))
-    .toEqual(['0 metros', '1 metro', '2 metros', '5 metros', '9 metros', '11 metros', '32 metros'])
+    .toEqual(['0 metros', '0,3 metros', '1,5 metros', '4,5 metros', '9 metros', '10,5 metros', '31,5 metros'])
   expect(formatDistance(30, true)).toBe('30 ft')
+  expect(formatGridDistance(25, false)).toBe('7,5 m · 5 quadrados')
+  expect(formatGridDistance(25, true)).toBe('25 ft · 5 squares')
+  expect(formatGridDistance(5, false)).toBe('1,5 m · 1 quadrado')
+  expect(formatGridDistance(null, false)).toBe('—')
 })
 
 it('converte intervalos, dimensões implícitas e medidas singulares sem alterar viagem a pé', () => {
   expect(distanceText('De 5 a 30 pés. viagem a pé, 1 pé e 1,5 pés.', false))
-    .toBe('De 2 a 9 metros. viagem a pé, 1 metro e 1 metro.')
+    .toBe('De 1,5 a 9 metros. viagem a pé, 0,3 metros e 0,45 metros.')
   expect(distanceText('Linha de 5 pés de largura, 30 de comprimento e 10 de altura.', false))
-    .toBe('Linha de 2 metros de largura, 9 metros de comprimento e 3 metros de altura.')
+    .toBe('Linha de 1,5 metros de largura, 9 metros de comprimento e 3 metros de altura.')
+  expect(distanceText('pé', false)).toBe('0,3 m')
+  expect(distanceText('Uma abertura de uma polegada e 12 polegadas de altura.', false))
+    .toBe('Uma abertura de 2,5 cm e 30 cm de altura.')
   expect(distanceText('Spend 2 feet per foot moved.', true)).toBe('Spend 2 feet per foot moved.')
 })
