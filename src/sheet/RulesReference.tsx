@@ -14,6 +14,7 @@ import { ancestries, classes, perks } from '../catalog/people'
 import type { Perk } from '../catalog/people'
 import { classHelp, describeAncestry, describeClass } from '../catalog/people-help'
 import { characterName } from '../catalog/character-names'
+import { maxBeastHitDice } from '../catalog/beasts'
 import { creatureProfiles, eligibleCreature } from '../catalog/creature-profiles'
 import { titleCase } from '../catalog/editorial-names'
 import { creatureActions } from '../catalog/creature-actions'
@@ -22,6 +23,7 @@ import { effectsOfSpell, spellEffects } from '../catalog/spell-effects'
 import { money, skillIds, skills, statIds, stats } from '../domain/choices'
 import type { CharacterGender } from '../domain/choices'
 import { spellById } from '../domain/abilities'
+import { supportedLevel } from '../domain/progress'
 import { contains, SelectField } from './controls'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
@@ -85,6 +87,12 @@ const defaultAlchemyFilters = { kind: '', maxPrice: '' }
 const alchemyKinds = Object.keys(alchemyItemUse) as AlchemyKind[]
 const alchemyPriceLimits = [5_000, 10_000, 50_000]
 const requiredSpellIds = new Set(perks.flatMap(({ requires }) => requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : [])))
+const bestiaryLimits: Record<BestiaryUse, number> = {
+  druid: maxBeastHitDice(supportedLevel),
+  summon: supportedLevel,
+  companion: supportedLevel,
+  familiar: 1,
+}
 
 const creatureRuleSearch = new Map(creatureProfiles.map(({ id, beast }) => {
   const rules = creatureActions[id]
@@ -155,6 +163,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [showFilters, setShowFilters] = useState(false)
   const detailTitle = useId()
   const filtersId = useId()
+  const creatureUseHelp = useId()
   const fullScreen = useMediaQuery('(max-width: 42rem)')
   useEffect(() => { setDetail(undefined) }, [catalog, language])
   useEffect(() => { setShowFilters(false) }, [catalog])
@@ -218,8 +227,17 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry.id, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) =>
-    eligibleCreature(entry, creatureUse, Infinity)
+    eligibleCreature(entry, creatureUse, bestiaryLimits[creatureUse])
     && (creatureUse !== 'summon' || !/\bHumanlike\b/u.test(entry.type))) : []
+  const bestiaryHelp = {
+    druid: t(`Feras de até ${bestiaryLimits.druid} DV para um Druida de nível ${supportedLevel} com Selvageria.`,
+      `Beasts up to ${bestiaryLimits.druid} HD for a level ${supportedLevel} Druid with Savagery.`),
+    summon: t(`O nível limita os DV da invocação. Até ${bestiaryLimits.summon} DV nesta ficha, ao custo de 1 Mana por DV.`,
+      `Your level caps the summon's HD. Up to ${bestiaryLimits.summon} HD on this sheet, at 1 Mana per HD.`),
+    companion: t(`Feras com DV até o seu nível (máximo de ${bestiaryLimits.companion} nesta ficha). A fera precisa estar não hostil para ser treinada.`,
+      `Beasts with HD up to your level (maximum ${bestiaryLimits.companion} on this sheet). The beast must be non-hostile for training.`),
+    familiar: t('Seres Pequenos com 1 DV.', 'Small Beings with 1 HD.'),
+  }[creatureUse]
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
   const creatureResults = bestiaryProfiles
     .filter(({ hd }) => !hitDice || hd === Number(hitDice))
@@ -308,7 +326,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         </> : catalog === 'bestiary' && <>
           <label className="field" htmlFor="reference-creature-use">
             <span>{t('Consultar', 'Browse')}</span>
-            <select id="reference-creature-use" value={creatureUse} onChange={(event) => {
+            <select id="reference-creature-use" value={creatureUse} aria-describedby={creatureUseHelp} onChange={(event) => {
               setCreatureUse(event.target.value as BestiaryUse)
               setHitDice('')
               setQueries({ ...queries, bestiary: '' })
@@ -328,6 +346,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         }}>{t('Limpar filtros', 'Clear filters')}</Button>}
       </div>}
     </div>}
+    {catalog === 'bestiary' && <p className="quiet reference-use-hint" id={creatureUseHelp}>{bestiaryHelp}</p>}
     <p className={hasResults ? 'sr-only' : 'reference-empty quiet'} role="status">
       {!hasResults && t('Nenhum resultado encontrado.', 'No results found.')}
     </p>

@@ -108,7 +108,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({ p
   const mastodon = page.getByRole('button', { name: 'Ver ficha de Mastodonte' })
   const thunderfoot = page.getByRole('button', { name: 'Ver ficha de Pé-De-Trovão' })
   await expect(mastodon).toBeVisible()
-  await expect(thunderfoot).toBeVisible()
+  await expect(thunderfoot).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Ver ficha de Acólito' })).toHaveCount(0)
   await hitDice.selectOption('2')
   await expect(cards.getByRole('heading', { name: 'Coruja', exact: true })).toHaveCount(0)

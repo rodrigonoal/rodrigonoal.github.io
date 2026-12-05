@@ -30,7 +30,7 @@ A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. A
 - **Níveis acima de 10, p. 27.** O livro permite níveis superiores. As tabelas da Referência apresentam os ganhos até o nível 10. O histórico já registrado em níveis superiores permanece legível.
 - **Ritmo de XP, p. 27.** O Guia apresenta as quatro cadências impressas. A mesa define qual cadência ou custo adotar.
 - **Trocas de escolhas, pp. 19, 68 e 190.** Estudo e Repertório flexível têm suas regras no Guia ou na Referência. O histórico de trocas permanece nos rascunhos existentes.
-- **Criaturas do personagem, pp. 37, 64, 68, 71 e 97.** O Bestiário abre em Metamorfose e exibe as criaturas elegíveis da categoria selecionada. Também oferece Invocador, Companheiro animal e Familiar. A mesa resolve as condições do rito, da forma e do uso.
+- **Criaturas do personagem, pp. 37, 64, 68, 88 e 97.** A referência só oferece as criaturas acessíveis nos níveis 1 a 10. Metamorfose inclui Feras de até 13 DV com Selvageria. Invocador e Companheiro Animal chegam a 10 DV. Invocador custa 1 Mana por DV e o nível determina o teto. O recorte editorial da categoria Invocador deixa de fora as fichas de Humanoides. Familiar admite Seres Pequenos com 1 DV. A Poção de Metamorfose mantém sua tabela própria na Alquimia.
 - **Unidades de distância, pp. 13 e 17.** Na grade, o Alpha 4 equipara 5 pés a 2 metros. A interface em português aplica essa proporção também às dimensões fora da grade e usa centímetros inteiros quando a medida não dá um número inteiro de metros. A viagem usa 2 km por unidade do livro nos dois idiomas, com hexágonos de 12 km. Os valores de origem usados nos cálculos e nos campos numéricos do JSON continuam na escala do livro.
 
 ## Reprodução

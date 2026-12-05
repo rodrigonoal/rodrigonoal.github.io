@@ -350,6 +350,7 @@
 .reference-filters[hidden] { display: none; }
 .reference-filters > .field { flex: 1 1 8rem; min-width: 0; }
 #referencia-bestiario .reference-filters { flex: 1 1 24rem; max-width: 32rem; }
+.reference-use-hint { margin: -.35rem 0 .85rem; font-size: .9rem; }
 .reference-filter-toggle.MuiButton-root { color: var(--ink); border-color: var(--border); white-space: nowrap; }
 .reference-metadata { display: flex; gap: .45rem; margin-top: .55rem; color: var(--muted); font-size: .79rem; }
 .reference-card .reference-title-line { flex-wrap: wrap; }
