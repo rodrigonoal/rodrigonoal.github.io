@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initialDecisions } from '../src/domain/choices';
 import type { Decisions } from '../src/domain/choices';
-import { filename, serializeMarkdown } from '../src/export/sheet';
+import { filename, serializeMarkdown, serializeSheet } from '../src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
 describe('Markdown export', () => {
@@ -29,7 +29,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('## Resistências');
 		expect(pt).toContain('| Adaga | d4 |');
 		expect(pt).toMatch(
-			/^\| Sopro do dragão \| 2d6! \| — \| Cone de 5 m \| — \| (?:Fortitude|Vontade) \d+ \|$/m,
+			/^\| Sopro do dragão \| 2d6! \| — \| Cone de 5 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
 		);
 		expect(pt).toMatch(
 			/^\| Magia \| — \| — \| — \| — \| Arcanismo \d+ \|$/m,
@@ -88,6 +88,27 @@ describe('Markdown export', () => {
 		expect(markdown).toContain('## Alchemical formulas');
 		expect(markdown).toContain('### Acid, Basic');
 		expect(markdown).toContain('**Requirement** · Equipped Alchemy Tools');
+	});
+
+	it('exports manual records, gear notes and GM-approved gear without altering user copy', () => {
+		const state: Decisions = { ...wizard, tracking: {
+			hp: 3, mana: 1, currency: 127,
+			conditions: [{ id: 'frightened', note: 'Sob o selo' }],
+			modifiers: [{ kind: 'armor', amount: 2, note: 'Manto' }],
+			gearNotes: { dagger: 'Relíquia vinculada' },
+			preparations: [{ delivery: 'glyph', spell: 'burn', note: 'Ponte' }],
+			customInventory: [{ id: 1, name: 'Selo do arquivo', quantity: 11, carried: 10, slots: 0, note: 'Embrulhado' }],
+		} };
+		const json = JSON.parse(serializeSheet(state, true));
+		expect(json.recursos).toMatchObject({ pv: { atual: 3 }, mana: { atual: 1 }, armadura: 3 });
+		expect(json.inventario).toMatchObject({ riqueza: { cobre: 127 }, itensPersonalizados: [{
+			id: 1, nome: 'Selo do arquivo', quantidade: 11, quantidadeCarregada: 10, espacosOcupados: 1,
+		}] });
+		const md = serializeMarkdown(state, true);
+		expect(md).toContain('**Spell preparations** · Glyph · Burn · Ponte');
+		expect(md).toContain('**Armor** · +2 · Manto');
+		expect(md).toContain('| Dagger · Relíquia vinculada |');
+		expect(md).toContain('| Selo do arquivo · Embrulhado | 10/11 | 1 | — |');
 	});
 
 	it('rejects an incomplete character with the same validation as the JSON export', () => {

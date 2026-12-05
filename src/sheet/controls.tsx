@@ -13,8 +13,8 @@ export const integerOptions = (min: number, max: number): Option[] => Array.from
   const value = String(min + index)
   return { id: value, name: value }
 })
-type Dice = 'd4' | 'd8' | 'd20' | 'd66'
-type OptionRoll = { dice: Dice; option: (result: number) => string | undefined }
+type CreationDie = 'd4' | 'd8' | 'd20' | 'd66'
+type OptionRoll = { dice: CreationDie; option: (result: number) => string | undefined }
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 export const contains = (text: string, search: string) => fold(text).includes(fold(search.trim()))
 
@@ -32,7 +32,7 @@ function useValueFlash(value: string) {
 }
 
 export function RollButton({ label, dice, onRoll, describe, disabled }: {
-  label: string; dice: Dice; onRoll?: (result: number) => void; describe?: (result: number) => string | undefined; disabled?: boolean
+  label: string; dice: CreationDie; onRoll?: (result: number) => void; describe?: (result: number) => string | undefined; disabled?: boolean
 }) {
   const t = useT()
   const [result, setResult] = useState<number>()
@@ -82,7 +82,7 @@ export function SelectField({ id, label, value, options, onChange, blank, disabl
 }
 
 export function RandomSelectField({ randomLabel, randomChoices, ...field }: ComponentProps<typeof SelectField> & {
-  randomLabel: string; randomChoices?: string[]
+  randomLabel: string; randomChoices?: readonly string[]
 }) {
   const t = useT()
   const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => id !== field.value)
@@ -128,8 +128,8 @@ export function QuantityField({ id, label, value, min, max, step = 1, onChange }
   const amount = Number(value)
   const hasAmount = value !== '' && Number.isSafeInteger(amount)
   const steps = (amount - min) / step
-  const next = hasAmount && amount >= min ? min + (Math.floor(steps) + 1) * step : min
-  const previous = min + (Math.ceil(steps) - 1) * step
+  const next = !hasAmount || amount < min ? min : step === 1 ? amount + 1 : min + (Math.floor(steps) + 1) * step
+  const previous = step === 1 ? amount - 1 : min + (Math.ceil(steps) - 1) * step
   return <div className="field quantity-field">
     <label htmlFor={inputId}>{label}</label>
     <div className="quantity-stepper">

@@ -109,6 +109,6 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
         </div>)}
       </dl>
     </section>
-    <small className="quiet">Alpha 4 · {t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>
+    <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>
   </article>
 }

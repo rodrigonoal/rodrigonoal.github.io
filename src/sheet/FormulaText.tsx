@@ -8,6 +8,7 @@ import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
+import { BookPages } from './BookPages'
 
 export function alchemyKindName(kind: AlchemyKind, english: boolean) {
   return english ? englishAlchemyItemUse[kind].name : kind
@@ -61,5 +62,6 @@ export function FormulaText({ entry }: { entry: AlchemyItem }) {
     <p className="quiet">{kind && `${alchemyKindName(kind, english)} · `}{money(entry.price, english)}{entry.singleUse ? ` · ${t('Uso único', 'Single use')}` : ''}</p>
     <p><MechanicalText text={alchemyDescription(entry, english)} /></p>
     {kind && <p><MechanicalText text={t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description)} /></p>}
+    <BookPages pages={[entry.page]} />
   </div>
 }

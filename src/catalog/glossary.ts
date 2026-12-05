@@ -12,7 +12,7 @@ export const glossary = {
 		dexterity: 'Destreza',
 		awareness: 'Percepção',
 		reason: 'Razão',
-		presence: 'Presença',
+		presence: 'Carisma',
 		luck: 'Sorte',
 	},
 	saves: { endure: 'Fortitude', reflex: 'Reflexos', will: 'Vontade' },

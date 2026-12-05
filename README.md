@@ -1,10 +1,12 @@
 # Vagabond · Ficha de personagem
 
-Ficha interativa para o **Vagabond Core Rulebook v3 Alpha 4**. O idioma padrão é português brasileiro. O seletor **PT / EN** muda o idioma da ficha, do **Guia do Jogador**, das referências e dos arquivos exportados. O Guia reúne as regras de mesa com busca e tópicos expansíveis.
+Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alpha 4**. A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
 
-Use **Criar** para montar seu personagem de nível 1. Em **Jogar**, consulte a ficha e abra **Progresso** para registrar XP ou marcos de Destino e confirmar novos níveis. A ficha recalcula os valores e mantém o histórico das escolhas. O navegador guarda até três perícias fixadas como preferências locais.
+Use **Criar** para escolher ancestralidade, classe, atributos, treinos, talentos, magia e equipamento. Abra **Jogar** para consultar recursos, resistências, ataques, feitiços e perícias. Os cartões de PV, Mana, Sorte, Fadiga e Dados de Estudo abrem o ajuste do valor atual. Ao lado do inventário, a **Loja** permite buscar itens, comprar com o saldo atual e consultar animais e transporte.
 
-Abra **Referência** no menu para consultar os 59 feitiços e os 109 talentos gerais. A busca aceita nomes e termos das regras, incluindo pré-requisitos dos talentos. A descrição abre em um painel e a lista mantém a busca e a posição de leitura.
+Abra **Referência** para consultar ancestralidades, classes, talentos, alquimia, feitiços e o Bestiário. No Bestiário, escolha um uso ou filtre as criaturas por Dados de Vida. O **Guia do Jogador** resume as regras de mesa com exemplos e páginas da fonte. Os detalhes dos equipamentos ficam no inventário da ficha.
+
+Em **Feitiços**, abra a **Calculadora** para estimar custos com base no feitiço, na entrega, nas ampliações e nos recursos atuais. Registre o gasto no cartão **Mana** após a resolução na mesa.
 
 ## Executar localmente
 
@@ -17,9 +19,7 @@ npm start
 
 Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. Quando as escolhas passam pela validação, **Exportar** oferece PDF em formato A4, Markdown e JSON. O JSON mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O navegador salva o rascunho automaticamente e o recupera ao recarregar a página.
 
-Os botões de dado seguem as tabelas do Alpha 4. Use d66 para ancestralidade, classe ou pacote inicial, d8 para o conjunto de atributos e d20 para sortear a aparência de um Foco. Com classe selecionada, o botão d8 também distribui os valores. **Distribuir atributos** reaproveita o conjunto atual, prioriza os atributos-chave da classe e reserva o menor valor para um atributo secundário sugerido pelo aplicativo. **Preencher treinos livres** prioriza os requisitos ancestrais e depois as perícias disponíveis ligadas aos maiores atributos, com rolagens nos empates. O pacote sorteado é aplicado ao inventário.
-
-Em cada escolha de talento, **Sortear talento** aplica uma opção elegível. As variantes de Draconato são escolhidas diretamente na ancestralidade. Ácido, Frio, Fogo e Choque definem juntos a resistência e o dano do Sopro. Se o d66 indicar Draconato, a variante é sorteada com d4.
+A ficha mostra opções e pré-requisitos para cada escolha. Em **Criar**, os botões de sorteio usam as tabelas ou as opções válidas da etapa. Após comprar itens ou escolher um pacote inicial, use **Equipar** para decidir o que vestir ou empunhar.
 
 ## Verificar e gerar o site estático
 
@@ -38,4 +38,4 @@ Sirva `dist/` em uma hospedagem estática. O jogador usa apenas o navegador. Os 
 
 O workflow `.github/workflows/deploy.yml` roda os testes, gera `dist/` e publica no GitHub Pages a cada push na `master`. Também pode ser disparado manualmente na aba **Actions**. No repositório, abra **Settings › Pages** e selecione **GitHub Actions** em **Source**.
 
-Consulte [as capturas do redesign](docs/redesign/README.md), [a auditoria de aceitação](docs/acceptance.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `public/licenses/`.
+Consulte [a auditoria de escopo](docs/scope-audit.md), [a aceitação e as fontes](docs/acceptance.md), [a matriz de ancestralidades e classes](docs/class-coverage.md), [a cobertura bilíngue](docs/bilingual-content.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `public/licenses/`.

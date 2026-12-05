@@ -1,66 +1,49 @@
 import { describe, expect, it } from 'vitest';
+import classReference from '../src/catalog/class-reference.json';
 import { rolledAncestry, rolledClass } from '../src/catalog/creation-rolls';
 import { classes } from '../src/catalog/people';
 import { deriveCharacter } from '../src/domain/character';
-import { arrays, initialDecisions, skillIds } from '../src/domain/choices';
+import { arrays, initialDecisions } from '../src/domain/choices';
 import type { Decisions } from '../src/domain/choices';
-import {
-	assignClassAttributes,
-	attributePriorities,
-	classSkillPins,
-	suggestTrainings,
-} from '../src/domain/creation-suggestions';
+import { assignClassAttributes, attributePriorities, suggestTrainings } from '../src/domain/creation-suggestions';
 import { serializeSheet } from '../src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
+it('mantém os oito conjuntos da p. 20 disponíveis para alocação manual', () => {
+    expect(arrays).toEqual([
+        [5, 5, 5, 5, 3, 3], [6, 5, 5, 4, 3, 3], [6, 6, 4, 4, 3, 3], [6, 6, 5, 3, 3, 2],
+        [7, 5, 4, 4, 3, 3], [7, 5, 5, 3, 3, 2], [7, 6, 4, 3, 3, 2], [7, 7, 3, 3, 2, 2],
+    ]);
+});
+
 it('reproduz as 36 entradas de cada tabela d66 de criação da p. 20', () => {
-	const outcomes = [
-		[11, 12, 13, 14, 15, 16],
-		[21, 22, 23, 24, 25, 26],
-		[31, 32, 33, 34, 35, 36],
-		[41, 42, 43, 44, 45, 46],
-		[51, 52, 53, 54, 55, 56],
-		[61, 62, 63, 64, 65, 66],
-	].flat();
-	expect(outcomes.map(rolledAncestry)).toEqual([
-		...Array(12).fill('human'),
-		...Array(6).fill('dwarf'),
-		...Array(6).fill('elf'),
-		'halfling',
-		'halfling',
-		'halfling',
-		'draken',
-		'draken',
-		'draken',
-		'goblin',
-		'goblin',
-		'goblin',
-		'orc',
-		'orc',
-		'orc',
-	]);
-	expect(outcomes.map(rolledClass)).toEqual(
-		[
-			'alchemist',
-			'barbarian',
-			'bard',
-			'dancer',
-			'druid',
-			'fighter',
-			'gunslinger',
-			'hunter',
-			'luminary',
-			'magus',
-			'merchant',
-			'pugilist',
-			'revelator',
-			'rogue',
-			'sorcerer',
-			'vanguard',
-			'witch',
-			'wizard',
-		].flatMap((id) => [id, id]),
-	);
+    const dice = [1, 2, 3, 4, 5, 6];
+    const rolls = dice.flatMap((tens) => dice.map((units) => 10 * tens + units));
+    expect(rolls.map(rolledAncestry)).toEqual([
+        ...Array(12).fill('human'), ...Array(6).fill('dwarf'), ...Array(6).fill('elf'),
+        ...['halfling', 'draken', 'goblin', 'orc'].flatMap((id) => [id, id, id]),
+    ]);
+    expect(rolls.map(rolledClass)).toEqual([
+        'alchemist', 'barbarian', 'bard', 'dancer', 'druid', 'fighter', 'gunslinger', 'hunter', 'luminary',
+        'magus', 'merchant', 'pugilist', 'revelator', 'rogue', 'sorcerer', 'vanguard', 'witch', 'wizard',
+    ].flatMap((id) => [id, id]));
+});
+
+it('a sugestão de distribuição preserva os valores da p. 20 e os atributos-chave do livro', () => {
+    for (const heroClass of classes) {
+        const { key, low } = attributePriorities[heroClass.id];
+        const keys = key.flat();
+        expect(keys).toEqual(classReference[heroClass.id as keyof typeof classReference].stats);
+        for (const values of arrays) {
+            const base = assignClassAttributes(values, heroClass, '', () => 0.76);
+            expect(Object.values(base).sort((a, b) => b - a)).toEqual(values);
+            expect(keys.map((id) => base[id]).sort((a, b) => b - a)).toEqual(values.slice(0, keys.length));
+            expect(base[low]).toBe(values.at(-1));
+            const withPotential = assignClassAttributes(values, heroClass, keys[0], () => 0.76);
+            expect(withPotential[keys[0]]).toBeLessThan(7);
+            expect(Object.values(withPotential).sort((a, b) => b - a)).toEqual(values);
+        }
+    }
 });
 
 const dwarf: Decisions = {
@@ -78,139 +61,46 @@ const dwarf: Decisions = {
 	},
 	trainings: { 0: 'detect', 1: 'survival' },
 	perks: { initial: { id: 'ambusher' } },
+	clothing: 'casual-clothes',
 };
 
-it('sugere três perícias distintas por classe e inclui a perícia de conjuração', () => {
-	expect(Object.keys(classSkillPins).sort()).toEqual(
-		classes.map(({ id }) => id).sort(),
-	);
-	for (const { id, casting } of classes) {
-		const pins = classSkillPins[id] ?? [];
-		expect(new Set(pins).size, id).toBe(3);
-		expect(skillIds, id).toEqual(expect.arrayContaining(pins));
-		if (casting) expect(pins, id).toContain(casting.skill);
-	}
+it('preenche somente vagas livres e usa a sorte apenas para desempatar treinos candidatos', () => {
+    const state: Decisions = {
+        ...buyer, array: 4, base: { might: 4, dexterity: 7, awareness: 4, reason: 5, presence: 3, luck: 3 },
+        trainings: { 0: 'arcana' },
+    };
+    let rolls = 0;
+    const result = suggestTrainings(state, deriveCharacter(state), () => { rolls++; return 0.9; });
+    expect(result.trainings).toEqual({ 0: 'arcana', 1: 'sneak', 2: 'finesse' });
+    expect(rolls).toBe(1);
+    expect(state.trainings).toEqual({ 0: 'arcana' });
 });
 
-it('pede revisão de uma perícia élfica antiga sem perder o feitiço conhecido', () => {
-	const state: Decisions = {
-		...dwarf,
-		ancestry: 'elf',
-		ancestryTraining: 'finesse',
-		trainings: { 0: 'survival', 1: 'medicine' },
-		elfSkill: 'finesse',
-		spells: { elf: 'ward' },
-	};
-	const invalid = deriveCharacter(state);
-	expect(invalid.issues).toContainEqual(
-		expect.objectContaining({ field: 'elfSkill', severity: 'error' }),
-	);
-	expect(invalid.spells).toMatchObject([
-		{ entry: { id: 'ward' }, casts: [] },
-	]);
-
-	const corrected = deriveCharacter({ ...state, elfSkill: 'survival' });
-	expect(corrected.issues.some(({ field }) => field === 'elfSkill')).toBe(
-		false,
-	);
-	expect(corrected.spells).toMatchObject([
-		{
-			entry: { id: 'ward' },
-			casts: [
-				{ id: 'survival', source: 'Elfo', difficulty: 8, discount: 1 },
-			],
-		},
-	]);
-
-	const caster = deriveCharacter({ ...state, heroClass: 'wizard' });
-	expect(caster.issues.some(({ field }) => field === 'elfSkill')).toBe(false);
-	expect(caster.castingSkill).toBe('arcana');
-	expect(caster.spells).toMatchObject([
-		{
-			entry: { id: 'ward' },
-			casts: [
-				{ id: 'arcana', source: 'Elfo', difficulty: 14, discount: 1 },
-			],
-		},
-	]);
+it('a sugestão de treinos prioriza a concessão ancestral elegível', () => {
+    const state: Decisions = {
+        ...dwarf, array: 5, base: { might: 5, dexterity: 7, awareness: 2, reason: 3, presence: 3, luck: 5 }, trainings: {},
+    };
+    expect(suggestTrainings(state, deriveCharacter(state), () => 0).trainings[0]).toBe('detect');
 });
 
-it('preserva os seis valores e prioriza atributos-chave em todas as classes', () => {
-	for (const heroClass of classes) {
-		const { key, low } = attributePriorities[heroClass.id];
-		for (const values of arrays) {
-			const base = assignClassAttributes(
-				values,
-				heroClass,
-				'',
-				() => 0.76,
-			);
-			const keys = key.flat();
-			expect(Object.values(base).sort((a, b) => b - a)).toEqual(values);
-			expect(keys.map((id) => base[id]).sort((a, b) => b - a)).toEqual(
-				values.slice(0, keys.length),
-			);
-			expect(base[low]).toBe(values.at(-1));
-			const withPotential = assignClassAttributes(
-				values,
-				heroClass,
-				keys[0],
-				() => 0.76,
-			);
-			expect(withPotential[keys[0]]).toBeLessThan(7);
-			expect(Object.values(withPotential).sort((a, b) => b - a)).toEqual(
-				values,
-			);
-		}
-	}
-});
-
-it('preenche vagas com perícias disponíveis do atributo mais alto e rola desempates', () => {
-	const state: Decisions = {
-		...buyer,
-		array: 4,
-		base: {
-			might: 4,
-			dexterity: 7,
-			awareness: 4,
-			reason: 5,
-			presence: 3,
-			luck: 3,
-		},
-		trainings: { 0: 'arcana' },
-	};
-	const { trainings, rolls } = suggestTrainings(
-		state,
-		deriveCharacter(state),
-		() => 0.9,
-	);
-	expect(trainings).toEqual({ 0: 'arcana', 1: 'sneak', 2: 'finesse' });
-	expect(rolls).toEqual([
-		{ skill: 'sneak', sides: 2, face: 2 },
-		{ skill: 'finesse', sides: 1, face: 1 },
-	]);
-});
-
-it('reserva uma vaga para o requisito de treino de um talento ancestral concedido', () => {
-	const state: Decisions = {
-		...dwarf,
-		array: 5,
-		base: {
-			might: 5,
-			dexterity: 7,
-			awareness: 2,
-			reason: 3,
-			presence: 3,
-			luck: 5,
-		},
-		trainings: {},
-	};
-	const { trainings } = suggestTrainings(
-		state,
-		deriveCharacter(state),
-		() => 0,
-	);
-	expect(trainings[0]).toBe('detect');
+it('restringe a escolha élfica às perícias de conjuração e prioriza a perícia da classe', () => {
+    const elf: Decisions = {
+        ...dwarf, ancestry: 'elf', ancestryTraining: 'arcana',
+        trainings: { 0: 'survival', 1: 'medicine' },
+        elfSkill: 'survival', spells: { elf: 'ward' },
+    };
+    expect(deriveCharacter({ ...elf, elfSkill: '' }).issues)
+        .toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'pending' }));
+    expect(deriveCharacter({ ...elf, elfSkill: 'finesse' }).issues)
+        .toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'error' }));
+    expect(deriveCharacter(elf).spells[0].casts).toEqual([
+        expect.objectContaining({ id: 'survival', discount: 1 }),
+    ]);
+    const caster = deriveCharacter({ ...elf, heroClass: 'wizard', ancestryTraining: 'leadership' });
+    expect(caster.spells[0].casts).toEqual([
+        expect.objectContaining({ id: 'arcana', discount: 1 }),
+    ]);
+    expect(caster.issues.some(({ field }) => field === 'elfSkill')).toBe(false);
 });
 
 it.each([
@@ -219,7 +109,7 @@ it.each([
 	['fire', 'Fogo', 'Fire'],
 	['shock', 'Choque', 'Shock'],
 ] as const)(
-	'usa o mesmo elemento de %s para resistência e Sopro no JSON bilíngue',
+	'p. 25 registra resistência a %s e o perfil próprio do Sopro',
 	(resistance, pt, en) => {
 		const state = { ...buyer, resistance };
 		const portuguese = JSON.parse(serializeSheet(state));
@@ -231,18 +121,14 @@ it.each([
 		expect(portuguese.resistencias).toEqual([
 			`Metade do dano de ${pt.toLowerCase()}.`,
 		]);
-		expect(portuguese.combate.ataqueNatural.text).toContain(
-			`O Sopro causa dano de ${pt.toLowerCase()}.`,
-		);
 		expect(portuguese.combate.ataqueNatural.text).toContain('2d6!');
 		expect(english.identidade.ancestralidade).toMatchObject({
 			id: 'draken',
 			nome: `Draken (${en})`,
 		});
 		expect(english.resistencias).toEqual([`Half damage from ${en}.`]);
-		expect(english.combate.ataqueNatural.text).toContain(
-			`The breath deals ${en.toLowerCase()} damage.`,
-		);
+		expect(english.combate.ataqueNatural.dano).toBe('2d6!');
+        expect(english.combate.ataqueNatural.text).not.toContain('The breath deals');
 	},
 );
 

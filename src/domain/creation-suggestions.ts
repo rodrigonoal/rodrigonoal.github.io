@@ -5,28 +5,6 @@ import type { Character } from './character'
 import { skillIds, skills, statIds } from './choices'
 import type { Decisions, Skill, Stat } from './choices'
 
-// Suggestions for play, based on each class's training, casting skill, and role.
-export const classSkillPins: Partial<Record<string, readonly [Skill, Skill, Skill]>> = {
-  alchemist: ['craft', 'arcana', 'medicine'],
-  barbarian: ['melee', 'survival', 'brawl'],
-  bard: ['performance', 'influence', 'finesse'],
-  dancer: ['finesse', 'performance', 'sneak'],
-  druid: ['survival', 'mysticism', 'detect'],
-  fighter: ['melee', 'ranged', 'detect'],
-  gunslinger: ['ranged', 'detect', 'survival'],
-  hunter: ['ranged', 'survival', 'melee'],
-  luminary: ['mysticism', 'influence', 'medicine'],
-  magus: ['arcana', 'melee', 'craft'],
-  merchant: ['craft', 'influence', 'finesse'],
-  pugilist: ['brawl', 'influence', 'melee'],
-  revelator: ['leadership', 'melee', 'influence'],
-  rogue: ['finesse', 'sneak', 'detect'],
-  sorcerer: ['influence', 'arcana', 'leadership'],
-  vanguard: ['melee', 'brawl', 'detect'],
-  witch: ['mysticism', 'craft', 'detect'],
-  wizard: ['arcana', 'mysticism', 'craft'],
-}
-
 // Key Stat in the Playing panels, pp. 29–63. The lowest priority is an app suggestion.
 export const attributePriorities: Record<string, { key: Stat[][]; low: Stat }> = {
   alchemist: { key: [['reason']], low: 'presence' },
@@ -78,7 +56,6 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
   const draft = { ...state, trainings: { ...state.trainings } }
-  const rolls: { skill: Skill; sides: number; face: number }[] = []
   const required = state.rulings.ancestryGrant === 'grant-without-training' ? []
     : sheet.ancestry?.perks?.flatMap((perk) => perkById.get(perk)?.requires.flatMap((rule) => rule.kind === 'training' ? [rule.any] : []) ?? []) ?? []
 
@@ -97,12 +74,10 @@ export function suggestTrainings(state: Decisions, sheet: Character, random: () 
     const score = (skill: Skill) => current.attributes[skills[skill].stat] ?? -Infinity
     const highest = Math.max(...eligible.map(score))
     const tied = eligible.filter((skill) => score(skill) === highest)
-    const face = tied.length === 1 ? 1 : Math.floor(random() * tied.length) + 1
-    const skill = tied[face - 1]
+    const skill = tied[tied.length === 1 ? 0 : Math.floor(random() * tied.length)]
     if (ancestrySlot) draft.ancestryTraining = skill
     else if (reasonSlot !== undefined) draft.trainings[reasonSlot] = skill
-    rolls.push({ skill, sides: tied.length, face })
     current = deriveCharacter(draft)
   }
-  return { trainings: draft.trainings, ancestryTraining: draft.ancestryTraining, rolls }
+  return { trainings: draft.trainings, ancestryTraining: draft.ancestryTraining }
 }

@@ -1,8 +1,6 @@
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
-import { preparationDurationName } from '../domain/prepared-spells'
 import { distanceText, formatDistance } from '../sheet/distance'
-import { formatSessionTime } from '../sheet/session-time'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -32,12 +30,12 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   const textBlocks = (entries: { name: string; text?: string }[]) =>
     entries.map(({ name, text }) => text ? `**${inline(name)}** · ${prose(text)}` : `**${inline(name)}**`).join('\n\n')
   const { identidade, recursos, movimento, combate, habilidades, inventario, magia, alquimia } = sheet
-  const { attacks, rows, casts } = combatOverview(sheet)
+  const { attacks, rows } = combatOverview(sheet)
   const blocks = [
     `# ${inline(identidade.nome || t('Ficha de personagem', 'Character sheet'))}`,
     [identidade.ancestralidade.nome, identidade.classe.nome, `${t('Nível', 'Level')} ${identidade.nivel}`, `${identidade.xp} XP`]
       .filter(Boolean).map(inline).join(' · '),
-    [identidade.ancestralidade.tipo, identidade.tamanhoAtual ?? identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
+    [identidade.ancestralidade.tipo, identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
   ]
   const section = (title: string, ...content: string[]) => {
     const body = content.filter(Boolean)
@@ -55,44 +53,15 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   ]
   if (recursos.mana !== null) resources.push(['Mana', `${recursos.mana.atual} / ${recursos.mana.maximo}`])
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
-  if (recursos.limiteDeConjuracaoRapida !== undefined) resources.push([t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida])
-  if (recursos.efeitosDeClasse) resources.push([t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')])
-  if (recursos.resistenciasTemporarias?.length) resources.push([t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
-    .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
-  if (recursos.pocoesAtivas?.length) resources.push([t('Poções ativas', 'Active potions'), recursos.pocoesAtivas
-    .map(({ nome, efeito, rodadasRestantes }) => `${nome} · ${efeito} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
-  if (recursos.exposicoesAlquimicas?.length) resources.push([t('Exposições alquímicas', 'Alchemical exposures'), recursos.exposicoesAlquimicas
-    .map(({ nome, efeito, finsDeTurnoRestantes }) => `${nome} · ${efeito} · ${t('Fins de turno restantes', 'Turn endings remaining')} ${finsDeTurnoRestantes}`).join(' / ')])
-  if (recursos.recargaDeInvulnerabilidade) {
-    const remaining = recursos.recargaDeInvulnerabilidade.rodadasRestantes
-    resources.push([t('Recarga de Invulnerabilidade', 'Invulnerability cooldown'), `${remaining} ${remaining === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`])
-  }
   if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
-  if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
-    .map(({ nome, efeitoAdicional, efeitoPrincipalInativo }) => efeitoAdicional
-      ? efeitoPrincipalInativo ? efeitoAdicional.nome : `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
-  if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
-    .map(({ nome, entrega, localOuArma, duracao }) => [localOuArma, entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue'), nome,
-      duracao && preparationDurationName(duracao, english)].filter(Boolean).join(' · ')).join(' / ')])
-  if (recursos.protecao) resources.push([t('Escudo Arcano', 'Ward'), recursos.protecao
-    .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')])
-  if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])
-  if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'),
-    `${recursos.rodadasSemRespirar} / ${recursos.limiteSemArEmRodadas}`])
-  if (recursos.rodadasRegistradas !== undefined) resources.push([t('Tempo registrado', 'Time recorded'),
-    formatSessionTime(recursos.rodadasRegistradas, english)])
-  if (recursos.ultimoControleEncerrado) resources.push([t('Controle encerrado', 'Control ended'),
-    [recursos.ultimoControleEncerrado.alvo, recursos.ultimoControleEncerrado.atitude].join(' · ')])
-  if (recursos.jornadasDeViagemDesdeDescanso !== undefined) resources.push([t('Jornadas de viagem desde o Descanso', 'Travel Shifts since Rest'),
-    recursos.jornadasDeViagemDesdeDescanso])
-  if (recursos.dadosDeRegeneracao) resources.push([t('Regeneração', 'Regeneration'),
-    (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')])
-  if (recursos.dadosDeEstudo) resources.push([t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`])
-  if (recursos.misturas) resources.push([t('Misturas ativas', 'Active mixtures'), recursos.misturas.map((items) => items.map(({ nome }) => nome).join(' + ')).join(' · ')])
+  if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'),
+    recursos.feiticosEmConcentracao.map(({ nome }) => nome).join(' · ')])
+  for (const { nome, valor } of recursos.registros ?? []) resources.push([nome, valor])
+  if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'),
+    recursos.preparosDeFeitico.map(({ descricao }) => descricao).join(' / ')])
   section(t('Recursos', 'Resources'), facts(resources))
   section(t('Velocidades', 'Speed'), facts([
     [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
-    ...(movimento.vooPesPorTurno !== undefined ? [[t('Voo por turno', 'Fly per turn'), distance(movimento.vooPesPorTurno)]] satisfies [string, Cell][] : []),
     [t('Exploração por cena', 'Crawl per scene'), distance(movimento.exploracaoPes)],
     [t('Viagem por jornada', 'Travel per shift'), movimento.viagemMilhasPorJornada === null ? '—' : `${movimento.viagemMilhasPorJornada} mi`],
   ]))
@@ -116,11 +85,15 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
       [t('Materiais na carga', 'Carried materials'), money(inventario.materiaisNaCargaCobre, english)] as [string, string],
     ]),
   ]), table([t('Item', 'Item'), t('Carga', 'Carried'), t('Espaços', 'Slots'), t('Em uso', 'In use')],
-    inventario.itens.map((item) => [
-      [item.nome, item.material?.name, item.quantidadeGasta ? t(`Gasto · ${item.quantidadeGasta}`, `${item.quantidadeGasta} spent`) : ''].filter(Boolean).join(' · '),
+    [...inventario.itens.map((item) => [
+      [item.nome, item.material?.name, item.anotacao, item.quantidadeGasta ? t(`Gasto · ${item.quantidadeGasta}`, `${item.quantidadeGasta} spent`) : ''].filter(Boolean).join(' · '),
       item.quantidadeCarregada === item.quantidade ? item.quantidade : `${item.quantidadeCarregada}/${item.quantidade}`,
       item.espacosOcupados, item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '—',
-    ])))
+    ]), ...(inventario.itensPersonalizados ?? []).map((item) => [
+      [item.nome, item.anotacao].filter(Boolean).join(' · '),
+      item.quantidadeCarregada === item.quantidade ? item.quantidade : `${item.quantidadeCarregada}/${item.quantidade}`,
+      item.espacosOcupados, '—',
+    ])]))
   section(t('Modificadores e sentidos', 'Modifiers and senses'),
     [...sheet.salvaguardas.flatMap((save) => save.modifiers), ...sheet.modificadoresSituacionaisDeSalvaguarda.map(({ text }) => text),
       ...sheet.resistencias, ...sheet.fraquezas.map(({ text }) => text)].map((text) => `- ${prose(text)}`).join('\n'),
@@ -150,13 +123,11 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   }).join('\n\n'))
 
   if (magia) {
-    const castLabel = ({ name, difficulty }: (typeof magia.feiticos)[number]['conjuracoes'][number]) => `${name} ${difficulty ?? '—'}`
     section(t('Feitiços', 'Spells'), magia.recursos ? prose(magia.recursos) : '', magia.redundancia ? prose(magia.redundancia) : '', magia.feiticos.map((spell) => {
       const details: [string, Cell][] = [[t('Origem', 'Source'), spell.origem]]
       if (spell.temporario) details.push([t('Duração do aprendizado', 'Learned for'), t('Até o fim da Jornada', 'Until the end of the Shift')])
       if (spell.damageBase) details.push([t('Dano', 'Damage'), spell.damageBase])
       for (const cast of spell.conjuracoes) {
-        if (casts.length > 1) details.push([t('Conjuração', 'Casting'), `${castLabel(cast)} · ${cast.source}`])
         if (cast.discount) details.push([t('Entrega', 'Delivery'), t(
           `${cast.discount} Mana de desconto, uma vez por rodada`,
           `${cast.discount} Mana discount, once per round`,

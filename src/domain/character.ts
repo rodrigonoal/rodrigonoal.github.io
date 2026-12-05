@@ -7,7 +7,7 @@ import type { Decisions, Issue, IssueReporter, Stat } from './choices';
 import { classGrowth, maxHpForLevel } from './progress';
 import type { LevelChoices } from './progress';
 import { activeFeatureRevision } from './feature-revision';
-import { holyDiverSaves } from './class-play';
+import { holyDiverSaves } from './class-modifiers';
 import classReference from '../catalog/class-reference.json';
 import type { Feature, HeroClass } from '../catalog/people';
 
@@ -289,7 +289,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const blessing = holyDiver ? [holyDiverSaves.bless.pt] : [];
 	const saves = [
 		{
-			id: 'endure',
+			id: 'endure' as const,
 			...save(
 				check(might, true),
 				0,
@@ -300,7 +300,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 			),
 		},
 		{
-			id: 'reflex',
+			id: 'reflex' as const,
 			...save(
 				dexterity === undefined || awareness === undefined
 					? null
@@ -313,7 +313,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 			),
 		},
 		{
-			id: 'will',
+			id: 'will' as const,
 			...save(
 				reason === undefined || presence === undefined
 					? null
@@ -334,6 +334,8 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const conditions = gear.restrained
 		? [{ id: 'restrained', name: 'Contido', text: restrainedText }]
 		: [];
+	const immunities = heroClass?.id === 'barbarian' && level >= 4 ? ['charmed', 'confused', 'frightened'] as const
+		: heroClass?.id === 'revelator' && level >= 6 ? ['blinded', 'paralyzed', 'sickened'] as const : [];
 	const senses = countPerk('infravision')
 		? [
 				{
@@ -369,6 +371,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		traits,
 		features,
 		conditions,
+		immunities,
 		senses,
 		modes,
 		stats: statIds.map((id) => ({

@@ -5,8 +5,8 @@ import { confirmAdvance } from '../src/domain/advance'
 import { deriveCharacter } from '../src/domain/character'
 import { coin } from '../src/domain/choices'
 import type { Decisions } from '../src/domain/choices'
-import { playResources, initialPlay } from '../src/domain/play'
-import { classGrowth, initialProgress, isProgressState, maxHpForLevel, recordProgress, xpQuestions, xpToAdvance } from '../src/domain/progress'
+import { currentResources } from '../src/domain/sheet-tracking'
+import { classGrowth, initialProgress, isProgressState, maxHpForLevel, recordProgress, xpToAdvance } from '../src/domain/progress'
 import type { LevelChoices } from '../src/domain/progress'
 import { buyer } from './fixtures/purchases'
 
@@ -19,20 +19,20 @@ it('confere o custo das quatro cadências na p. 27, inclusive além do nível 10
   expect(xpToAdvance('saga', Number.MAX_SAFE_INTEGER)).toBeNull()
 })
 
-it('soma uma vez cada resposta por sessão e limita o Destino aos seus nove marcos', () => {
-  expect(recordProgress(initialProgress, { type: 'session', answers: ['quest'] })).toBe(initialProgress)
-  let state = recordProgress(initialProgress, { type: 'method', method: 'normal' })
-  state = recordProgress(state, { type: 'session', answers: ['discovery', 'hindered', 'discovery'] })
-  expect(state.xp).toBe(2)
-  for (let session = 0; session < 500; session++) state = recordProgress(state, { type: 'session', answers: xpQuestions })
-  expect(state.xp).toBe(3002)
+it('registra diretamente XP e Destino e rejeita totais inválidos ou já usados', () => {
+  let state = recordProgress(initialProgress, { type: 'xp', total: 17 })
+  expect(recordProgress(state, { type: 'xp', total: -1 })).toBe(state)
+  expect(recordProgress(state, { type: 'xp', total: 2.5 })).toBe(state)
+  expect(recordProgress(state, { type: 'milestones', total: 1 })).toBe(state)
+  state = recordProgress(state, { type: 'xp', total: 15 })
   state = recordProgress(state, { type: 'method', method: 'destiny' })
-  expect(recordProgress(state, { type: 'session', answers: xpQuestions })).toBe(state)
-  for (let milestone = 0; milestone < 13; milestone++) state = recordProgress(state, { type: 'milestone' })
-  expect(state).toEqual({ method: 'destiny', xp: 3002, milestones: 9 })
+  state = recordProgress(state, { type: 'milestones', total: 9 })
+  expect(state).toEqual({ method: 'destiny', xp: 15, milestones: 9 })
   expect(isProgressState(state)).toBe(true)
-  expect(isProgressState({ ...state, milestones: 10 })).toBe(false)
-  expect(recordProgress(state, { type: 'milestone' })).toBe(state)
+  expect(recordProgress(state, { type: 'milestones', total: 10 })).toBe(state)
+  const next = confirmAdvance({ ...buyer, progress: state }, 2, { stat: 'might' })
+  expect(recordProgress(next.progress!, { type: 'milestones', total: 0 })).toBe(next.progress)
+  expect(recordProgress(next.progress!, { type: 'milestones', total: 1 }).milestones).toBe(1)
 })
 
 it('reproduz as tabelas de conjuração, fórmulas e Ataque furtivo para todas as classes do livro', () => {
@@ -63,7 +63,7 @@ it('confirma o avanço uma vez, consome o XP exato e preserva os recursos atuais
   const state: Decisions = {
     ...buyer,
     progress: { method: 'normal', xp: 11, milestones: 0 },
-    play: { ...initialPlay, hp: 2, luck: 1, fatigue: 2 },
+    tracking: { hp: 2, luck: 1, fatigue: 2 },
   }
   expect(deriveCharacter(state).issues).toEqual([])
   expect(confirmAdvance(state, 2, {})).toBe(state)
@@ -75,8 +75,8 @@ it('confirma o avanço uma vez, consome o XP exato e preserva os recursos atuais
   const sheet = deriveCharacter(next)
   expect(sheet).toMatchObject({ ready: true, level: 2, hp: 10, attributes: { might: 5 } })
   expect(sheet.features.map(({ original }) => original)).toContain('Wall')
-  expect(playResources(next.play!, sheet)).toMatchObject({ hp: 2, maxHp: 10, luck: 1 })
-  expect(next.play?.fatigue).toBe(2)
+  expect(currentResources(sheet, next.tracking)).toMatchObject({ hp: 2, maxHp: 10, luck: 1 })
+  expect(next.tracking?.fatigue).toBe(2)
   expect(confirmAdvance(next, 2, { stat: 'might' })).toBe(next)
   expect(confirmAdvance(next, 3, { perk: { id: 'pack-mule' } })).toBe(next)
 })
@@ -91,6 +91,20 @@ it('gasta um marco de Destino somente com escolhas válidas e preserva o saldo d
   expect(isProgressState({ ...next.progress, milestones: 0 })).toBe(false)
 })
 
+it('registra o ritmo de XP definido pela mesa e exige nova meta antes do próximo avanço', () => {
+  const progress = { method: 'custom' as const, xp: 17, milestones: 0 }
+  const before = { ...buyer, progress }
+  expect(confirmAdvance(before, 2, { stat: 'might' })).toBe(before)
+  expect(recordProgress(progress, { type: 'target', total: 0 })).toBe(progress)
+  const configured = { ...before, progress: recordProgress(progress, { type: 'target', total: 12 }) }
+  const advanced = confirmAdvance(configured, 2, { stat: 'might' })
+  expect(advanced.progress).toEqual({ method: 'custom', xp: 5, milestones: 0, advances: [
+    { method: 'custom', xpCost: 12, choices: { stat: 'might' } },
+  ] })
+  expect(isProgressState(advanced.progress)).toBe(true)
+  expect(confirmAdvance(advanced, 3, { perk: { id: 'pack-mule' } })).toBe(advanced)
+})
+
 it('valida o treino de Razão e libera um talento que exige o feitiço aprendido no mesmo nível', () => {
   const wizard: Decisions = {
     ...buyer,
@@ -98,7 +112,7 @@ it('valida o treino de Razão e libera um talento que exige o feitiço aprendido
     perks: { initial: { id: 'resourceful' } },
     spells: { 'class-1': 'burn', 'class-2': 'ward', 'class-3': 'sleep', 'class-4': 'light' },
     progress: { method: 'quick', xp: 15, milestones: 0 },
-    play: { ...initialPlay, mana: 1 },
+    tracking: { mana: 1 },
   }
   expect(deriveCharacter(wizard).issues).toEqual([])
   const second = confirmAdvance(wizard, 2, { stat: 'reason' })
@@ -111,7 +125,7 @@ it('valida o treino de Razão e libera um talento que exige o feitiço aprendido
   expect(sheet).toMatchObject({ ready: true, level: 3, mana: 12 })
   expect(sheet.spells.map(({ entry }) => entry.id)).toContain('raise')
   expect(sheet.countPerk(perk.id)).toBe(1)
-  expect(third.play?.mana).toBe(1)
+  expect(third.tracking?.mana).toBe(1)
   expect(confirmAdvance(third, 4, { stat: 'reason', training: 'survival' })).toBe(third)
   const fourth = confirmAdvance(third, 4, { stat: 'reason', training: 'brawl' })
   expect(deriveCharacter(fourth).trainings.has('brawl')).toBe(true)
@@ -139,9 +153,9 @@ it('permite um talento inicial genérico quando ancestralidade ou classe ainda c
   expect(withTalent.spells.map(({ entry }) => entry.id)).toContain('ward')
 })
 
-it('reconstitui 59 avanços consecutivos respeitando limites, repetições e saldo', () => {
-  let state: Decisions = { ...buyer, progress: { method: 'quick', xp: 295, milestones: 0 } }
-  for (let level = 2; level <= 60; level++) {
+it('limita novos avanços ao nível 10 e reconstitui rascunhos antigos de nível maior', () => {
+  let state: Decisions = { ...buyer, progress: { method: 'quick', xp: 60, milestones: 0 } }
+  for (let level = 2; level <= 12; level++) {
     const options = deriveCharacter(state, {}).previewChoices!
     const choices: LevelChoices = level % 2 === 0
       ? { stat: options.statOptions[0] }
@@ -149,14 +163,20 @@ it('reconstitui 59 avanços consecutivos respeitando limites, repetições e sal
     const withStat = deriveCharacter(state, choices).previewChoices!
     if (withStat.trainingOptions.length) choices.training = withStat.trainingOptions[0]
     const next = confirmAdvance(state, level, choices)
-    expect(deriveCharacter(next).issues).toEqual([])
-    expect(deriveCharacter(next).level).toBe(level)
-    expect(next.progress?.xp).toBe(5 * (60 - level))
-    state = next
+    if (level <= 10) {
+      expect(next.progress?.xp).toBe(60 - (level - 1) * 5)
+      state = next
+    } else {
+      expect(next).toBe(state)
+      state = { ...state, progress: { ...state.progress!, advances: [
+        ...state.progress!.advances!, { method: 'quick', choices },
+      ] } }
+    }
+    expect(deriveCharacter(state).issues).toEqual([])
+    expect(deriveCharacter(state).level).toBe(level)
   }
   const restored = deriveCharacter(JSON.parse(JSON.stringify(state)))
-  expect(Object.values(restored.attributes)).toEqual([7, 7, 7, 7, 7, 7])
+  expect(restored).toMatchObject({ ready: true, level: 12 })
   expect(restored.countPerk('tough')).toBeGreaterThan(1)
-  expect(restored.hp).toBe((7 + restored.countPerk('tough')) * 60)
-  expect(state.play).toBeUndefined()
+  expect(currentResources(restored, state.tracking).hp).toBe(4)
 })

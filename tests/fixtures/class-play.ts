@@ -35,8 +35,8 @@ export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' |
     trainings: { 0: heroClass === 'vanguard' || heroClass === 'pugilist' ? 'detect' : 'brawl',
       1: heroClass === 'druid' ? 'detect' : heroClass === 'barbarian' ? 'medicine' : 'survival' },
     perks: { ...buyer.perks, ...(heroClass === 'bard' && { 'class-bard': { id: 'bookworm' } }) },
-    play: { hp: 4, luck: 4, mana: heroClass === 'sorcerer' || heroClass === 'luminary' || heroClass === 'wizard' ? 4 : heroClass === 'revelator' || heroClass === 'druid' ? 2 : undefined,
-      fatigue: 0, conditions: [], breatherUsed: false },
+    tracking: { hp: 4, luck: 4, mana: heroClass === 'sorcerer' || heroClass === 'luminary' || heroClass === 'wizard' ? 4 : heroClass === 'revelator' || heroClass === 'druid' ? 2 : undefined,
+      fatigue: 0 },
     progress: { method: 'quick', xp: 15, milestones: 0, advances },
   }
 }

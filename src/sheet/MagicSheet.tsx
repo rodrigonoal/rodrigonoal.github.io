@@ -1,13 +1,13 @@
 import { perkTitles, traitTitles } from '../catalog/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '../catalog/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '../catalog/magic-en'
-import { classCastingSkills, spellById } from '../domain/abilities'
+import { castingSkills, spellById } from '../domain/abilities'
 import { money } from '../domain/choices'
 import type { Skill } from '../domain/choices'
 import { RandomSelectField, RollButton, Section, SelectField } from './controls'
 import { englishSource, skillOptions } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
-import { displayName, englishSkills, useLanguage, useT } from './language'
+import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
@@ -50,8 +50,8 @@ export function Magic({ state, sheet, change }: SheetProps) {
   }
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && !sheet.heroClass?.casting && <SelectField id="elfSkill" label={t(`Perícia de conjuração élfica (${traitTitles['naturally-attuned']})`, 'Elven casting skill (Naturally Attuned)')}
-      value={state.elfSkill} options={skillOptions(english).filter(({ id }) => classCastingSkills.has(id))
+    {state.ancestry === 'elf' && !sheet.heroClass?.casting && <SelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
+      value={state.elfSkill} options={skillOptions(english).filter(({ id }) => castingSkills.has(id as Skill))
         .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     <div className="choice-list">{sheet.spellSlots.map(({ id, label }) => {
@@ -60,8 +60,9 @@ export function Magic({ state, sheet, change }: SheetProps) {
         label={english ? ({ elf: 'Naturally Attuned spell', 'elf-replacement': 'Elven replacement spell', 'class-replacement': 'Class replacement spell' }[id] ?? `Class spell ${id.split('-').at(-1)}`) : label}
         value={state.spells[id] ?? ''}
         descriptionId={damagePending && id.startsWith('class-') ? 'damage-base' : undefined}
-        available={(entry) => !selected.has(entry.id) || id === 'elf' && sheet.heroClass?.casting?.requiredSpell === entry.id}
-        canRoll={(entry) => !assigned.has(entry.id) && (!requireDamage || Boolean(entry.damageBase))}
+        available={(entry) => (!requireDamage || Boolean(entry.damageBase)) &&
+          (!selected.has(entry.id) || id === 'elf' && sheet.heroClass?.casting?.requiredSpell === entry.id)}
+        canRoll={(entry) => !assigned.has(entry.id)}
         onChange={(value) => setSpell(id, value)} />
     })}</div>
     {sheet.overlap && <SelectField id="spell-overlap" label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
@@ -72,8 +73,9 @@ export function Magic({ state, sheet, change }: SheetProps) {
       {sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
         <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
         <SpellText entry={entry} />
-        {casts.map((cast, index) => <p key={`${cast.id}-${index}`} className="quiet"><strong>{english ? englishSkills[cast.id] : cast.name}</strong> · {t('Dificuldade', 'Difficulty')} <strong>{cast.difficulty ?? '—'}</strong> · {english ? englishSource(cast.source) : cast.source}
-          {cast.discount && <> · <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} /></>}</p>)}
+        {casts.some(({ discount }) => discount) && <p className="quiet">
+          <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
+        </p>}
       </details>)}
     </div>
     <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus and Deliveries')}</summary>

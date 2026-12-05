@@ -1,5 +1,5 @@
 import type { PerkDecision } from './choices'
-import { natural } from './condition-effects'
+const natural = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
 export type FeatureLocation =
   | { kind: 'spell' | 'perk' | 'secret'; slot: string }

@@ -72,9 +72,10 @@ describe('escolhas de magia e fórmulas na ficha', () => {
     expect((input as HTMLSelectElement).value).toBe('')
     expect(picker.queryByRole('option', { name: /^Acid, Basic/ })).toBeNull()
     fireEvent.click(picker.getByRole('button', { name: 'Randomize formula' }))
-    const other = (input as HTMLSelectElement).value
-    expect(other).toBeTruthy()
-    expect(other).not.toBe('acid-basic')
+    const randomized = (input as HTMLSelectElement).value
+    expect(randomized).toBeTruthy()
+    expect(randomized).not.toBe('acid-basic')
+    expect(picker.queryByRole('option', { name: /^Potion, Invulnerability III/ })).toBeNull()
     fireEvent.change(input, { target: { value: '' } })
     expect((later.input as HTMLSelectElement).value).toBe('acid-basic')
     const { alquimia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')

@@ -1,5 +1,6 @@
-import { perkTitles, traitTitles } from '../catalog/editorial-names'
 import { Dices } from 'lucide-react'
+import { perkTitles, traitTitles } from '../catalog/editorial-names'
+import classReference from '../catalog/class-reference.json'
 import { rolledAncestry, rolledClass } from '../catalog/creation-rolls'
 import { draconicElements, elementName, traitText } from '../catalog/draconic'
 import { ancestries, classes, perks } from '../catalog/people'
@@ -22,8 +23,8 @@ import { ClassIndicators } from './ClassIndicators'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
 export const statOptions = (english: boolean) => statIds.map((id) => ({ id, name: english ? englishStats[id] : stats[id] }))
-const statAbbreviations = {
-  pt: { might: 'FOR', dexterity: 'DEX', awareness: 'PER', reason: 'RAZ', presence: 'PRE', luck: 'SOR' },
+export const statAbbreviations = {
+  pt: { might: 'FOR', dexterity: 'DEX', awareness: 'PER', reason: 'RAZ', presence: 'CAR', luck: 'SOR' },
   en: { might: 'MGT', dexterity: 'DEX', awareness: 'AWR', reason: 'RSN', presence: 'PRE', luck: 'LCK' },
 }
 export const skillOptions = (english: boolean) => skillIds.map((id) => {
@@ -47,7 +48,7 @@ export function englishIssue({ area, field, severity }: Issue) {
   if (field === 'damage-base') return 'At least one class spell needs a damage base.'
   if (field === 'spell-overlap') return 'Record the GM’s ruling for the redundant spell grant.'
   if (field.startsWith('spell-')) return 'Choose an available spell for this slot.'
-  if (field === 'elfSkill') return 'Choose a class casting skill for Naturally Attuned.'
+  if (field === 'elfSkill') return 'Choose a casting skill for the elven spell.'
   if (field.startsWith('formula')) return 'Choose unique formulas within the limit and fill each available slot.'
   if (field === 'balance') return 'Purchases exceed available wealth.'
   if (field === 'capacity') return 'Reduce the inventory to fit within capacity.'
@@ -121,7 +122,8 @@ export function Attributes({ state, sheet, change }: SheetProps) {
   const english = useLanguage() === 'en'
   const array = state.array === null ? undefined : arrays[state.array]
   const heroClass = sheet.heroClass
-  const priorities = heroClass && attributePriorities[heroClass.id]
+  const priorities = classReference[heroClass?.id as keyof typeof classReference]?.stats as Stat[] | undefined
+  const low = heroClass && attributePriorities[heroClass.id]?.low
   const nameOf = (id: Stat) => (english ? englishStats : stats)[id]
   const remaining: number[] = array ? [...array] : []
   for (const value of Object.values(state.base)) if (remaining.includes(value)) remaining.splice(remaining.indexOf(value), 1)
@@ -133,11 +135,11 @@ export function Attributes({ state, sheet, change }: SheetProps) {
         onChange={(value) => change({ array: value === '' ? null : Number(value) })} />
       <button className="dice-button" type="button" disabled={!array || !heroClass}
         aria-describedby={array && !heroClass ? 'attribute-suggestion-status' : undefined} onClick={() => {
-        if (array && heroClass) change({ base: assignClassAttributes(array, heroClass, state.potential, Math.random) })
-      }}><Dices aria-hidden="true" size={17} /> {t('Distribuir atributos', 'Assign stats')}</button>
+          if (array && heroClass) change({ base: assignClassAttributes(array, heroClass, state.potential, Math.random) })
+        }}><Dices aria-hidden="true" size={17} /> {t('Distribuir atributos', 'Assign stats')}</button>
     </div>
     {array && !heroClass && <p className="unavailable-reason" id="attribute-suggestion-status">
-      {t('Escolha uma classe para distribuir automaticamente.', 'Choose a class to assign stats automatically.')}
+      {t('Escolha uma classe para usar a distribuição sugerida.', 'Choose a class to use the suggested allocation.')}
     </p>}
     <div className="stat-grid" data-has-array={Boolean(array)}>
       {sheet.stats.map(({ id, name, value, base }) => {
@@ -151,7 +153,10 @@ export function Attributes({ state, sheet, change }: SheetProps) {
         </div>
       })}
     </div>
-    {priorities && <small className="quiet attribute-priorities">{t('Prioridade', 'Priority')} · {priorities.key.flat().map(nameOf).join(', ')} · {t('Menor prioridade', 'Lowest priority')} · {nameOf(priorities.low)}</small>}
+    {priorities && <small className="quiet attribute-priorities">
+      {t('Atributos-chave da classe', 'Key class stats')} · {priorities.map(nameOf).join(', ')}
+      {low && <> · {t('Menor prioridade sugerida', 'Suggested lowest priority')} · {nameOf(low)}</>}
+    </small>}
     {state.ancestry === 'human' && <SelectField id="potential" label={t(`${traitTitles['strong-potential']} (+1)`, 'Strong Potential (+1)')} value={state.potential}
       options={statOptions(english).filter(({ id }) => (state.base[id] ?? 0) < 7)} onChange={(value) => change({ potential: value as Decisions['potential'] })} />}
   </Section>
@@ -173,9 +178,9 @@ export function Training({ state, sheet, change }: SheetProps) {
     <div className="dice-control suggestion-controls">
       <button className="dice-button" type="button" disabled={Boolean(fillUnavailable)}
         aria-describedby={fillUnavailable ? 'training-suggestion-status' : undefined} onClick={() => {
-        const result = suggestTrainings(state, sheet, Math.random)
-        change({ trainings: result.trainings, ancestryTraining: result.ancestryTraining })
-      }}><Dices aria-hidden="true" size={17} /> {t('Preencher treinos livres', 'Fill open training slots')}</button>
+          const result = suggestTrainings(state, sheet, Math.random)
+          change({ trainings: result.trainings, ancestryTraining: result.ancestryTraining })
+        }}><Dices aria-hidden="true" size={17} /> {t('Preencher treinos livres', 'Fill open training slots')}</button>
       {fillUnavailable && <small className="unavailable-reason" id="training-suggestion-status">{fillUnavailable}</small>}
     </div>
     {['human', 'elf'].includes(state.ancestry) && <SelectField id="ancestryTraining" label={t('Treinamento de ancestralidade', 'Ancestry training')} value={state.ancestryTraining}

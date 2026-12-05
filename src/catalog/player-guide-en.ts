@@ -12,7 +12,7 @@ const categoryTitles: Record<string, string> = {
   combate: 'Combat, movement and distances', armas: 'Weapons and attacks', condicoes: 'Statuses',
   exploracao: 'Exploration, travel and downtime', inventario: 'Inventory and equipment',
   magia: 'Casting, Mana and Focus', alquimia: 'Alchemical Items', progressao: 'Experience and advancement',
-  cenario: 'Campaign setting',
+  classes: 'Class features and creatures',
 }
 
 type TopicCopy = { title: string; text: readonly string[]; keywords?: string }
@@ -178,8 +178,22 @@ const topics: Record<string, TopicCopy> = {
     'Your maximum HP increases with Might × Level, and your Class grants new or improved features. On even Levels, increase one Stat by 1, to a maximum of 7. On odd Levels after Level 1, gain a Perk as shown in the Class table. Raising Reason can grant another training when its rounded-up half increases.',
     'If a Trait, Class feature or Perk grants a Perk or Spell you already have, you can choose another one of the same kind for which you qualify. The game has no maximum Level.',
   ], 'Level Up Milestone'),
-  windara: topic('Windara', [
-    'Whoever the Empire sends, from hordes of warriors to celebrated veterans of the schools of magic, Windara seems untamable. Stories tell of cities swallowed overnight by forest and monsoon, leaving only ruins.',
+  reliquias: topic('Relics and Bonding', [
+    'Relics carry magical powers. Some require a one-Scene Bonding ritual before their powers can be used. Each Being can have up to three Bonds, and each Relic can only be Bound to one Being.',
+    'A consumable Relic is spent when used. A Fabled Relic is unique and cannot be Combined. Combining Relics requires items of the same type, keeps any Bond requirement, and uses the highest bonus instead of adding them. A cursed Bond may require removing the curse first.',
+  ]),
+  'forma-druidica': topic('Polymorph and Druid Beast Forms', [
+    'Polymorph changes the Target into a Beast with Hit Dice no higher than the caster’s level. The Target keeps its own HP and uses the Beast’s Speed, Armor, senses, defenses and Actions. Druid Savagery raises the Hit Dice limit at levels 2, 6 and 10.',
+    'Feral Shift lets a Druid take an Action of the Beast when casting Polymorph on themself. From level 6, Beast Mode allows a continual duration when the Druid is the only Target of the casting.',
+  ]),
+  servos: topic('Summons, Familiars and Animal Companions', [
+    'The Conjurer perk uses a one-Scene ritual to choose a Being with Hit Dice up to your level. Conjuring it costs 1 Mana per Hit Die, and keeping Focus costs 1 Mana on your Turn. Dismissing and resummoning the same profile does not replenish its limited uses.',
+    'The Familiar perk allows a Small Being with 1 Hit Die. It uses your Cast Skill for Checks, and you can cast through it. Animal Companion takes a Shift training a non-hostile Beast with Hit Dice no higher than your level. The companion uses your Survival for Checks.',
+    'Raise uses the original profiles of eligible corpses, with the changes described in the Spell. The total Hit Dice of the raised Beings cannot exceed your level.',
+  ]),
+  'mecanicas-de-classe': topic('Class Resources and Advancement', [
+    'Each class has its own table of features and gains by level. Check the class entry for requirements and limits before spending a resource or choosing a benefit.',
+    'Alchemists gain formulae and increase their value limit as they level up. Gunslingers can spend Grit as described in their features. Sorcerers can spend HP as Mana with Tap. Wizards can learn a temporary Spell for a Shift through Page Master.',
   ]),
 }
 

@@ -1,7 +1,9 @@
-import { arrays, initialDecisions } from '../domain/choices'
+import { classes } from '../catalog/people'
+import { deriveCharacter } from '../domain/character'
+import { arrays, initialDecisions, skillIds } from '../domain/choices'
 import type { Decisions } from '../domain/choices'
-import { isPlayState } from '../domain/play'
 import { isProgressState } from '../domain/progress'
+import { migrateLegacyTracking, readSheetTracking } from '../domain/sheet-tracking'
 
 const key = 'vagabond-character-draft'
 
@@ -17,8 +19,9 @@ const weaponRef = (value: Record<string, unknown>) => string(value.item) && numb
 export function readDraft(): Decisions {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (!record(stored) || stored.version !== 1 || !record(stored.choices)) return initialDecisions
-    const choices = { ...initialDecisions, ...stored.choices }
+    if (!record(stored) || (stored.version !== 1 && stored.version !== 2) || !record(stored.choices)) return initialDecisions
+    const { play, ...fields } = stored.choices
+    const choices = { ...initialDecisions, ...fields }
     const valid = [choices.name, choices.notes, choices.ancestry, choices.heroClass, choices.potential,
       choices.resistance, choices.ancestryTraining, choices.elfSkill, choices.pack, choices.armor,
       choices.clothing, choices.backpack].every(string)
@@ -34,7 +37,13 @@ export function readDraft(): Decisions {
         && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
       && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
       && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)))
-    if (valid) return { ...choices, play: isPlayState(choices.play) ? choices.play : undefined,
+    if (!valid) return initialDecisions
+    if (stored.version === 1 && choices.ancestry === 'elf' && !choices.elfSkill) {
+      const oldSkill = classes.find(({ id }) => id === choices.heroClass)?.casting?.skill
+      choices.elfSkill = skillIds.find((skill) => skill === oldSkill) ?? ''
+    }
+    return { ...choices, tracking: readSheetTracking(fields.tracking) ?? (stored.version === 1 && record(play)
+      ? migrateLegacyTracking(play, deriveCharacter(choices).hp) : undefined),
       progress: isProgressState(choices.progress) ? choices.progress : undefined }
   } catch { /* An unreadable draft must not prevent use of the builder. */ }
   return initialDecisions
@@ -43,7 +52,7 @@ export function readDraft(): Decisions {
 export function writeDraft(choices: Decisions) {
   try {
     if (choices === initialDecisions) localStorage.removeItem(key)
-    else localStorage.setItem(key, JSON.stringify({ version: 1, choices }))
+    else localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
     return true
   } catch {
     return false

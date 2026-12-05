@@ -4,9 +4,7 @@ import type { Content, ContentCanvas, ContentTable, CustomTableLayout, TableCell
 import grenze from '@fontsource/grenze/files/grenze-latin-600-normal.woff?url'
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
-import { preparationDurationName } from '../domain/prepared-spells'
 import { distanceText, formatDistance } from '../sheet/distance'
-import { formatSessionTime } from '../sheet/session-time'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -154,45 +152,16 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     ]] },
     layout: grid,
   })
-  if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
-    .map(({ nome, efeitoAdicional, efeitoPrincipalInativo }) => efeitoAdicional
-      ? efeitoPrincipalInativo ? efeitoAdicional.nome : `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')]]))
-  if (recursos.preparosDeFeitico) resources.stack.push(factRows([[t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
-    .map(({ nome, entrega, localOuArma, duracao }) => [localOuArma, entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue'), nome,
-      duracao && preparationDurationName(duracao, english)].filter(Boolean).join(' · ')).join(' / ')]]))
-  if (recursos.protecao) resources.stack.push(factRows([[t('Escudo Arcano', 'Ward'), recursos.protecao
-    .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')]]))
-  if (recursos.limitesDeRecuperacao) resources.stack.push(factRows([[t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')]]))
-  if (recursos.rodadasSemRespirar !== undefined) resources.stack.push(factRows([[t('Rodadas sem respirar', 'Rounds without air'),
-    `${recursos.rodadasSemRespirar} / ${recursos.limiteSemArEmRodadas}`]]))
-  if (recursos.rodadasRegistradas !== undefined) resources.stack.push(factRows([[t('Tempo registrado', 'Time recorded'),
-    formatSessionTime(recursos.rodadasRegistradas, english)]]))
-  if (recursos.ultimoControleEncerrado) resources.stack.push(factRows([[t('Controle encerrado', 'Control ended'),
-    [recursos.ultimoControleEncerrado.alvo, recursos.ultimoControleEncerrado.atitude].join(' · ')]]))
-  if (recursos.jornadasDeViagemDesdeDescanso !== undefined) resources.stack.push(factRows([[t('Jornadas de viagem desde o Descanso', 'Travel Shifts since Rest'),
-    recursos.jornadasDeViagemDesdeDescanso]]))
-  if (recursos.dadosDeRegeneracao) resources.stack.push(factRows([[t('Regeneração', 'Regeneration'),
-    (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')]]))
-  if (recursos.dadosDeEstudo) resources.stack.push(factRows([[t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`]]))
-  if (recursos.misturas) resources.stack.push(factRows([[t('Misturas ativas', 'Active mixtures'),
-    recursos.misturas.map((items) => items.map(({ nome }) => nome).join(' + ')).join(' · ')]]))
-  if (recursos.limiteDeConjuracaoRapida !== undefined) resources.stack.push(factRows([[t('Limite da Conjuração rápida', 'Quickening limit'), recursos.limiteDeConjuracaoRapida]]))
-  if (recursos.efeitosDeClasse) resources.stack.push(factRows([[t('Efeitos de classe', 'Class effects'), recursos.efeitosDeClasse.join(' · ')]]))
-  if (recursos.resistenciasTemporarias?.length) resources.stack.push(factRows([[t('Poções de resistência', 'Resistance potions'), recursos.resistenciasTemporarias
-    .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')]]))
-  if (recursos.pocoesAtivas?.length) resources.stack.push(factRows([[t('Poções ativas', 'Active potions'), recursos.pocoesAtivas
-    .map(({ nome, efeito, rodadasRestantes }) => `${nome} · ${efeito} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')]]))
-  if (recursos.exposicoesAlquimicas?.length) resources.stack.push(factRows([[t('Exposições alquímicas', 'Alchemical exposures'), recursos.exposicoesAlquimicas
-    .map(({ nome, efeito, finsDeTurnoRestantes }) => `${nome} · ${efeito} · ${t('Fins de turno restantes', 'Turn endings remaining')} ${finsDeTurnoRestantes}`).join(' / ')]]))
-  if (recursos.recargaDeInvulnerabilidade) {
-    const remaining = recursos.recargaDeInvulnerabilidade.rodadasRestantes
-    resources.stack.push(factRows([[t('Recarga de Invulnerabilidade', 'Invulnerability cooldown'), `${remaining} ${remaining === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`]]))
-  }
+  if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'),
+    recursos.feiticosEmConcentracao.map(({ nome }) => nome).join(' · ')]]))
+  const notes: [string, Value][] = (recursos.registros ?? []).map(({ nome, valor }) => [nome, valor])
+  if (recursos.preparosDeFeitico) notes.push([t('Preparos de feitiço', 'Spell preparations'),
+    recursos.preparosDeFeitico.map(({ descricao }) => descricao).join(' / ')])
+  if (notes.length) resources.stack.push(factRows(notes))
   if (sheet.imunidades.length) resources.stack.push(factRows([[t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')]]))
   const movement: Content = {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([
       [t('Combate', 'Combat'), distance(movimento.efetivoPes)],
-      ...(movimento.vooPesPorTurno !== undefined ? [[t('Voo', 'Fly'), distance(movimento.vooPesPorTurno)]] satisfies [string, Value][] : []),
       [t('Exploração', 'Crawl'), distance(movimento.exploracaoPes)],
       [t('Viagem', 'Travel'), movimento.viagemMilhasPorJornada === null ? null : `${movimento.viagemMilhasPorJornada} mi`],
     ])],
@@ -218,7 +187,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     }, { columns: [{ width: 9, ...trainingMark(true) }, { text: t('Treinada', 'Trained'), style: 'aside' }], margin: [8, 3, 0, 0] }],
   }
 
-  const { attacks: orderedAttacks, rows, casts } = combatOverview(sheet)
+  const { attacks: orderedAttacks, rows } = combatOverview(sheet)
   const combatRows: TableCell[][] = rows.map(({ name, properties, damage, critical, range, check }) => [
     { stack: [{ text: name, bold: true }, ...(properties ? [{ text: properties, style: 'aside' }] : [])] },
     { text: valueText(damage), style: 'check' }, valueText(critical), valueText(range), valueText(check),
@@ -239,7 +208,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
       { text: [identidade.ancestralidade.nome, identidade.classe.nome].filter(Boolean).join('  ·  '), style: 'characterLine' },
       { width: 'auto', text: `${t('Nível', 'Level')} ${identidade.nivel}  ·  ${identidade.xp} XP`, style: 'characterLine' },
     ], margin: [0, 0, 0, 6] },
-    { text: [identidade.ancestralidade.tipo, identidade.tamanhoAtual ?? identidade.ancestralidade.tamanho].filter(Boolean).join('  ·  '), style: 'aside', margin: [0, 0, 0, 12] },
+    { text: [identidade.ancestralidade.tipo, identidade.ancestralidade.tamanho].filter(Boolean).join('  ·  '), style: 'aside', margin: [0, 0, 0, 12] },
     {
       columnGap: 16,
       columns: [{ width: 96, ...statsRail }, { width: '*', stack: [
@@ -256,10 +225,16 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     const notes = [
       item.vestido ? t('Vestido', 'Worn') : item.equipado ? `${item.equipado} × ${t('Equipado', 'Equipped')}` : '',
       item.quantidadeGasta ? t(`Gasto · ${item.quantidadeGasta}`, `${item.quantidadeGasta} spent`) : '',
+      item.anotacao ?? '',
     ].filter(Boolean)
     return [{ stack: [{ text: [item.nome, item.material?.name].filter(Boolean).join(' · ') }, ...notes.map((text) => ({ text, style: 'aside' }))] },
       { text: carried, alignment: 'right' }, { text: valueText(item.espacosOcupados), alignment: 'right' }]
   })
+  for (const item of inventario.itensPersonalizados ?? []) {
+    const carried = item.quantidadeCarregada === item.quantidade ? valueText(item.quantidade) : `${item.quantidadeCarregada}/${item.quantidade}`
+    inventoryRows.push([{ stack: [{ text: item.nome }, ...(item.anotacao ? [{ text: item.anotacao, style: 'aside' }] : [])] },
+      { text: carried, alignment: 'right' }, { text: valueText(item.espacosOcupados), alignment: 'right' }])
+  }
   const traits = [...habilidades.tracos, ...habilidades.habilidadesDeClasse].map(({ name, text }) => detail(name, [text]))
   const perks = habilidades.talentos.map(({ nome, escolha, origem, efeito }) => detail(nome, [efeito], [origem, escolha].filter(Boolean).join(' · ')))
   const modifiers = [
@@ -298,10 +273,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   )
 
   const knownSpells = magia?.feiticos.map((spell) => detail(spell.name, [
-    ...spell.conjuracoes.flatMap(({ name, difficulty, source, discount }) => [
-      casts.length > 1 ? `${name} ${valueText(difficulty)} · ${source}` : undefined,
-      discount ? t(`${discount} Mana de desconto na Forma de Entrega por rodada.`, `${discount} Mana discount on Delivery per Round.`) : undefined,
-    ]),
+    ...spell.conjuracoes.flatMap(({ discount }) => discount
+      ? [t(`${discount} Mana de desconto na Forma de Entrega por rodada.`, `${discount} Mana discount on Delivery per Round.`)] : []),
     spell.description,
     spell.duration && `${t('Duração', 'Duration')} · ${spell.duration}`,
     spell.critical && `${t('Crítico', 'Critical')} · ${spell.critical}`,
@@ -346,8 +319,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     header: (page) => page > 2 ? { text: name, style: 'aside', margin: [margin, 13, margin, 0], alignment: 'right' } : null,
     footer: (page, total) => ({
       margin: [margin, 3, margin, 0],
-      stack: [ruleWithDiamond(), { margin: [0, 3, 0, 0], color: muted, fontSize: 8,
-        columns: [{ text: 'VAGABOND  ·  ALPHA 4', characterSpacing: 0.8 }, { text: `${page} / ${total}`, alignment: 'right' }] }],
+      stack: [ruleWithDiamond(), { text: `${page} / ${total}`, alignment: 'right', margin: [0, 3, 0, 0], color: muted, fontSize: 8 }],
     }),
     content,
   }

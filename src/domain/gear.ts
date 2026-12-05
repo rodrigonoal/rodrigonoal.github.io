@@ -9,7 +9,7 @@ import { check, skills } from './choices'
 import type { Decisions, Grip, IssueReporter, Purchase } from './choices'
 import type { deriveAbilities } from './abilities'
 import { damageDie, damageRollText } from './attack-dice'
-import type { AttackDiceModifiers, DamageRoll } from './attack-dice'
+import type { DamageRoll } from './attack-dice'
 
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems].map((item) => [item.id, item]))
 export const itemCatalog = [...itemById.values()]
@@ -53,7 +53,6 @@ type Line = {
   materialsRemaining?: number
   carriedMaterials?: number
   startingQuantity: number
-  remembered?: number
   quantity: number
   carried: number
   spent: number
@@ -83,28 +82,12 @@ export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = 
 
 export const outsideInventory = (item: GearItem) => item.service || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
 
-export const resourcefulLimit = 50 * coinValues.silver
-export type ResourcefulItem = Omit<Purchase, 'quantity'>
-
-export function resourcefulValue({ id, metal, materialValue }: ResourcefulItem) {
-  const item = itemById.get(id)
-  if (!item || outsideInventory(item)) return null
-  if (materialValue !== undefined) {
-    return id === 'materials' && metal === undefined && Number.isSafeInteger(materialValue) &&
-      materialValue > 0 && materialValue <= resourcefulLimit ? materialValue : null
-  }
-  const variant = metal === undefined ? undefined : metalById.get(metal)
-  if (item.price === null || metal !== undefined && (!item.metal || !variant)) return null
-  const price = item.price * (variant?.multiplier ?? 1)
-  return price <= resourcefulLimit ? price : null
-}
-
 export function needsSlotRuling(item: GearItem, materialValue?: number) {
   return item.slots === null || item.ruling === 'sack' ||
     (item.id === 'materials' && materialValue !== undefined && materialValue !== coinValues.gold)
 }
 
-function stackSlots(slots: number, quantity: number) {
+export function stackSlots(slots: number, quantity: number) {
   return slots === 0 ? Math.ceil(quantity / inventoryRules.zeroSlotGroup) : slots * quantity
 }
 
@@ -116,36 +99,6 @@ function carryingSlots(item: GearItem, ruling: string | undefined, knifeJuggler:
     slots = Number(ruling)
   }
   return knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown') ? 0 : slots
-}
-
-type Gear = ReturnType<typeof deriveGear>
-
-function addedSlots(gear: Gear, line: Line | undefined, slots: number, quantity: number) {
-  const worn = Number(!!line && (line === gear.wornClothing || line === gear.wornBackpack))
-  const carried = (line?.carried ?? 0) - worn
-  return stackSlots(slots, carried + quantity) - stackSlots(slots, carried)
-}
-
-export function exceedsCarryingCapacity(gear: Gear, line: Line, quantity: number, rulings: Decisions['rulings'], knifeJuggler: boolean) {
-  const slots = carryingSlots(line.item, rulings[`slots-${line.key}`], knifeJuggler, line.materialValue)
-  return gear.capacity !== null && gear.occupied !== null && slots !== null &&
-    gear.occupied + addedSlots(gear, line, slots, quantity) > gear.capacity
-}
-
-export function rememberedItemPreview(gear: Gear, choice: ResourcefulItem, rulings: Decisions['rulings'], knifeJuggler: boolean) {
-  const item = itemById.get(choice.id)
-  if (!item || resourcefulValue(choice) === null) return { error: 'item' } as const
-  const purchase = { ...choice, quantity: 1 }
-  const price = choice.materialValue ?? purchasePrice(purchase, rulings)
-  if (price === null) return { error: 'price' } as const
-  const key = itemKey(purchase)
-  const slots = carryingSlots(item, rulings[`slots-${key}`], knifeJuggler, choice.materialValue)
-  if (slots === null) return { error: 'item-slots', price } as const
-  if (gear.capacity === null || gear.occupied === null) return { error: 'load-unknown', price } as const
-  const line = gear.lines.find((entry) => entry.key === key)
-  const after = gear.occupied + addedSlots(gear, line, slots, 1)
-  if (after > gear.capacity) return { error: 'capacity', price, after } as const
-  return { price, after, quantity: line?.quantity ?? 0 } as const
 }
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter) {
@@ -208,45 +161,37 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   if (balance < 0) issue('equipamento', 'balance', 'As compras ultrapassaram a riqueza disponível.', 'error')
   for (const line of lines.values()) line.startingQuantity = line.quantity
-  for (const [key, stock] of Object.entries(state.play?.supplies ?? {})) {
-    const crafted = stock.crafted ?? 0
-    const remembered = stock.remembered ?? 0
-    const sources = [
-      { name: 'Recebido em jogo', quantity: stock.received - crafted - remembered },
-      { name: 'Fabricado em jogo', quantity: crafted },
-      { name: 'Lembrado com Sempre preparado', quantity: remembered },
-    ]
-    for (const source of sources) {
-      if (!source.quantity) continue
-      const line = lines.get(key)
-      if (line) line.sources.push(source)
-      else add({ ...(stock.item ?? { id: key }), quantity: source.quantity }, source.name)
+  const inventory = new Map((state.tracking?.inventory ?? []).map((entry) => [itemKey(entry), entry]))
+  for (const [key, entry] of inventory) {
+    const item = itemById.get(entry.id)
+    if (!item || item.service || entry.metal && (!item.metal || !metalById.has(entry.metal))) continue
+    const starting = lines.get(key)?.startingQuantity ?? 0
+    const quantity = starting + entry.quantity
+    if (!Number.isSafeInteger(quantity)) {
+      issue('equipamento', `buy-${key}`, `${item.name}: a quantidade ultrapassa o intervalo aceito.`, 'error')
+      continue
     }
-    const line = lines.get(key)
-    if (!line) continue
-    if (remembered) line.remembered = remembered
-    const usedStarting = Math.min(line.startingQuantity, stock.usedStarting)
-    line.spent = usedStarting + stock.usedReceived
-    line.quantity = line.startingQuantity - usedStarting + (stock.received - stock.usedReceived)
-    if (!Number.isSafeInteger(line.spent) || !Number.isSafeInteger(line.quantity)) {
-      issue('equipamento', `buy-${line.key}`, `${line.item.name}: a quantidade ultrapassa o intervalo aceito.`, 'error')
+    if (entry.quantity > 0) add(entry, 'Recebido em jogo')
+    else {
+      const line = lines.get(key)
+      if (line) {
+        line.quantity = Math.max(0, quantity)
+        line.spent = starting - line.quantity
+      }
     }
   }
   for (const line of lines.values()) {
     const bundle = line.materialValue ?? coinValues.gold
     if (line.item.id === 'materials') {
       const value = Math.min(Number.MAX_SAFE_INTEGER, bundle * line.quantity)
-      const spent = Math.min(value, state.play?.alchemy?.materialSpent?.[line.key] ?? 0)
+      const spent = Math.min(value, inventory.get(line.key)?.materialSpent ?? 0)
       line.materialsRemaining = value - spent
       const consumedBundles = Math.floor(spent / bundle)
       line.spent += consumedBundles
       line.quantity -= consumedBundles
     }
     const stored = state.stored[line.key] ?? 0
-    if (!Number.isSafeInteger(stored) || stored < 0 || stored > line.quantity) {
-      issue('equipamento', `store-${line.key}`, `${line.item.name}: revise a quantidade deixada fora da carga.`, 'error')
-      line.carried = line.quantity
-    } else line.carried = line.quantity - stored
+    line.carried = line.quantity - (Number.isSafeInteger(stored) ? Math.min(line.quantity, Math.max(0, stored)) : 0)
     if (line.materialsRemaining !== undefined) line.carriedMaterials = Math.max(0, line.materialsRemaining - bundle * (line.quantity - line.carried))
   }
 
@@ -260,7 +205,10 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const wornClothing = getWorn(state.clothing, 'clothing')
 
   const knifeJuggler = abilities.countPerk('knife-juggler') > 0
-  let total = (state.play?.fatigue ?? 0) + (state.play?.alchemy?.mixtures?.length ?? 0)
+  const customItems = (state.tracking?.customInventory ?? []).map((item) => ({
+    ...item, occupancy: stackSlots(item.slots, item.carried),
+  }))
+  let total = customItems.reduce((sum, item) => sum + item.occupancy, state.tracking?.fatigue ?? 0)
   let unknownOccupancy = false
   for (const line of lines.values()) {
     const { item } = line
@@ -333,7 +281,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
     && weaponSlots <= inventoryRules.equippedWeaponSlots
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
-  const indestructible = vanguard && wornArmor ? Math.floor(abilities.level / 4) : 0
+  const incapacitated = state.tracking?.conditions?.some(({ id }) =>
+    id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
+  const indestructible = vanguard && wornArmor && !incapacitated ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
@@ -356,24 +306,12 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     en: `The GM confirmed the ${metal.original.toLowerCase()} variant of ${item.original}.`,
   }] : [])
   return {
-    pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)),
+    pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)), customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
     armoredTitan,
   }
-}
-
-export type WeaponDie = { sides: number; bonus: number; exploding?: boolean; countdown?: boolean }
-
-function weaponDie(base: number, steps: number, bonus: number, options: Pick<WeaponDie, 'exploding' | 'countdown'> = {}): WeaponDie {
-  const { sides, overflow } = damageDie({ base, steps })
-  return { sides, bonus: overflow + bonus, ...options }
-}
-
-export function weaponDieText({ sides, bonus, countdown, exploding }: WeaponDie) {
-  const notation = sides === 1 ? '1' : `${countdown ? 'Cd' : 'd'}${sides}${exploding ? '!' : ''}`
-  return `${notation}${bonus ? ` + ${bonus}` : ''}`
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
@@ -388,22 +326,21 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
   const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
+  const titleHolder = brawl && abilities.heroClass?.id === 'pugilist' && abilities.level >= 6
+  const base = titleHolder ? abilities.level >= 10 ? 8 : 6 : profile.damage
+  const die = titleHolder || profile.die
   const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
-  const exalt = holyDiver && (profile.die || steps > 0)
-  const normal: DamageRoll = { base: profile.damage, die: profile.die, steps, bonus, bonusPerDie: Number(exalt), countdown: metal?.countdown }
-  const defenseDie = active.includes('defense') ? weaponDie(profile.damage, steps, bonus, { countdown: metal?.countdown }) : undefined
+  const exalt = holyDiver && (die || steps > 0)
+  const normal: DamageRoll = { base, die, steps, bonus, bonusPerDie: Number(exalt), exploding: titleHolder, countdown: metal?.countdown }
   const alternative: DamageRoll | undefined = brawl && abilities.countPerk('dusted-knuckle')
     ? { ...normal, base: 4, die: true, bonus: metal?.damage, bonusPerDie: Number(holyDiver), exploding: true } : undefined
-  const isBarbarian = abilities.heroClass?.id === 'barbarian'
-  const murderBonus = Math.floor(abilities.level / 4)
-  const rage: DamageRoll | undefined = isBarbarian && (profile.die || steps > 0)
-    ? { ...normal, steps: steps + 1, bonus: metal?.damage, bonusPerDie: murderBonus, exploding: murderBonus > 0 && !metal?.countdown } : undefined
-  const rageDefenseDie = isBarbarian && defenseDie ? weaponDie(profile.damage, steps + 1, metal?.damage ?? 0,
-    { countdown: metal?.countdown, exploding: murderBonus > 0 && !metal?.countdown }) : undefined
-  const rageAlternative: DamageRoll | undefined = isBarbarian && alternative
-    ? { ...alternative, steps: steps + 1, bonusPerDie: murderBonus, exploding: !metal?.countdown } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
+  if (titleHolder) {
+    const { sides } = damageDie(normal)
+    notes.push({ id: 'title-holder', pt: `Campeão: os dados explodem com ${sides - 1} ou ${sides}.`,
+      en: `Title Holder: damage dice explode on ${sides - 1} or ${sides}.` })
+  }
   const ranged = profile.skills.includes('ranged')
   const closeHindered = ranged && !akimbo
   if (closeHindered) notes.push({ id: 'close-ranged', pt: 'Testes de Pontaria contra alvos em alcance Imediato têm Desvantagem.', en: 'Ranged Checks against Close Targets are Hindered.' })
@@ -420,8 +357,6 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const maximumRange = profile.range === 'far' ? null : (profile.range === 'near' ? 30 : 5) * (active.includes('long') ? 2 : 1)
   return {
     id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
-    damageRolls: { normal, alternative, rage, rageAlternative },
-    ...(defenseWeapon && { defenseDie, rageDefenseDie, indestructible }),
     range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
     critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
@@ -435,30 +370,6 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
 }
 
 export type GearAttack = ReturnType<typeof describeAttack>
-
-export function attackInPlay({ damageRolls, defenseDie, rageDefenseDie: _rageDefenseDie, indestructible, ...attack }: GearAttack,
-  berserk: boolean, { incapacitated = false, deadeye = 0, ignoreRestraint = false, dice = {} as AttackDiceModifiers } = {}) {
-  const { normal, alternative, rage, rageAlternative } = damageRolls
-  const inactiveDefenseBonus = incapacitated && defenseDie ? indestructible ?? 0 : 0
-  const roll = (berserk ? rage : undefined) ?? { ...normal, bonus: (normal.bonus ?? 0) - inactiveDefenseBonus }
-  const alternate = (berserk ? rageAlternative : undefined) ?? alternative
-  const notes = ignoreRestraint ? attack.notes.filter(({ id }) => id !== 'restrained') : [...attack.notes]
-  if (dice.extraAttackDice && damageDie(roll, dice.smaller).sides === 1) notes.push({ id: 'fixed-damage',
-    pt: 'Se usar o dano fixo, confirme o dado extra com a mesa.', en: 'If using the fixed damage, confirm the extra die with the table.' })
-  return { ...attack, damage: damageRollText(roll, dice),
-    critic: attack.critic - (attack.skills.some(({ id }) => id === 'ranged') ? deadeye : 0),
-    notes,
-    alternativeDamage: alternate ? damageRollText(alternate, dice) : null }
-}
-
-export function defenseDieInPlay(attack: GearAttack, berserk: boolean, smaller: boolean) {
-  const die = (berserk ? attack.rageDefenseDie : undefined) ?? attack.defenseDie
-  if (!die || !smaller) return die
-  const roll = (berserk ? attack.damageRolls.rage : undefined) ?? attack.damageRolls.normal
-  const original = damageDie(roll)
-  const reduced = damageDie(roll, true)
-  return { ...die, sides: reduced.sides, bonus: die.bonus - original.overflow + reduced.overflow }
-}
 
 export function baseMovement(dexterity: number | undefined) {
   if (dexterity === undefined) return null

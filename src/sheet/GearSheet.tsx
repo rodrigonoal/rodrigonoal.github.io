@@ -1,50 +1,25 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
+import Tooltip from '@mui/material/Tooltip'
 import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties } from '../catalog/gear'
-import type { GearItem, Metal } from '../catalog/gear'
-import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
+import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems, alchemyUseRules } from '../catalog/magic'
 import { englishAlchemyUseRules } from '../catalog/magic-en'
-import { elementName, traitText } from '../catalog/draconic'
-import { spellById } from '../domain/abilities'
-import { attackCrit, attackInPlay, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
-import type { AttackDiceModifiers } from '../domain/attack-dice'
-import { boulderAttack, breathAttackDamage } from '../domain/combat-play'
-import type { PlayedAttack } from '../domain/combat-play'
+import { traitText } from '../catalog/draconic'
+import { attackCrit, itemById, itemCatalog, itemKey, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice } from '../domain/gear'
+import type { GearAttack } from '../domain/gear'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
-import type { PreparedSpell } from '../domain/prepared-spells'
 import { FilterableSelectField, QuantityField, Section, SelectField } from './controls'
 import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
-import { FormulaText } from './FormulaText'
+import { EquipmentReference as ItemText } from './EquipmentReference'
 import { MechanicalText } from './MechanicalText'
 import { displayName, englishSkills, useLanguage, useT } from './language'
-import { distanceText, formatDistance } from './distance'
+import { formatDistance } from './distance'
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
-const ranges = { close: 'Close', near: 'Near', far: 'Far' }
-const grips = { '1h': 'One-handed', '2h': 'Two-handed', versatile: 'Versatile' }
-
-function ItemText({ item, metal }: { item: GearItem; metal?: Metal }) {
-  const t = useT()
-  const english = useLanguage() === 'en'
-  const alchemy = alchemyById.get(item.id)
-  const description = english ? gearDescriptionsEn[item.id] ?? item.description : item.description
-  if (alchemy) return <FormulaText entry={alchemy} />
-  return <div className="spell-text">
-    <p className="quiet">{item.service ? t('Serviço', 'Service') : outsideInventory(item) ? t('Fora do inventário pessoal', 'Outside personal inventory') : item.slots === null ? t('Espaços a confirmar', 'Slot cost to confirm') : `${item.slots} ${t('espaços por unidade', 'slots per unit')}`}
-      {item.unit && ` · ${english ? gearUnitsEn[item.unit] ?? item.unit : distanceText(item.unit, false)}`}</p>
-    {description && <p><MechanicalText text={description} /></p>}
-    {item.armor && <p>{t('Armadura', 'Armor')} {item.armor.rating} · {t('Força requerida', 'Might required')} {item.armor.might}.</p>}
-    {item.weapon && <p>{english ? grips[item.weapon.grip] : gripNames[item.weapon.grip]} · {english ? ranges[item.weapon.range] : rangeNames[item.weapon.range]} · {t('Dano', 'Damage')} {item.weapon.die ? 'd' : ''}{item.weapon.damage}</p>}
-    {item.weapon?.properties.map((id) => <p key={id}><strong>{(english ? weaponPropertiesEn : weaponProperties)[id].name}</strong> · {(english ? weaponPropertiesEn : weaponProperties)[id].description}</p>)}
-    {item.transport !== undefined && <p>{t('Capacidade de transporte', 'Transport capacity')} · {item.transport} {t('espaços', 'slots')}{item.travelSpeed !== undefined && ` · ${item.travelSpeed} ${t('mi/Jornada', 'mi/Shift')}`}</p>}
-    {item.ruling && <p className="hint">{(english ? gearRulingsEn : gearRulings)[item.ruling].description}</p>}
-    {metal?.description && <p>{english ? metalsEn[metal.id] : metal.description}</p>}
-  </div>
-}
-
 function Shop({ state, sheet, change }: SheetProps) {
   const language = useLanguage()
   const english = language === 'en'
@@ -167,9 +142,6 @@ export function Gear({ state, sheet, change }: SheetProps) {
             if (amount === '' || !Number.isSafeInteger(value) || value < 0) return
             change({ purchases: state.purchases.flatMap((purchase) => purchase !== bought ? [purchase] : value ? [{ ...purchase, quantity: value }] : []) })
           }} />}
-        {!outsideInventory(item) && <QuantityField id={`store-${line.key}`} label={t('Quantidade deixada fora da carga', 'Quantity left out of carried gear')}
-          min={0} max={line.quantity} value={state.stored[line.key] ?? 0}
-          onChange={(value) => change({ stored: { ...state.stored, [line.key]: Number(value) } })} />}
         {needsSlots && <QuantityField id={`slots-${line.key}`} label={t('Espaços por unidade · decisão da mesa', 'Slots per unit · GM ruling')}
           min={0} value={state.rulings[`slots-${line.key}`] ?? ''}
           onChange={(value) => change({ rulings: { ...state.rulings, [`slots-${line.key}`]: value } })} />}
@@ -280,34 +252,19 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false, berserk = false, incapacitated = false, gaseous = false, ignoreRestraint = false, deadeye = 0,
-  preparations = [], spendAmmo, attemptHarm, dice, boulders = false }: Pick<SheetProps, 'sheet'> & {
-  preparations?: PreparedSpell[]
-  play?: boolean; berserk?: boolean; incapacitated?: boolean; gaseous?: boolean; ignoreRestraint?: boolean; deadeye?: number
-  spendAmmo?: (id: string) => void; attemptHarm?: () => void
-  dice?: AttackDiceModifiers; boulders?: boolean
-}) {
+export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
-  if (gaseous) return <Section id="combate" title={t('Ataques', 'Attacks')}>
-    <p className="quiet">{t('Ataques indisponíveis em Forma Gasosa.', 'Attacks are unavailable in Gaseous Form.')}</p>
-  </Section>
   const breathRange = t(`Cone de ${formatDistance(15, false)}`, '15 ft cone')
-  const breathSave = sheet.natural && lowestDifficulty(sheet.saves.filter(({ id }) => id === 'endure' || id === 'will'))
-  const breathCheck = breathSave && breathSave.difficulty !== null
-    ? <>{t(breathSave.name, breathSave.id === 'endure' ? 'Endure' : 'Will')} <strong>{breathSave.difficulty}</strong></>
-    : '—'
+  const breathCheck = sheet.saves.filter(({ id }) => id === 'endure' || id === 'will').map(({ id, name, difficulty }) =>
+    <div key={id}>{t(name, id === 'endure' ? 'Endure' : 'Will')} <strong>{difficulty ?? '—'}</strong></div>)
   const { gear } = sheet
-  const attacks: PlayedAttack[] = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye, ignoreRestraint, dice }))
-    .sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
-  if (boulders) attacks.unshift(boulderAttack(sheet, dice ?? {}, berserk))
-  const gunslinger = play && sheet.heroClass?.id === 'gunslinger'
-  const badMedicine = gunslinger ? Math.floor((sheet.level + 2) / 4) : 0
-  const attackName = (attack: PlayedAttack) => {
+  const attacks = [...gear.attacks].sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
+  const badMedicine = sheet.heroClass?.id === 'gunslinger' ? Math.floor((sheet.level + 2) / 4) : 0
+  const attackName = (attack: GearAttack) => {
     if (!english) return attack.name
     if (attack.id === 'unarmed') return 'Unarmed'
-    if (attack.id === 'boulder') return 'Boulder'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
     if (!weapon) return attack.name
     const { line, copy } = weapon
@@ -316,12 +273,10 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
   const properties = language === 'en' ? weaponPropertiesEn : weaponProperties
   const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
   const magic = t('Magia', 'Magic')
-  const magicCheck = casting && <>{language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></>
+  const castSpell = t('Conjurar feitiço', 'Cast spell')
+  const magicCheck = casting && <div>{castSpell} <strong>{casting.difficulty ?? '—'}</strong></div>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
-    {attemptHarm && <div className="play-tracker-buttons"><button className="text-button" type="button" onClick={attemptHarm}>
-      {t('Registrar tentativa de ferir · encerra a poção de Invisibilidade', 'Record attempt to harm · ends the Invisibility potion')}
-    </button></div>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
       {attacks.map((attack) => <li key={attack.id}>
         <div className="play-attack-profile">
@@ -330,47 +285,47 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
             {attack.alternativeDamage && ` · ${attack.alternativeDamage}`}</p>
         </div>
         <div className="play-attack-checks"><AttackChecks attack={attack} compact /></div>
-        <p className="play-attack-tags">
+        <div className="play-attack-tags">
           <span>{t('Crítico', 'Critical')} {attack.critic}+</span>
           <span>{attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}</span>
           {attack.grip && <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>}
-          {attack.properties.map(({ id, active }) => <span key={id}>{properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}</span>)}
-          {attack.notes.some(({ id }) => id === 'blessed-weapon' || id === 'silver') && <span>{t('Prateada', 'Silvered')}</span>}
-          {preparations.filter(({ weapon }) => weapon && `${weapon.item}-${weapon.copy}` === attack.id).map(({ id, spell }) =>
-            <span key={id}>{t('Imbuída', 'Imbued')} · {displayName(language, spellById.get(spell)!)}</span>)}
-        </p>
-        {attack.notes.filter(({ id }) => id === 'exalted-damage' || id === 'boulder' || id === 'fixed-damage')
+          {attack.properties.map(({ id, active }) => {
+            const note = id === 'thrown' ? attack.notes.find(({ id }) => id === 'knife-juggler') : undefined
+            return <AttackProperty key={id} name={`${properties[id].name}${active ? '' : ` (${t('inativa', 'inactive')})`}`} hint={<>
+              {properties[id].description}
+              {note && <p>{t(note.pt, note.en)}</p>}
+              {!active && <p>{t('Inativa sem treino.', 'Inactive without training.')}</p>}
+            </>} />
+          })}
+          {attack.notes.filter(({ id }) => id === 'blessed-weapon' || id === 'silver').slice(0, 1).map(({ id, pt, en }) =>
+            <AttackProperty key={id} name={t('Prateada', 'Silvered')} hint={t(pt, en)} />)}
+        </div>
+        {attack.notes.filter(({ id }) => id === 'exalted-damage' || id === 'title-holder')
           .map(({ id, pt, en }) => <p className="play-attack-tags quiet" key={id}>{t(pt, en)}</p>)}
         {badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged') && <p className="play-attack-tags quiet">
           {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
           {sheet.level >= 6 && ` · ${t('dados explosivos', 'exploding dice')}`}</p>}
-        {attack.ammunition && <PlayAmmunition sheet={sheet} ammo={attack.ammunition} weapon={attackName(attack)} spend={gunslinger ? undefined : spendAmmo} />}
-        {gunslinger && attack.skills.some(({ id }) => id === 'ranged') && <div className="play-ammunition">
-          <button type="button" className="text-button" aria-label={t(`Registrar ataque · ${attackName(attack)}`, `Record attack · ${attackName(attack)}`)}
-            onClick={() => {
-              const details = document.getElementById('play-gunslinger')
-              if (!(details instanceof HTMLDetailsElement)) return
-              const parent = details.closest('.play-tracker-panel')
-              if (parent instanceof HTMLDetailsElement) parent.open = true
-              details.open = true
-              details.querySelector('summary')?.focus({ preventScroll: true })
-              details.scrollIntoView({ block: 'center' })
-            }}>{t('Registrar ataque', 'Record attack')}</button>
-        </div>}
+        {attack.ammunition && <div className="play-ammunition"><p className="quiet">
+          {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
+            const item = gear.lines.find((line) => line.item.name === name)?.item
+            const label = item ? displayName(language, item) : name
+            return unlimitedTracking ? label : `${quantity} × ${label}`
+          }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
+        </p></div>}
       </li>)}
       {sheet.natural && <li>
         <div className="play-attack-profile">
           <h3>{displayName(language, sheet.natural)}</h3>
-          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>{breathAttackDamage(dice)}</strong>{sheet.draconicElement && ` · ${elementName(sheet.draconicElement, language === 'en')}`}</p>
+          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>2d6!</strong></p>
         </div>
         {sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="play-attack-tags quiet">
           {t('Exaltar · +1 por dado, ou +2 contra Infernais e Mortos-Vivos.', 'Exalt · +1 per die, or +2 against Hellspawn and Undead.')}</p>}
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
       </li>}
-      {magicCheck && <li>
+      {magicCheck && <li className="play-attack-magic">
         <div className="play-attack-profile"><h3>{magic}</h3></div>
-        <div className="play-attack-checks">{magicCheck}</div>
+        <div className="play-attack-checks play-magic-checks">{magicCheck}</div>
       </li>}
     </ul> : <div className="attack-table-scroll" role="region" aria-label={t('Especificações dos ataques', 'Attack specifications')} tabIndex={0}>
       <table className="attack-table" aria-label={t('Ataques disponíveis', 'Available attacks')}>
@@ -392,7 +347,7 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
           </tr>)}
           {sheet.natural && <tr>
             <th scope="row">{displayName(language, sheet.natural)}</th>
-            <td>2d6!{sheet.draconicElement && <small>{elementName(sheet.draconicElement, language === 'en')}</small>}</td><td>—</td>
+            <td>2d6!</td><td>—</td>
             <td>{breathRange}</td><td>—</td>
             <td>{breathCheck}</td><td>—</td>
           </tr>}
@@ -403,7 +358,7 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
         </tbody>
       </table>
     </div>}
-    <details className="reference attack-rules">
+    {!play && <details className="reference attack-rules">
       <summary>{t('Regras dos ataques', 'Attack rules')}</summary>
       <p><MechanicalText text={t(attackCrit.pt, attackCrit.en)} /></p>
       {attacks.filter((attack) => attack.properties.length || attack.ammunition?.length || attack.notes.length).map((attack) => <div key={attack.id}>
@@ -416,31 +371,18 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
         <h3>{displayName(language, sheet.natural)}</h3>
         <p><MechanicalText text={traitText(sheet.natural, sheet.draconicElement, english)} /></p>
       </div>}
-    </details>
+    </details>}
   </Section>
 }
 
-function PlayAmmunition({ sheet, ammo, weapon, spend }: {
-  sheet: SheetProps['sheet']; ammo: NonNullable<SheetProps['sheet']['gear']['attacks'][number]['ammunition']>;
-  weapon: string; spend?: (id: string) => void
-}) {
-  const t = useT()
-  const language = useLanguage()
-  const container = ammo.find(({ unlimitedTracking }) => unlimitedTracking)
-  const available = container ?? ammo[0]
-  const line = sheet.gear.lines.find(({ item }) => item.name === available?.name)
-  return <div className="play-ammunition">
-    <p className="quiet" role="status">{line ? container
-      ? t(`Munição sem contagem · ${displayName(language, line.item)}`, `Untracked ammunition · ${displayName(language, line.item)}`)
-      : `${available.quantity} × ${displayName(language, line.item)}` : t('Sem munição na carga.', 'No carried ammunition.')}</p>
-    {!container && line && spend && <button className="text-button" type="button"
-      aria-label={t(`Gastar 1 munição · ${weapon}`, `Spend 1 ammunition · ${weapon}`)} onClick={() => spend(line.key)}>
-      {t('Gastar 1 munição', 'Spend 1 ammunition')}
-    </button>}
-  </div>
+function AttackProperty({ name, hint }: { name: string; hint: ReactNode }) {
+  return <Tooltip describeChild arrow enterTouchDelay={350} title={hint}
+    slotProps={{ tooltip: { className: 'attack-property-tooltip' }, arrow: { className: 'attack-property-arrow' } }}>
+    <button type="button" className="attack-property">{name}</button>
+  </Tooltip>
 }
 
-function AttackChecks({ attack, compact = false }: { attack: Pick<PlayedAttack, 'skills' | 'properties' | 'notes'>; compact?: boolean }) {
+function AttackChecks({ attack, compact = false }: { attack: Pick<GearAttack, 'skills' | 'properties'>; compact?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const best = preferredAttackSkill(attack.skills)
@@ -448,14 +390,8 @@ function AttackChecks({ attack, compact = false }: { attack: Pick<PlayedAttack, 
   const maneuvers = { thrown: t('Arremesso', 'Throw'), grapple: t('Agarrar', 'Grapple'), defense: t('Defesa', 'Defense') }
   const extra = attack.properties.flatMap(({ id, active }) => active && id in maneuvers ? [maneuvers[id as keyof typeof maneuvers]] : [])
   const checkLabel = <>{language === 'en' ? englishSkills[best.id] : best.name} <strong>{best.difficulty ?? '—'}</strong></>
-  const canThrow = attack.properties.some(({ id, active }) => id === 'thrown' && active)
-  const knifeJuggler = attack.notes.some(({ id }) => id === 'knife-juggler')
   return <>
     <div>{checkLabel}{compact && best.trained && <small className="attack-training">{t('Treinada', 'Trained')}</small>}</div>
-    {compact
-      ? canThrow && <div className="attack-maneuver"><small>{t('Arremesso', 'Throw')} · {knifeJuggler
-        ? t('Próximo ou Distante', 'Near or Far')
-        : t('Próximo ou Distante com Desvantagem', 'Near or Far with Hinder')}</small></div>
-      : extra.map((name) => <div className="attack-maneuver" key={name}><small>{name}</small>{checkLabel}</div>)}
+    {!compact && extra.map((name) => <div className="attack-maneuver" key={name}><small>{name}</small>{checkLabel}</div>)}
   </>
 }

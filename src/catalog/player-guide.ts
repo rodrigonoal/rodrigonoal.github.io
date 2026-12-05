@@ -1,4 +1,4 @@
-import { classFeatureTitles } from './editorial-names';
+import { classFeatureTitles, spellTitles } from './editorial-names';
 import { metals, weaponProperties } from './gear';
 import { glossary as terms } from './glossary';
 import {
@@ -29,7 +29,7 @@ const topic = (
 	keywords?: string,
 ): Topic => ({ id, title, pages, text, keywords });
 
-// Local, player-facing summaries of the v3 Alpha 4 PDF. Printed pages are for audit only.
+// Player-facing summaries of the v3 Alpha 4 PDF, with printed page numbers.
 export const playerGuide: Category[] = [
 	{
 		id: 'testes',
@@ -87,7 +87,7 @@ export const playerGuide: Category[] = [
 				'Atributos e treinamentos',
 				[8, 20, 21],
 				[
-					'Força mede vigor e força física, Destreza mede agilidade, Percepção mede atenção e pontaria, Razão mede dedução e lógica, Presença mede carisma e Sorte rege a reserva que você pode gastar. Na ficha, os valores vão de 2 a 7.',
+					'Força mede vigor, Destreza mede agilidade, Percepção mede atenção e pontaria, Razão mede dedução e lógica, Carisma mede sua desenvoltura social e Sorte rege a reserva que você pode gastar. Na ficha, os valores vão de 2 a 7.',
 					'A classe dá treinamentos iniciais, e ancestralidades e talentos podem dar outros. Você tem um número adicional de treinamentos igual à metade da sua Razão, arredondada para cima. Treinar a mesma perícia novamente não dobra o benefício.',
 				],
 			),
@@ -107,7 +107,7 @@ export const playerGuide: Category[] = [
 				[
 					`${terms.saves.endure} = 20 − (2 × Força). Use contra venenos, temperaturas extremas, contenções, petrificação e outros perigos físicos.`,
 					`${terms.saves.reflex} = 20 − (Destreza + Percepção) + espaços da armadura vestida. Use para escapar de explosões, armadilhas súbitas e ataques que pedem um teste de resistência. Em geral, o teste de resistência contra uma ação inimiga é de Reflexos e, se passar, você evita a ação, salvo regra específica.`,
-					`${terms.saves.will} = 20 − (Razão + Presença). Use para resistir a encantamento, terror e controle mental.`,
+					`${terms.saves.will} = 20 − (Razão + ${terms.stats.presence}). Use para resistir a encantamento, terror e controle mental.`,
 				],
 				'Endure Fortitude Reflex Will Save Saving Throw',
 			),
@@ -195,7 +195,7 @@ export const playerGuide: Category[] = [
 					'No mapa, um espaço é um quadrado ocupado por um ser. Na ficha, os espaços medem a carga do inventário. Um ser Pequeno ocupa um quadrado sem impedir movimento, e um Médio ocupa um quadrado. Grande ocupa de 1 a 4, Enorme de 5 a 9, Gigante de 10 a 16 e Colossal 17 ou mais.',
 					'Você só atravessa o espaço de um inimigo se ele permitir, se você for pelo menos dois tamanhos maior ou se uma habilidade permitir.',
 					'Se pelo menos dois aliados estiverem em alcance Imediato do mesmo inimigo e ele tiver no máximo um tamanho a mais do que eles, ele fica Vulnerável e sofre 2 de dano a mais por ataque.',
-					'Para o grupo recuar, seus integrantes gastam a ação e o Movimento. Se não houver perseguição, o combate termina depois da rodada. Uma rendição aceita também pode encerrar o combate. Ao tentar convencer um inimigo a encerrar as hostilidades, um sucesso em Influência permite somar sua Presença à rolagem de reação (2d6).',
+					'Para o grupo recuar, seus integrantes gastam a ação e o Movimento. Se não houver perseguição, o combate termina depois da rodada. Uma rendição aceita também pode encerrar o combate. Ao tentar convencer um inimigo a encerrar as hostilidades, um sucesso em Influência permite somar seu Carisma à rolagem de reação (2d6).',
 				],
 				'fuga retirar flanco flanqueado',
 			),
@@ -354,6 +354,16 @@ export const playerGuide: Category[] = [
 					),
 				],
 			),
+			topic(
+				'reliquias',
+				'Relíquias e Vínculo',
+				[99, 100, 101, 102],
+				[
+					'Relíquias carregam poderes mágicos. Algumas exigem um ritual de Vínculo de uma Cena para usar seus poderes. Cada ser pode manter até três Vínculos, e cada relíquia só pode estar vinculada a um ser.',
+					'Uma relíquia consumível se esgota ao ser usada. Uma Relíquia Lendária é única e não pode ser combinada. Combinar relíquias exige itens do mesmo tipo, preserva a exigência de Vínculo e usa o maior bônus em vez da soma. Um Vínculo com relíquia amaldiçoada pode exigir que a maldição seja desfeita primeiro.',
+				],
+				'Relic Relics Binding Bound Loot',
+			),
 		],
 	},
 	{
@@ -468,11 +478,21 @@ export const playerGuide: Category[] = [
 		],
 	},
 	{
-		id: 'cenario',
-		title: 'Cenário de campanha',
+		id: 'classes',
+		title: 'Habilidades de classe e criaturas',
 		topics: [
-			topic('windara', 'Windara', [], [
-				'Não importa quem o Império envie, de hordas de guerreiros aos mais prestigiosos veteranos das escolas de magia. Windara parece indomável. Correm histórias de cidades que desaparecem sob a mata e as monções de um dia para o outro, deixando apenas ruínas.',
+			topic('forma-druidica', 'Metamorfose e formas do Druida', [37, 97], [
+				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as ações da Fera. O Druida aumenta o limite de Dados de Vida com Selvageria nos níveis 2, 6 e 10.',
+				`Com ${classFeatureTitles['feral-shift']}, o Druida pode usar uma ação da Fera ao conjurar Metamorfose sobre si. Por Modo fera, a partir do nível 6, pode dar duração contínua à conjuração quando for seu único alvo.`,
+			], 'Polymorph Savagery Feral Shift Beast Mode'),
+			topic('servos', 'Invocações, familiares e companheiros', [64, 68, 97], [
+				'O talento Invocador usa um ritual de uma Cena para determinar um ser com Dados de Vida de até o seu nível. Conjurar esse ser custa 1 Mana por Dado de Vida, e mantê-lo por Concentração custa 1 Mana no seu turno. Despedir e reconjurar a mesma ficha não recupera seus usos limitados.',
+				'O talento Familiar permite conjurar um ser Pequeno com 1 Dado de Vida. Ele usa sua perícia de conjuração nos testes, e você pode conjurar a partir dele. Companheiro animal exige uma Jornada para domar e treinar uma Fera não hostil com Dados de Vida de até seu nível. O companheiro usa sua Sobrevivência nos testes.',
+				`${spellTitles.raise} usa as fichas originais dos corpos aptos, com as mudanças indicadas no feitiço. A soma de Dados de Vida dos seres reanimados pode chegar ao seu nível.`,
+			], 'Conjurer Familiar Animal Companion Raise undead summon'),
+			topic('mecanicas-de-classe', 'Recursos e progressão de classe', [27, 29, 41, 47, 57, 63], [
+				'Cada classe tem uma tabela própria com suas habilidades e ganhos por nível. Consulte a classe para ver requisitos e limites antes de usar um recurso ou fazer uma escolha.',
+				`O Alquimista ganha fórmulas e aumenta seu valor máximo com o nível. O Pistoleiro pode gastar Fibra para os usos indicados nas suas habilidades. O Feiticeiro pode gastar PV como Mana por Sacrifício vital. O Mago pode aprender um feitiço temporário por uma Jornada com ${classFeatureTitles['page-master']}.`,
 			]),
 		],
 	},

@@ -4,6 +4,7 @@ import type { Spell } from '../catalog/magic'
 import { englishSpellReferences, englishSpells } from '../catalog/magic-en'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { BookPages } from './BookPages'
 
 export function SpellText({ entry, showDamage = true }: { entry: Spell; showDamage?: boolean }) {
   const english = useLanguage() === 'en'
@@ -24,5 +25,6 @@ export function SpellText({ entry, showDamage = true }: { entry: Spell; showDama
     {entry.id === 'animate' && <p className="hint"><MechanicalText text={references.objectArmor} /></p>}
     {['adhere', 'erupt', 'goop', 'sprout', 'terraform'].includes(entry.id) && <p className="hint"><MechanicalText text={references.difficultTerrain} /></p>}
     {['bless', 'raise'].includes(entry.id) && <p className="hint"><MechanicalText text={references.silvered} /></p>}
+    <BookPages pages={[entry.page]} />
   </div>
 }

@@ -9,6 +9,7 @@ import { englishPlayerGuide } from '../catalog/player-guide-en'
 import { statusRules } from '../catalog/status'
 import { useLanguage, useT } from './language'
 import { distanceText } from './distance'
+import { BookPages } from './BookPages'
 
 const byId = (catalog: typeof playerGuide) => new Map(catalog.flatMap(({ topics }) => topics).map((topic) => [topic.id, topic]))
 const topics = { pt: byId(playerGuide), en: byId(englishPlayerGuide) }
@@ -20,7 +21,8 @@ register([glossary.casting.focus, 'Focus'], 'foco')
 register([glossary.casting.trinket, 'Focos', 'Trinket', 'Trinkets'], 'foco-de-conjuracao')
 register([glossary.casting.delivery, 'Formas de entrega', 'Delivery', 'Deliveries'], 'entrega')
 register([glossary.casting.castMax, 'Max Mana per Spell'], 'mana')
-register([glossary.casting.upcast, 'Amplificar', 'Upcast', 'Upcasting'], 'lancar')
+register([glossary.casting.upcast, 'Amplificar', 'Upcast', 'Upcasting'], 'mana')
+register(['dado de Estudo', 'dados de Estudo', 'Studied die', 'Studied dice'], 'estudo')
 register(['dados explosivos', 'dado explosivo', 'Exploding dice', 'dado de contagem regressiva',
   'dados de contagem regressiva', 'dado regressivo', 'Countdown die', 'Countdown dice'], 'dados')
 for (const [id, rule] of Object.entries(statusRules)) register([rule.pt.name, rule.en.name], `condicao-${id}`)
@@ -60,6 +62,7 @@ export function MechanicalText({ text }: { text: string }) {
         <Button size="small" onClick={() => setActive(undefined)} autoFocus>{t('Fechar', 'Close')}</Button>
       </div>
       {topic?.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
+      {topic && <BookPages pages={topic.pages} />}
     </Popover>}
   </>
 }

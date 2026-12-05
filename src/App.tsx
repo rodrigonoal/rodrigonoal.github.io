@@ -10,37 +10,38 @@ import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, Info, LibraryBig } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
-import { confirmAdvance } from './domain/advance'
 import { perkById, spellById } from './domain/abilities'
 import { arrays, initialDecisions, statIds } from './domain/choices'
-import { classSkillPins } from './domain/creation-suggestions'
-import { defaultWearables } from './domain/gear-actions'
-import { reconcilePlay } from './domain/play'
-import { supplyCatalog } from './domain/supplies'
-import { initialProgress, recordProgress } from './domain/progress'
-import type { LevelChoices, ProgressAction } from './domain/progress'
-import type { Decisions, Issue, Skill } from './domain/choices'
+import { statusRules } from './catalog/status'
+import { currentResources, modifierTotal } from './domain/sheet-tracking'
+import type { SheetTracking } from './domain/sheet-tracking'
+import { trackedStatistics } from './domain/tracked-statistics'
+import type { Decisions, Issue } from './domain/choices'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
 import { FieldIssues, focusIssue, Section } from './sheet/controls'
-import { LanguageContext, displayName, translate, useLanguage, useT } from './sheet/language'
+import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { Combat, Gear } from './sheet/GearSheet'
-import { holyDiverSaveInEnglish, holyDiverSaves } from './domain/class-play'
-import { draconicName, elementName } from './catalog/draconic'
+import { holyDiverSaveInEnglish, holyDiverSaves } from './domain/class-modifiers'
+import { elementName } from './catalog/draconic'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
 import { catalogForPage, referenceLabels, referencePages, RulesReference } from './sheet/RulesReference'
 import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
-import { PlayDetails, PlayMagic, PlaySkills, usePinnedSkills } from './sheet/PlayDetails'
-import { PlayProgress } from './sheet/PlayProgress'
-import { feetToMeters, formatDistance } from './sheet/distance'
+import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits, usePinnedSkills } from './sheet/PlayDetails'
+import { PlayDialog } from './sheet/PlayDialog'
+import { PlayResources } from './sheet/PlayResources'
+import { ManualInventory } from './sheet/ManualInventory'
+import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
+import { formatDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
+import './sheet/play-sheet.css'
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
@@ -53,26 +54,15 @@ function currentPage() {
 type Editor = {
   state: Decisions
   removed: { pt: string; en: string }[]
-  undo?: { state: Decisions; pins?: readonly Skill[] }
+  undo?: Decisions
 }
-type Edit = { patch: Partial<Decisions>; pins?: readonly Skill[] } | { progress: ProgressAction }
-  | { advance: { level: number; choices: LevelChoices } } | 'undo' | 'reset'
+type Edit = { patch: Partial<Decisions> } | 'undo' | 'reset'
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
-  if (action === 'undo') return editor.undo ? { state: editor.undo.state, removed: [] } : editor
-  if ('progress' in action) {
-    const previous = editor.state.progress ?? initialProgress
-    const progress = recordProgress(previous, action.progress)
-    return progress === previous ? editor : { state: { ...editor.state, progress }, removed: [] }
-  }
-  if ('advance' in action) {
-    const state = confirmAdvance(editor.state, action.advance.level, action.advance.choices)
-    return state === editor.state ? editor : { state, removed: [] }
-  }
+  if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [] } : editor
   const updated = revise(editor, action.patch)
-  if (updated.state.play) updated.state.play = reconcilePlay(updated.state.play, deriveCharacter(updated.state))
-  return updated.removed.length ? { ...updated, undo: { state: editor.state, pins: action.pins } } : updated
+  return updated.removed.length ? { ...updated, undo: editor.state } : updated
 }
 
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
@@ -189,6 +179,8 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     }
   }
   const inventoryChanged = patch.pack !== undefined || patch.purchases !== undefined || patch.stored !== undefined
+    || state.rulings['noble-ammo'] !== previous.rulings['noble-ammo']
+    || state.rulings['noble-ammo-quantity'] !== previous.rulings['noble-ammo-quantity']
   if (inventoryChanged || state.heldFocus || state.ritualDagger) {
     const current = deriveCharacter(state)
     if (inventoryChanged) {
@@ -206,9 +198,8 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       state.stored = Object.fromEntries(Object.entries(state.stored).flatMap(([id, amount]) => {
         const quantity = quantities.get(id)
         if (quantity === undefined) return []
-        return [[id, patch.stored === undefined && supplyCatalog.has(id) ? Math.min(amount, quantity) : amount]]
+        return [[id, patch.stored === undefined ? Math.min(amount, quantity) : amount]]
       }))
-      if (previous.pack !== state.pack || patch.purchases !== undefined) Object.assign(state, defaultWearables(previous, state, current.gear))
     }
     if (state.heldFocus && !current.gear.heldFocus) {
       delete state.heldFocus
@@ -223,52 +214,40 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   return { state, removed }
 }
 
-function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 'sheet'> & {
-  play?: boolean; compact?: boolean
+function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; tracking?: SheetTracking
 }) {
   const language = useLanguage()
   const t = useT()
-  const movement = (id: string, name: string, value: number | null, unit: string, note: string) => ({
-    id, content: <><span className="movement-label">{name}</span><span className="movement-value">{value ?? '—'}<span className="stat-unit"> {unit}</span></span></>,
-    help: <p>{note}</p>,
-  })
-  const distance = (feet: number | null) => feet === null || language === 'en' ? feet : feetToMeters(feet)
-  const distancePerTurn = t('metros por turno', 'feet per turn')
-  const { speed } = sheet
-  const speedNote = sheet.gear.restrained
-    ? t('Contido. Sua velocidade é 0.', 'Restrained. Your speed is 0.')
-    : speed === 0 ? t('Sua velocidade atual é 0.', 'Your current Speed is 0.')
-    : sheet.speedBase !== null && sheet.speedBonus > 0
-      ? t('Inclui os bônus de velocidade do personagem.', `${sheet.speedBase} base + ${sheet.speedBonus} bonus.`)
-      : t('Distância que você pode andar no turno.', 'Distance you can walk on your turn.')
-  const movementItems = [
-    movement('speed', t('Combate', 'Combat'), distance(speed), distancePerTurn, speedNote),
-    movement('crawl', t('Exploração', 'Crawl'), distance(sheet.crawl), t('metros por cena', 'feet per scene'),
-      t('Distância de exploração por cena. Até 3 × a velocidade base determinada pela Destreza.', 'Exploration distance per scene. Up to 3 × base speed, which is determined by Dexterity.')),
-    movement('travel', t('Viagem', 'Travel'), speed === null ? null : speed / 5, t('milhas por jornada', 'miles per shift'),
-      t('Ritmo normal, calculado a partir da velocidade em combate.', 'Normal pace. Combat speed ÷ 5.')),
+  const english = language === 'en'
+  const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
+  const { speed, saves } = trackedStatistics(sheet, tracking)
+  const travel = speed === null ? '—' : `${(speed / 5).toLocaleString(english ? 'en-US' : 'pt-BR')} mi`
+  const movement = [
+    { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn') },
+    { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene') },
+    { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
   ]
-  const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1
+  const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1 || sheet.immunities.length > 0
   const resourceNotes = <>
     {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
+    {sheet.immunities.length > 0 && <p>{t('Imunidades', 'Immunities')} · {sheet.immunities.map((id) => statusRules[id][language].name).join(', ')}</p>}
     {sheet.senses.length > 0 && <p>{t('Visão no escuro permite enxergar na escuridão.', 'Darksight lets you see in darkness.')}</p>}
     {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>}
     {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
   </>
-  return <Section id="recursos" title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
-    {play && <SaveTooltips saves={sheet.saves} />}
+  return <Section id={play ? 'resistencias-jogo' : 'recursos'}
+    title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
+    {play && <SaveTooltips saves={saves} />}
     {play && sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="mechanics">
       {t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)} {t(holyDiverSaves.exalt.pt, holyDiverSaves.exalt.en)}</p>}
-    {compact ? <details className="reference play-speed">
-      <summary><span>{t('Velocidade', 'Speed')}</span>
-        <strong>{speed === null ? '—' : `${formatDistance(speed, language === 'en', true)} ${t('por turno', 'per turn')}`}</strong>
-      </summary>
-      <p>{speedNote}</p>
-      <TooltipGroup className="movement-grid" items={movementItems.slice(1)} />
-    </details> : <>
-      <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
-      <TooltipGroup className="movement-grid" items={movementItems} />
-    </>}
+    <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
+    <dl className="speed-grid" aria-label={t('Velocidades', 'Speed')}>
+      {movement.map(({ name, value, unit }) => <div key={name}>
+        <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small></dd>
+      </div>)}
+    </dl>
+    {sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
     {play && hasResourceNotes && <details className="play-movement">
       <summary>{t('Traços e modificadores', 'Traits and modifiers')}</summary>
       <div className="secondary-facts">{resourceNotes}</div>
@@ -284,14 +263,14 @@ function Resources({ sheet, play = false, compact = false }: Pick<SheetProps, 's
 
 function SaveTooltips({ saves }: { saves: SheetProps['sheet']['saves'] }) {
   const t = useT()
-  return <TooltipGroup className="save-grid" items={saves.map(({ id, name, difficulty, base, penalty, text, modifiers }) => {
+  return <TooltipGroup className="save-grid" items={saves.map(({ id, name, difficulty, penalty, text, modifiers }) => {
     const englishName = { endure: 'Endure', reflex: 'Reflex', will: 'Will' }[id] ?? name
     return {
       id,
       content: <><span className="save-label">{t(name, englishName)}</span><strong>{difficulty ?? '—'}</strong></>,
       help: <>
         <p>{t(text, id === 'endure' ? 'Withstand poisons, extreme temperatures and other physical harm.' : id === 'reflex' ? 'Evade attacks, explosions and sudden traps.' : 'Resist charms, terror and mental control.')}</p>
-        <p>{t('Dificuldade base', 'Base difficulty')} {base ?? '—'}{penalty ? ` + ${penalty} ${t('de armadura', 'from armor')}` : ''}</p>
+        {penalty > 0 && <p>{t('Penalidade da armadura', 'Armor penalty')} +{penalty}</p>}
         {modifiers.map((modifier) => <p key={modifier}>{t(modifier, translateModifier(modifier))}</p>)}
       </>,
     }
@@ -365,7 +344,6 @@ function translateModifier(text: string) {
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
   const [page, setPage] = useState(currentPage)
-  const [mode, setMode] = useState<SheetMode>('create')
   const previousView = useRef(page)
   const guide = page === 'guia'
   const about = page === 'sobre'
@@ -378,13 +356,14 @@ export default function App() {
   const title = guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
   const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
   const { state, removed, undo } = editor
+  const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
   const [pins, savePins] = usePinnedSkills()
   const [saved, setSaved] = useState(true)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState(false)
   const [downloadError, setDownloadError] = useState<SheetFormat>()
+  const [calculatorOpen, setCalculatorOpen] = useState(false)
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const narrowPlay = useMediaQuery('(max-width: 46rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
     ? deriveCharacter({ ...state, progress: state.progress && { ...state.progress, advances: undefined } }) : sheet, [mode, sheet, state])
@@ -395,7 +374,11 @@ export default function App() {
     setSaved(writeDraft(state))
   }, [state])
   useEffect(() => {
-    const navigate = () => setPage(currentPage())
+    const navigate = () => {
+      const next = currentPage()
+      if (next !== 'ficha') setCalculatorOpen(false)
+      setPage(next)
+    }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
@@ -412,7 +395,20 @@ export default function App() {
     else window.scrollTo(0, 0)
   }, [page])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
-  const playSaves = <div className="play-saves"><Resources sheet={sheet} play compact={narrowPlay} /></div>
+  const canPlay = sheet.ready || state.tracking !== undefined
+  const current = currentResources(sheet, state.tracking)
+  const switchMode = (next: SheetMode) => {
+    if (next === 'play') {
+      if (!canPlay) return
+      if (!state.tracking) dispatch({ patch: { tracking: {
+        hp: current.hp ?? undefined, mana: current.mana ?? undefined, luck: current.luck ?? undefined,
+      } } })
+    }
+    setMode(next)
+    setCalculatorOpen(false)
+  }
+  const hasMagic = sheet.spells.length > 0 || (sheet.heroClass?.id === 'wizard' && sheet.level >= 10)
+  const openCalculator = () => setCalculatorOpen(true)
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -428,14 +424,11 @@ export default function App() {
   }
   const selectClass = (id: string) => {
     if (id === state.heroClass) return
-    dispatch({ patch: { heroClass: id }, pins })
-    const suggested = classSkillPins[id]
-    if (suggested) savePins(suggested)
+    dispatch({ patch: { heroClass: id } })
   }
   const undoChanges = () => {
     if (!undo) return
-    const field = undo.state.heroClass !== state.heroClass ? 'heroClass' : undo.state.ancestry !== state.ancestry ? 'ancestry' : null
-    if (undo.pins) savePins(undo.pins)
+    const field = undo.heroClass !== state.heroClass ? 'heroClass' : undo.ancestry !== state.ancestry ? 'ancestry' : null
     dispatch('undo')
     if (field && mode === 'create') requestAnimationFrame(() => { focusIssue({ area: 'identidade', field }) })
     else document.getElementById('ficha')?.focus({ preventScroll: true })
@@ -487,12 +480,12 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} switchMode={setMode} onReset={state === initialDecisions ? undefined : () => {
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} onReset={state === initialDecisions ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
         }} />
         {mode === 'create' && <div className="creation-progress">
-          <p className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
+          <p id="creation-status" className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
             {sheet.ready && <Check size={16} aria-hidden="true" />}{progress}
           </p>
           <FieldIssues issues={issueLinks.slice(0, 1)} />
@@ -518,7 +511,7 @@ export default function App() {
               <summary>{t('Resumo da ficha', 'Sheet summary')}</summary>
               <section aria-labelledby="editor-summary">
                 <h2 id="editor-summary">{t('Resumo da ficha', 'Sheet summary')}</h2>
-                <ResourceStrip sheet={sheet} compact />
+                <ResourceStrip sheet={sheet} />
               </section>
             </details>
           </aside>
@@ -531,30 +524,25 @@ export default function App() {
             <Gear {...props} />
             <Combat {...props} />
           </div>
-        </div> : <>
-          <section className="play-tracker" aria-label={t('Progressão da ficha', 'Character advancement')}>
-            <ResourceStrip sheet={sheet} />
-            <PlayProgress character={state} sheet={sheet} state={state.progress ?? initialProgress}
-              act={(action) => dispatch({ progress: action })} confirm={(level, choices) => dispatch({ advance: { level, choices } })} />
-          </section>
-          <div className="play-grid">
-            {narrowPlay && playSaves}
-            <div className="play-primary">
-              <Combat sheet={sheet} play />
-              {!narrowPlay && <PlayMagic sheet={sheet} />}
-            </div>
-            <div className="play-secondary">
-              <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
-              {narrowPlay && <PlayMagic sheet={sheet} />}
-              {!narrowPlay && playSaves}
-            </div>
-            <PlayDetails sheet={sheet} />
+        </div> : editing && <>
+          <div className="play-board" data-magic={hasMagic}>
+            <PlayResources {...props} />
+            <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>
+            <Combat sheet={sheet} play />
+            <PlayTraits sheet={sheet} />
+            <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
+            {hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />}
+            <PlayAttributes sheet={sheet} />
+            <ManualInventory {...props} />
+            <PlayAlchemy sheet={sheet} />
           </div>
+          {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
+            open={calculatorOpen} onClose={() => setCalculatorOpen(false)} wide keepMounted>
+            <SpellDeliveryCalculator sheet={sheet} currentMana={current.mana} maximumMana={current.maxMana}
+              currentHp={current.hp} castMaxModifier={modifierTotal(state.tracking, 'cast-max')}
+              conditionIds={state.tracking?.conditions?.map(({ id }) => id)} />
+          </PlayDialog>}
         </>}
-        <footer>{[
-          sheet.ancestry && draconicName(displayName(language, sheet.ancestry), sheet.draconicElement, english),
-          sheet.heroClass && displayName(language, sheet.heroClass),
-        ].filter(Boolean).join(' · ') || t('Ficha de nível 1', 'Level 1 sheet')}<span>Vagabond · Alpha 4</span></footer>
     </main>
     <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description"
       onTransitionExited={() => {

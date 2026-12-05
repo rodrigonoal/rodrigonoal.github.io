@@ -1,6 +1,9 @@
 import { Droplets, Ear, Eye, Feather, Footprints, Lightbulb, Link, Mountain, PawPrint, Waves, createLucideIcon } from 'lucide-react'
 import { beastsWithVenomousAttacks, mountSizes } from '../catalog/beasts'
 import type { Beast } from '../catalog/beasts'
+import { creatureActions } from '../catalog/creature-actions'
+import { isBeastType } from '../catalog/creature-profiles'
+import type { CreatureProfile } from '../catalog/creature-profiles'
 import { formatDistance } from './distance'
 import { useLanguage, useT } from './language'
 import { damageTypes } from './RuleMarker'
@@ -22,16 +25,16 @@ export function useBeastMarkers() {
   const english = useLanguage() === 'en'
   const distance = (feet: number) => formatDistance(feet, english, true)
 
-  return (beast: Beast): RuleMarker[] => {
-    const speed = beast.stats.Speed
+  return (creature: Beast | CreatureProfile): RuleMarker[] => {
+    const speed = creature.stats.Speed ?? ''
     const base = Number.parseInt(speed, 10)
-    const fly = speed.match(/\bFly (\d+)'/)
+    const fly = speed.match(/\bFly\b(?: (\d+)')?/)
     const glide = speed.match(/(\d+)' with Glide\b/)
     const swim = speed.match(/\bSwim\b(?: (\d+)')?/)
     const climb = speed.match(/\bClimb\b(?: (\d+)')?/)
     const cling = speed.includes('Cling')
     const mobility: RuleMarker[] = []
-    if (fly) mobility.push({ icon: Feather, tone: 'exploration', label: `${t('Voo', 'Fly')} · ${distance(Number(fly[1]))}` })
+    if (fly) mobility.push({ icon: Feather, tone: 'exploration', label: `${t('Voo', 'Fly')} · ${distance(fly[1] ? Number(fly[1]) : base)}` })
     if (glide) mobility.push({ icon: Feather, tone: 'exploration', label: `${t('Planar', 'Glide')} · ${distance(Number(glide[1]))}` })
     if (swim) mobility.push({ icon: Waves, tone: 'cold', label: `${t('Natação', 'Swim')} · ${distance(swim[1] ? Number(swim[1]) : base)}` })
     if (climb || cling) {
@@ -45,12 +48,16 @@ export function useBeastMarkers() {
       mobility.push({ icon: Footprints, tone: 'exploration', label: `${t('Velocidade em terra', 'Land speed')} · ${amount}`, amount })
     }
 
-    const abilities = new Set(beast.abilities.map(({ en }) => en.split(':', 1)[0]))
-    const senses = beast.stats.Senses
+    const rules = creatureActions[creature.id]
+    const abilities = new Set('abilities' in creature
+      ? creature.abilities.map(({ en }) => en.split(':', 1)[0])
+      : rules?.abilities?.map(({ en }) => en.name))
+    const actions = 'actions' in creature ? creature.actions.map(({ en }) => en) : rules?.actions?.map(({ en }) => en.text)
+    const senses = creature.stats.Senses
     const special = [
       abilities.has('Webs') && { icon: Web, tone: 'magic', label: t('Teias', 'Webs') },
       abilities.has('Pack Hunter') && { icon: PawPrint, tone: 'melee', label: t('Caça em grupo', 'Pack Hunter') },
-      beast.actions.some(({ en }) => /(?:\band|[:,])\s+Restrained\b/.test(en))
+      actions?.some((action) => /(?:\band|[:,])\s+Restrained\b/.test(action))
         && { icon: Link, tone: 'melee', label: t('Pode deixar o alvo Contido', 'Can restrain its target') },
       senses === 'Darksight' && { icon: Eye, tone: 'magic', label: t('Visão no escuro', 'Darksight') },
       senses === 'Echolocation' && { icon: Ear, tone: 'cold', label: t('Ecolocalização', 'Echolocation') },
@@ -58,10 +65,10 @@ export function useBeastMarkers() {
       !swim && abilities.has('Amphibious') && { icon: Droplets, tone: 'cold', label: t('Respira no ar e na água', 'Breathes air and water') },
     ].find((marker) => marker !== false)
     const markers = (special ? [...mobility, special] : mobility).slice(0, 2)
-    if (beastsWithVenomousAttacks.has(beast.id)) {
+    if (beastsWithVenomousAttacks.has(creature.id)) {
       markers.push({ ...damageTypes.Veneno, label: t('Ataque venenoso', 'Venomous attack') })
     }
-    if (mountSizes.has(beast.size)) {
+    if (mountSizes.has(creature.size) && (!('type' in creature) || isBeastType(creature))) {
       markers.push({ icon: Horseshoe, tone: 'melee', label: t('Porte de montaria para um ser Médio', 'Mount-sized for a Medium rider') })
     }
     return markers

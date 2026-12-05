@@ -26,7 +26,6 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await page.locator('#train-1').selectOption('brawl')
   await page.locator('#train-0').selectOption('leadership')
   await pick(page, 'perk-initial', 'pack-mule')
-  await expect(page.locator('#elfSkill')).toHaveCount(0)
   await pick(page, 'spell-class-1', 'ward')
   await pick(page, 'spell-elf', 'polymorph')
   await page.locator('#spell-overlap').selectOption('elf-replacement')
@@ -63,7 +62,7 @@ test('refaz a concessão de classe mantendo feitiços escolhidos e expondo vagas
   await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeDisabled()
 })
 
-test('revisa uma quantidade inválida pela lista de erros usando o teclado', async ({ page }) => {
+test('ajusta a carga legada ao reduzir a quantidade de balas e dispensa o controle de armazenamento', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
   await base(page, 'dwarf', 'rogue')
   await pick(page, 'pack', 'noble')
@@ -71,22 +70,20 @@ test('revisa uma quantidade inválida pela lista de erros usando o teclado', asy
   await expect(page.getByLabel('Ocupação da mochila · decisão da mesa')).toHaveCount(0)
   await page.locator('#noble-ammo').selectOption('loose')
   await page.getByRole('spinbutton', { name: 'Número de balas' }).fill('5')
+  await page.evaluate(() => {
+    const key = 'vagabond-character-draft'
+    const draft = JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key, JSON.stringify({ ...draft, choices: { ...draft.choices, stored: { bullet: 4 } } }))
+  })
+  await page.reload()
+  await expect(page.getByRole('spinbutton', { name: 'Número de balas' })).toHaveValue('5')
   const ammo = page.locator('#buy-bullet')
   await ammo.locator('summary').first().click()
-  const stored = ammo.getByRole('spinbutton', { name: 'Quantidade deixada fora da carga' })
-  await stored.fill('4')
-  await ammo.locator('summary').first().click()
-  await expect(page.getByRole('status').first()).not.toContainText('erro')
+  await expect(ammo.getByRole('spinbutton', { name: 'Quantidade deixada fora da carga' })).toHaveCount(0)
   await page.getByRole('spinbutton', { name: 'Número de balas' }).fill('3')
-  await expect(page.getByRole('status').first()).toContainText('1 erro')
-
-  const issue = page.locator('.creation-progress').getByRole('link', { name: /revise a quantidade deixada fora da carga/ })
-  await issue.focus()
-  await page.keyboard.press('Enter')
-  await expect(stored).toBeFocused()
-  await stored.fill('2')
-  await expect(issue).toHaveCount(0)
+  await expect(ammo.locator('summary')).toContainText('3 ×')
   await expect(page.getByRole('status').first()).not.toContainText('erro')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.stored)).toEqual({ bullet: 3 })
 })
 
 test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera a vaga anterior', async ({ page }) => {
@@ -105,8 +102,7 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.locator('#heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'polymorph')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
-  await page.getByRole('button', { name: 'Jogar', exact: true }).click()
-  await expect(page.locator('.pinned-skills dt')).toHaveText(['Arcanismo', 'Misticismo', 'Ofício'])
+  await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
   await page.reload()
   await expect(page.locator('#heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')

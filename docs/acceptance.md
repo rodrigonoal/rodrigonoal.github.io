@@ -1,96 +1,40 @@
-# Aceitação · Vagabond Alpha 4
+# Aceitação e fidelidade ao Alpha 4
 
-**NOT READY para certificação RAW integral.** A ficha, o build estático e as jornadas abaixo estão funcionais. Para atingir o critério de aceitação do Goal, ainda falta fechar o inventário de cláusulas atômicas e verificar todas as interações de fontes e variantes que ele exige.
+A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. As páginas citadas são as impressas. No PDF consultado, a página física correspondente é a impressa mais quatro. A [auditoria de escopo](scope-audit.md) documenta as decisões da consolidação.
 
-## Fonte e evidência independente
+## Regras conferidas
 
-Vagabond Core Rulebook v3 Alpha 4, nível 1. As páginas de referência são as impressas. A página física correspondente é a impressa mais quatro. Os catálogos usam apenas essa versão do PDF.
-
-| Conjunto | Confrontado | Evidência |
-|---|---:|---|
-| Ancestralidades, classes e atributos | 7/7, 18/18 e 8/8 arrays | [Inventário de pessoas](source-people.json), [testes de criação](../tests/creation-regressions.test.ts) |
-| Ocorrências de traços, habilidades e talentos | 20/20, 36/36 e 109/109 | [Auditoria de pessoas](source-people.md), [testes e testemunhas por talento](../tests/people.test.ts) |
-| Pacotes, equipamentos e metais | 36/36, 344/344 e 9/9 perfis de metal | [Auditoria de equipamentos](source-gear.md), [preços e aquisição](../tests/gear-source.test.ts) |
-| Feitiços, itens alquímicos e fórmulas elegíveis | 59/59, 86/86 e 32/32 | [Auditoria de magia](source-magic.md), [testes de fonte](../tests/magic-source.test.ts) |
-| Combinações reais, pacotes com exportação e Hazel | 126/126, 36/36 e 1/1 | [Matriz de fichas](../tests/build-matrix.test.ts), [ficha de Hazel](example-hazel.json) |
-| Combinações arma ou armadura × metal | 396/396 casos de preço, viabilidade e efeitos | [Matriz de fabricação](../tests/gear-source.test.ts) |
-| Fontes de aprendizado de feitiço | 413/413 da classe e 118/118 de Elfo e Segredo mágico | [Matriz de fichas](../tests/build-matrix.test.ts) |
-| Navegador | 25/25 jornadas | [Ficha](../tests/e2e/sheet.spec.ts), [estado](../tests/e2e/decision-revisions.spec.ts), [referência do jogador](../tests/e2e/player-reference.spec.ts) |
-
-As comparações de identidade verificam os conjuntos nos dois sentidos. Os gabaritos de dados procedem das tabelas e descrições individuais. As testemunhas de aquisição exercitam cada talento, feitiço e fórmula elegível, as linhas de compra e consulta de 344 equipamentos e 86 itens alquímicos e todos os pacotes. Para itens fora do orçamento, o gabarito exige rejeição pela ficha. Os oito arrays têm 1.275 distribuições únicas verificadas por enumeração determinística.
-
-## Aplicação de regras e decisões da mesa
-
-| Classe | Regra e evidência | Fonte |
+| Área | Regra ou conjunto verificado | Fonte e evidência |
 |---|---|---|
-| A | Atributos, treinos, dificuldades, PV, Sorte, movimento e salvaguardas. Matriz de fichas, regressão Hazel e distribuições de arrays. | pp. 7–8, 13, 16–17, 20–22 |
-| A | Origens, prerrequisitos, quantidades, repetições, atributos adicionais e remoção de fontes. Testes de talentos e dependências. | pp. 23–73 |
-| A | Mana, limite, perícias de conjuração, feitiços obrigatórios e base de dano. Matriz, testemunhas e UI. | pp. 24, 37, 45, 47, 53, 57, 61, 63, 70, 72, 91–98 |
-| A | Preços em cobre, espaço ocupado, agrupamento, saldo publicado, armaduras e slots de armas. Testes de fonte e regressões de aquisição. | pp. 20, 22, 74–82, 205 |
-| A | Quatro fórmulas únicas de até 50 pratas. Preço e teste de seleção na margem. | pp. 29, 83–89 |
-| B | Conjuração e entregas, rituais, treinamento de companheiros, reações e efeitos que dependem de ações em mesa. Texto contextual nos catálogos e na ficha. | pp. 7–19, 23–73, 83–98 |
-| C | Treinos de talentos ancestrais concedidos e feitiço de Sintonia natural ou Segredo mágico redundante com uma concessão obrigatória. A ficha solicita a resolução quando afeta a build. | pp. 23–27, 37, 45, 64, 70 |
-| C | Preço do balde, espaço do saco, quantidade de balas do Nobre, fabricação metálica de seis armas e espaços de itens ou lotes sem número inequívoco. O resultado segue a escolha explícita da mesa. | pp. 19, 74–82 |
-| C | Água, Brotar e Moldar terreno só satisfazem o requisito de Arma instantânea quando a mesa resolve a classificação como criação de Objeto. A verificação separa o requisito do gatilho em jogo. | pp. 69, 93, 98, 190 |
-| C | O Sopro do Draconato registra o cone, os dados, o gatilho e as resistências impressas. A pedido do usuário, as quatro variantes usam o elemento da própria resistência também no Sopro. A mesa resolve a resistência aplicável durante o uso. | pp. 8, 25 |
-| D | Níveis posteriores, ações executáveis, progressão, condições aplicadas durante uma sessão e administração de campanha. A ficha registra recursos e regras iniciais. | pp. 11–19, 27–63 |
+| Criação | Sete ancestralidades, 18 classes, oito conjuntos de atributos, atribuição livre, treinos de classe e vagas de Razão. Ficha incompleta indica a próxima escolha. | pp. 20–26 e 29–63 · [Matriz de fichas](../tests/build-matrix.test.ts) e [inventário de fonte](source-people.json) |
+| Talentos e habilidades | 109 talentos, pré-requisitos, alternativas, repetições, exceções de concessão e escolhas de feitiço, atributo, tipo e perícia. | pp. 23–27, 29–73 · [Cláusulas bilíngues](source-people-clauses.json) e [testes](../tests/people.test.ts) |
+| Equipamento | 36 pacotes, 344 equipamentos, nove metais, carga, empunhadura, Armadura, penalidade de Reflexos e orçamento inicial. | pp. 20, 22, 74–82, 205 · [Auditoria](source-gear.md) e [testes](../tests/gear-source.test.ts) |
+| Magia e alquimia | 59 feitiços, nove entregas, 86 itens alquímicos, 32 fórmulas elegíveis no nível 1 e limites crescentes de classe. | pp. 29, 83–98, 190–191 · [Auditoria](source-magic.md) e [testes](../tests/magic-source.test.ts) |
+| Ficha em jogo | Recursos e resistências, ataques e traços, perícias e feitiços, atributos e inventário formam os pares do desktop. A lista de perícias recolhe e mantém até três fixadas visíveis. | pp. 8, 11, 19–22, 74–91 · [Testes de navegador da ficha em jogo](../tests/e2e/session-play.spec.ts) |
+| Calculadora | Custos de entrega, ampliação de dano e efeito, descontos, limite por feitiço e comparação com recursos disponíveis. Glifo e Imbuir exibem a cotação de preparo e disparo. | pp. 24, 47, 53, 57, 63, 68–72, 91–98, 190 · [Auditoria da calculadora](source-magic.md#calculadora-de-magia-da-ficha) |
+| Níveis | Tabelas na Referência e interpretação dos avanços já registrados. Os testes de domínio cobrem nove avanços por classe, atributos pares e treinos extras, talentos ímpares, Estilo de combate e novas fórmulas e feitiços. | pp. 20, 27, 29–63 · [Matriz detalhada](class-coverage.md) e [testes de progressão](../tests/play-progress.test.ts) |
+| Consulta | Resumos e páginas do guia, categorias pesquisáveis, glossário consistente e consultas no contexto da ficha. | [Guia em PT-BR](../src/catalog/player-guide.ts), [guia em inglês](../src/catalog/player-guide-en.ts) e [jornadas de consulta](../tests/e2e/player-reference.spec.ts) |
+| Estado local | Preserva escolhas válidas, recursos já registrados e histórico ao recarregar ou trocar de idioma. A leitura de rascunhos anteriores migra os campos que pertencem à ficha individual. | [Testes de persistência e migração](../tests/play-draft.test.ts) |
 
-Os resultados em C valem sob a decisão mostrada e exportada na ficha. Os relatórios de fonte registram as passagens em conflito e as alternativas. A interpretação adotada para conjuradores é que a perícia concedida pela classe pode ser usada nos feitiços conhecidos. Cada fonte mantém suas permissões e descontos próprios. Roupa comum começa vestida como escolha inicial reversível. O JSON usa chaves estáveis entre idiomas e inclui o idioma do conteúdo em `idioma`.
+## Decisões com efeito na ficha
 
-## Execução e correções
+- **Sintonia natural, p. 24.** O Elfo escolhe uma perícia para seu feitiço, inclusive quando a classe concede outra perícia de conjuração. Rascunhos antigos sem perícia registrada preservam a perícia de classe que usavam.
+- **Sopro e Resiliência dracônica, pp. 8 e 25.** O Sopro tem perfil de 2d6! e oferece Fortitude ou Vontade. A descrição deixa o elemento do Sopro em aberto. A escolha de Ácido, Frio, Fogo ou Choque pertence à Resiliência.
+- **Vigor, p. 8.** PV representa também a resistência física do personagem. Fadiga é um registro distinto com cinco graus e um espaço de carga por ponto (p. 11). Fibra usa os acúmulos de Mira letal (p. 41).
+- **Redundância de concessões, p. 27.** Quando duas fontes concedem a mesma opção obrigatória, a ficha pede ao jogador que registre a resolução da mesa e selecione a substituição.
+- **Talentos ancestrais, pp. 23–26 e 64.** A p. 23 dispensa o requisito de atributo das concessões ancestrais. A leitura padrão mantém o requisito de treino. A ficha aceita uma decisão explícita quando a mesa entende a concessão direta de outra forma.
+- **Itens sem entrada inequívoca, pp. 19, 74–82.** Preço do balde, espaço do saco, munição do Nobre, certas variantes de metal e lotes sem espaço definido aparecem como decisões da mesa. A ficha valida o valor registrado e o aplica às contas.
+- **Criação de objeto, pp. 69, 93, 98 e 190.** Uma decisão da mesa identifica quando um efeito de água, vegetação ou terreno satisfaz Arma instantânea. A aplicação em cena continua com a mesa.
+- **Mana e descontos, pp. 47, 57, 63 e 91.** A calculadora aplica a convenção documentada para descontar antes de testar o limite da etapa. Os textos que deixam interações em aberto estão identificados na [auditoria de magia](source-magic.md#calculadora-de-magia-da-ficha).
+- **Níveis acima de 10, p. 27.** O livro permite níveis superiores. As tabelas da Referência apresentam os ganhos até o nível 10. O histórico já registrado em níveis superiores permanece legível.
+- **Ritmo de XP, p. 27.** O Guia apresenta as quatro cadências impressas. A mesa define qual cadência ou custo adotar.
+- **Trocas de escolhas, pp. 19, 68 e 190.** Estudo e Repertório flexível têm suas regras no Guia ou na Referência. O histórico de trocas permanece nos rascunhos existentes.
+- **Criaturas do personagem, pp. 37, 64, 68, 71 e 97.** O Bestiário oferece a lista completa, filtros de Dados de Vida e consultas específicas para Metamorfose, Invocador, Companheiro animal e Familiar. A mesa resolve as condições do rito, da forma e do uso.
 
-| Verificação | Resultado |
-|---|---|
-| `npm ci` | Instalação limpa pelo lockfile. O Node 23 instalado emite aviso de faixa de suporte do Vitest e executou a suíte. O Node 22 também executou a suíte. |
-| `npm run typecheck` e `npm run build` | Compilação TypeScript e bundle estático em `dist/` aprovados. |
-| `npm test` | 2.896/2.896 testes em oito arquivos Vitest, incluindo RTL. |
-| `npm run test:e2e` | 25/25 jornadas no Chromium, incluindo o guia offline e download e leitura do JSON nos dois idiomas. |
-| `npm audit --audit-level=moderate` | Nenhuma vulnerabilidade reportada no lockfile instalado. |
-| Build de produção no Chromium | Interface em PT-BR na abertura, mudança para EN com o navegador offline após o carregamento, escolha preservada e zero solicitações a terceiros. |
-| p95 de recálculo no domínio | 0,0281 ms para selecionar ancestralidade, 0,0578 ms para vestir e tirar a armadura de Hazel, 0,0503 ms para trocar um feitiço de substituição no Druida e 0,0399 ms para a variante de ferro frio. Node 23.11 em i7-11800H, 300 chamadas de aquecimento e 2.000 chamadas por cenário. Tempo de jornada humana sem medição. |
+## Reprodução
 
-- **Baseline.** O Vitest tentou coletar o arquivo de Playwright. No Chromium, 9/11 jornadas passaram. As outras duas falharam em um seletor ambíguo e em um ID de fórmula inexistente na fixture.
-- **Ciclo 1.** Separação dos runners, correção dos seletores e inspeção visual das fichas em desktop e celular. A jornada bilíngue passou a verificar a preservação das escolhas, o download e a troca por um pacote diferente.
-- **Ciclo 2.** Revisão de inventário e conjuração. A munição do Nobre passou a exigir recipiente ou quantidade da mesa. O preço efetivamente pago passou a sair no JSON. O inventário distingue compra, carga pessoal e itens deixados fora da carga. Novos testes cobrem variantes, custo exato, escudo e armadura com Força insuficiente.
-- **Ciclo 3.** Mutações isoladas em preço da adaga, teto de fórmula, quantidade de fórmulas, requisito composto, Tough e penalidade de Reflexos. O primeiro passe deixou escapar um treino duplicado. Uma regressão para repetir o treino de classe em vaga de Razão passou a detectar a mutação. Os originais foram verificados após as reversões.
-- **Passe RAW posterior.** Revisão bilíngue das descrições de ancestralidade, classe, talentos, condições, feitiços e alquimia. Foram corrigidos alcances, alvos, disparos, críticos, custos e referências de uso, com as testemunhas nos relatórios de fonte. A ficha passou a exibir o Favor do anão e do goblin contra o efeito correspondente, calcular o crítico social e lidar com duas fontes de um feitiço obrigatório. As mutações de espaço equipado por metal, crítico social e perda das perícias de Segredo mágico produziram respectivamente 126, uma e duas falhas. Após restaurar os originais, 1.557 testes direcionados passaram. A matriz de 126 fichas passou a conferir também movimento, carga, Sorte e os três valores de salvaguarda por fixture.
+Execute `npm run typecheck`, `npm test`, `npm run build` e `npm run test:e2e` com Chromium instalado. Os cenários visuais em desktop e celular são ativados por `UI_REVIEW_CYCLE`. As provas incluem a validação de cada classe na matriz, navegação por teclado, seletores por toque, mudança de idioma sem alterar o personagem, exportação e reabertura do rascunho.
 
-As jornadas de captura no Chromium verificaram ausência de rolagem horizontal nas larguras testadas. [Desktop inicial](desktop-initial.png) · [Desktop final](desktop-final.png) · [Celular inicial](mobile-initial.png) · [Celular final](mobile-final.png).
+Na auditoria anterior à simplificação de **Jogar**, passaram 3.013 testes locais e 67 cenários de navegador no build estático. A revisão mediu a tela a 320 e 1.280 px e conferiu a exportação em PDF A4 dos registros do personagem.
 
-## Complementação editorial e Guia do Jogador
-
-Português é o padrão. O seletor altera o idioma da ficha e de sua exportação. O Guia mantém seu conteúdo em português e destaca termos reservados em negrito. Ficha e Guia têm navegação própria no mesmo aplicativo estático, com o rascunho preservado em memória. As páginas do PDF ficam nos metadados dos catálogos e nos testes.
-
-| Perspectiva independente | Evidência |
-|---|---|
-| RAW | Os tópicos de jogo referenciam as páginas 7–22, 27, 29, 74–91 e 190–191, além do contexto de classe e talentos. A conferência verificou as 17 condições e 9 formas de entrega. Corrigiu os gastos de Sorte e o gatilho da variante Proteção do Enredo, a janela da ação Preparar, as condições de Foco e o preço e a capacidade do veleiro. [Catálogo do guia](../src/catalog/player-guide.ts), [testes RAW](../tests/player-guide-raw.test.ts), [teste de transporte](../tests/gear-source.test.ts). |
-| Editorial | Hobbit, Draconato, Clérigo, Cavaleiro Arcano e Paladino constam no glossário, na seleção e no JSON. A matriz confere os nomes traduzidos e originais com os mesmos IDs. Os testes cobrem também os rótulos de perícias e resistências e a distinção entre Concentração e Foco. As 7 ancestralidades e 18 classes têm uma frase de ajuda em cada idioma. Os 18 valores de complexidade foram confrontados com os painéis de classe das pp. 29–63. [Glossário](../src/catalog/glossary.ts), [gabarito de complexidade](../tests/people-help.test.ts), [matriz de exportação](../tests/build-matrix.test.ts). |
-| Usabilidade | Navegação, teclado, árvore de acessibilidade e larguras de 320, 360 e 1440 px testadas no Chromium. Os seletores exibem os nomes completos e anunciam a descrição da escolha. A busca ignora acentos e aceita termos como Hinder. Limpar a busca devolve o foco ao campo. [Guia no desktop](guide-desktop.png), [Guia no celular](guide-mobile.png). |
-| Regressão | O JSON de uma ficha completa foi comparado byte a byte antes e depois de visitar o Guia com o navegador offline. A revisão também verificou feitiços e talentos ao trocar de classe, links de validação, retenção de compras pendentes e as 126 combinações de criação. [Jornadas de referência](../tests/e2e/player-reference.spec.ts), [matriz](../tests/build-matrix.test.ts). |
-
-O primeiro ciclo ajustou as regras de mesa, a terminologia e os pontos de perda de escolhas encontrados pelos revisores. O segundo corrigiu o encaixe dos seletores no celular, o foco da busca e a remoção de compras com preço pendente. As contagens de complexidade, as descrições e as referências principais passaram nas verificações da complementação. A certificação integral da criação continua sujeita aos gates abaixo.
-
-## Gates
-
-| Gate | Aprovação demonstrada | Pendência de aceitação |
-|---|---|---|
-| 1 · RAW | 8/8 conjuntos de atributos, 1.275/1.275 distribuições e testes positivos e negativos para a matriz de regras acima | Inventário atômico integral e testemunhas independentes de cada interação entre fontes |
-| 2 · Catálogos e escolhas | Conjuntos da tabela de evidência, 377 testemunhas de aquisição de talento, 396 casos de metal e 531 testemunhas de feitiço por fonte | Alcance dos preços especializados da p. 82 para utensílios sem variante explícita |
-| 3 · PT-BR | Auditorias bilíngues de 182 ocorrências de pessoas e condições, 59 feitiços, 9 formas de entrega e 86 itens alquímicos | Concluir as cláusulas atômicas de regras gerais e referências de equipamento e comparar seu uso no contexto da ficha |
-| 4 · Estado e JSON | 126/126 fichas da matriz exportadas, 25/25 jornadas em navegador, rejeição de vagas e aquisições inválidas e resolução verificada de até três fontes do mesmo feitiço obrigatório | Prova independente das interações restantes entre mudanças de origem, requisitos e decisões da mesa |
-| 5 · Engenharia | 5/5 comandos de instalação, typecheck, testes, E2E e build aprovados | Encerramento dos gates de conteúdo e de fidelidade |
-
-A nota global ponderada depende do denominador independente de cláusulas e interações ainda pendente. Os números acima registram a cobertura demonstrada e as fontes dos gabaritos. A versão permanece **NOT READY** pelo critério de 100% do Goal.
-
-## Meta de implementação do modo Jogar
-
-Usar a ficha no celular para consultar o personagem e evoluí-lo entre sessões. O grupo registra XP ou marcos de Destino e confirma o nível na mesma ficha. A evolução aplica as concessões da classe, valida as escolhas e recalcula a ficha. A mesa conduz o combate, as rolagens e a passagem do tempo.
-
-O gabarito é o *Core Rulebook v3 Alpha 4*. As pp. 19–27 cobrem Estudo, PV, carga, XP, Destino e redundância. As pp. 28–73 detalham classes e talentos, e as pp. 91 e 190 cobrem as entregas e os custos de magia.
-
-| Verificação | Evidência |
-|---|---|
-| Quatro ritmos de XP, seis respostas, nove marcos e escolhas inválidas | [Testes de progresso](../tests/play-progress.test.ts) |
-| PV, recursos, repetição de talentos e novas escolhas nas 18 classes | [Matriz de avanço](../tests/build-matrix.test.ts) cobre 234 avanços, incluindo níveis acima de 10 |
-| Progressão no celular, foco, persistência, exportação e localização | [Jornadas de progressão](../tests/e2e/session-play.spec.ts) exercitam XP e Destino a 320 px |
-| Consulta de magia, espaços, tempo e Estudo em PT-BR e inglês | [Referência do jogador](../tests/player-guide-raw.test.ts) e [jornadas do guia](../tests/e2e/player-reference.spec.ts) |
+[Auditoria de escopo](scope-audit.md) · [Cobertura bilíngue](bilingual-content.md) · [Matriz de ancestralidades e classes](class-coverage.md)

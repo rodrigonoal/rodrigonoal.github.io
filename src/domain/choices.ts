@@ -1,6 +1,6 @@
 import { glossary } from '../catalog/glossary'
-import type { PlayState } from './play'
 import type { ProgressState } from './progress'
+import type { SheetTracking } from './sheet-tracking'
 
 export const stats = glossary.stats
 
@@ -81,14 +81,14 @@ export type Decisions = {
   focusHand?: Hand
   ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'>
   rulings: Record<string, string>
-  play?: PlayState
+  tracking?: SheetTracking
   progress?: ProgressState
 }
 
 export const initialDecisions: Decisions = {
   name: '', gender: 'masculine', notes: '', ancestry: '', heroClass: '', array: null, base: {}, potential: '', resistance: '',
   ancestryTraining: '', trainings: {}, perks: {}, spells: {}, elfSkill: '', formulas: [], pack: '',
-  purchases: [], stored: {}, armor: '', clothing: 'casual-clothes', backpack: '', weapons: [], rulings: {},
+  purchases: [], stored: {}, armor: '', clothing: '', backpack: '', weapons: [], rulings: {},
 }
 
 export type Area = 'identidade' | 'atributos' | 'treinos' | 'habilidades' | 'magia' | 'alquimia' | 'equipamento' | 'progressao'

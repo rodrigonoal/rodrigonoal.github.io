@@ -1,21 +1,21 @@
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, FlaskConical, PawPrint, SlidersHorizontal, Sparkles, Star, Swords, X } from 'lucide-react'
+import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import TextField from '@mui/material/TextField'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { alchemyItems, alchemyItemUse, spells } from '../catalog/magic'
 import type { AlchemyKind } from '../catalog/magic'
 import { englishSpells } from '../catalog/magic-en'
-import { classes, perks } from '../catalog/people'
+import { ancestries, classes, perks } from '../catalog/people'
 import type { Perk } from '../catalog/people'
-import { classHelp, describeClass } from '../catalog/people-help'
+import { classHelp, describeAncestry, describeClass } from '../catalog/people-help'
 import { characterName } from '../catalog/character-names'
-import { beasts, druidLevelForBeast, highestBeastLevel, maxBeastHitDice } from '../catalog/beasts'
+import { creatureProfiles, eligibleCreature } from '../catalog/creature-profiles'
+import { creatureActions } from '../catalog/creature-actions'
 import { englishPeopleText } from '../catalog/people-en'
 import { effectsOfSpell, spellEffects } from '../catalog/spell-effects'
 import { money, skillIds, skills, statIds, stats } from '../domain/choices'
@@ -34,37 +34,63 @@ import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
-import { BeastReference, beastSize } from './BeastReference'
+import { beastSize, beastStatText } from './BeastReference'
 import { useBeastMarkers } from './BeastIndicators'
 import { isSpellRequirement, usePerkMarkers } from './PerkIndicators'
-
-const referenceCatalogs = ['spells', 'perks', 'alchemy', 'classes', 'beasts'] as const
-export type ReferenceCatalog = typeof referenceCatalogs[number]
+import { AncestryReference } from './AdditionalReferences'
+import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
+import type { BestiaryUse } from './CreatureReference'
+import { BookPages } from './BookPages'
 
 export const referencePages = {
-  spells: 'referencia',
+  ancestries: 'referencia-ancestralidades',
+  classes: 'referencia-classes',
   perks: 'referencia-talentos',
   alchemy: 'referencia-alquimia',
-  classes: 'referencia-classes',
-  beasts: 'referencia-feras',
+  spells: 'referencia',
+  bestiary: 'referencia-bestiario',
 } as const
+
+export type ReferenceCatalog = keyof typeof referencePages
+const referenceCatalogs = Object.keys(referencePages) as ReferenceCatalog[]
 
 export const referenceLabels: Record<ReferenceCatalog, readonly [string, string]> = {
   spells: ['Feitiços', 'Spells'], perks: ['Talentos', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
-  classes: ['Classes', 'Classes'], beasts: ['Feras', 'Beasts'],
+  classes: ['Classes', 'Classes'], ancestries: ['Ancestralidades', 'Ancestries'],
+  bestiary: ['Bestiário', 'Bestiary'],
 }
 
 export function catalogForPage(page: string) {
+  if (['referencia-feras', 'referencia-lacaios', 'referencia-invocacoes'].includes(page)) return 'bestiary'
+  if (['referencia-equipamentos', 'referencia-reliquias', 'referencia-regras'].includes(page)) return 'spells'
   return referenceCatalogs.find((catalog) => referencePages[catalog] === page)
 }
 
-const referenceIcons = { spells: Sparkles, perks: Star, alchemy: FlaskConical, classes: Swords, beasts: PawPrint }
+const referenceIcons = {
+  spells: Sparkles, perks: Star, alchemy: FlaskConical, classes: Swords, bestiary: PawPrint, ancestries: Users,
+}
+const ancestryMarkers: Record<string, Pick<RuleMarker, 'icon' | 'tone'> & { feature: string }> = {
+  human: { icon: Lightbulb, tone: 'social', feature: 'aptitude' },
+  dwarf: { icon: Shield, tone: 'melee', feature: 'sturdy' },
+  elf: { icon: Leaf, tone: 'exploration', feature: 'naturally-attuned' },
+  halfling: { icon: Clover, tone: 'exploration', feature: 'tricksy' },
+  draken: { icon: Wind, tone: 'magic', feature: 'breath-attack' },
+  goblin: { icon: Eye, tone: 'magic', feature: 'darksight' },
+  orc: { icon: BicepsFlexed, tone: 'melee', feature: 'hulking' },
+}
 const defaultPerkFilters = { training: '', stat: '', spell: '' }
 const defaultSpellFilters = { damage: '', effect: '' }
 const defaultAlchemyFilters = { kind: '', maxPrice: '' }
 const alchemyKinds = Object.keys(alchemyItemUse) as AlchemyKind[]
 const alchemyPriceLimits = [5_000, 10_000, 50_000]
 const requiredSpellIds = new Set(perks.flatMap(({ requires }) => requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : [])))
+
+const creatureRuleSearch = new Map(creatureProfiles.map(({ id, beast }) => {
+  const rules = creatureActions[id]
+  const words = beast ? [...beast.actions, ...beast.abilities].flatMap(({ pt, en }) => [pt, en])
+    : [...rules?.actions ?? [], ...rules?.abilities ?? []].flatMap(({ pt, en }) => [pt.name, pt.text, en.name, en.text])
+  return [id, words]
+}))
 
 function matchesPerkFilters({ requires }: Perk, filters: typeof defaultPerkFilters) {
   const { training, stat, spell } = filters
@@ -96,7 +122,8 @@ function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
     perks: t('Ler talento', 'Read perk'),
     alchemy: t('Ler item alquímico', 'Read alchemical item'),
     classes: t('Ver classe', 'View class'),
-    beasts: t('Ver ficha de', 'View stat block for'),
+    bestiary: t('Ver ficha de', 'View stat block for'),
+    ancestries: t('Ver ancestralidade', 'View ancestry'),
   }[kind]
   return <Card component="li" variant="outlined" className="reference-card">
     <div className="reference-title-line">
@@ -117,11 +144,12 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
-  const [queries, setQueries] = useState({ spells: '', perks: '', alchemy: '', classes: '', beasts: '' })
+  const [queries, setQueries] = useState<Partial<Record<ReferenceCatalog, string>>>({})
   const [spellFilters, setSpellFilters] = useState(defaultSpellFilters)
   const [perkFilters, setPerkFilters] = useState(defaultPerkFilters)
   const [alchemyFilters, setAlchemyFilters] = useState(defaultAlchemyFilters)
-  const [druidLevel, setDruidLevel] = useState(1)
+  const [creatureUse, setCreatureUse] = useState<BestiaryUse>('all')
+  const [hitDice, setHitDice] = useState('')
   const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
   const detailTitle = useId()
@@ -129,7 +157,15 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const fullScreen = useMediaQuery('(max-width: 42rem)')
   useEffect(() => { setDetail(undefined) }, [catalog, language])
   useEffect(() => { setShowFilters(false) }, [catalog])
-  const query = queries[catalog]
+  const searchLabel = {
+    spells: t('Buscar feitiços', 'Search spells'),
+    perks: t('Buscar talentos', 'Search perks'),
+    alchemy: t('Buscar itens alquímicos', 'Search alchemical items'),
+    bestiary: creatureUse !== 'all' && creatureUse !== 'familiar' ? t('Buscar criaturas', 'Search creatures') : undefined,
+    classes: undefined,
+    ancestries: undefined,
+  }[catalog]
+  const query = queries[catalog] ?? ''
   const words = distanceText(query, english).trim().split(/\s+/).filter(Boolean)
   const effectLabels = useSpellEffectLabels()
   const spellMarkersFor = useSpellMarkers()
@@ -138,6 +174,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const markersFor = useFormulaMarkers()
   const classMarkersFor = useClassMarkers()
   const matches = (searchable: (string | null | undefined)[]) => {
+    if (!words.length) return true
     const text = distanceText(searchable.join(' '), english)
     return words.every((word) => contains(text, word))
   }
@@ -175,41 +212,35 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     .sort((a, b) => compare(a.name, b.name)) : []
   const classResults = catalog === 'classes' ? classes.map((entry) => ({
     entry, title: characterName(entry, gender, english), preview: describeClass(entry, gender, english),
-  })).filter(({ entry, preview }) => matches([
-    characterName(entry, 'masculine'), characterName(entry, 'feminine'), entry.original, preview,
-    ...entry.trainings.map((id) => t(skills[id as keyof typeof skills].name, englishSkills[id as keyof typeof englishSkills])),
-  ])).sort((a, b) => compare(a.title, b.title)) : []
-  const hitDiceLimit = maxBeastHitDice(druidLevel)
-  const firstNewHitDice = druidLevel === 1 ? 1 : maxBeastHitDice(druidLevel - 1) + 1
-  const newHitDice = firstNewHitDice === hitDiceLimit ? String(hitDiceLimit) : `${firstNewHitDice}–${hitDiceLimit}`
-  const matchingBeasts = catalog === 'beasts' ? beasts.map((entry) => ({ entry, markers: beastMarkersFor(entry) }))
-    .filter(({ entry, markers }) => matches([entry.name, entry.original, beastSize(entry.size, english), entry.description[language],
-      ...markers.map(({ label }) => label)])) : []
-  const beastResults = matchingBeasts.filter(({ entry }) => entry.hd >= firstNewHitDice && entry.hd <= hitDiceLimit)
+  })).sort((a, b) => compare(a.title, b.title)) : []
+  const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
+    entry, title: characterName(entry, gender, english), preview: describeAncestry(entry.id, gender, english),
+  })).sort((a, b) => compare(a.title, b.title)) : []
+  const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) =>
+    creatureUse === 'all' || (eligibleCreature(entry, creatureUse, Infinity)
+      && (creatureUse !== 'summon' || !/\bHumanlike\b/u.test(entry.type)))) : []
+  const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
+  const creatureResults = bestiaryProfiles
+    .filter(({ hd }) => !hitDice || hd === Number(hitDice))
+    .map((entry) => ({ entry, markers: beastMarkersFor(entry.beast ?? entry) }))
+    .filter(({ entry, markers }) => {
+      if (!words.length) return true
+      const facts = Object.values(entry.stats).flatMap((value) => [value, beastStatText(value, false)])
+      return matches([entry.name, entry.original, entry.type, creatureType(entry.type, false), entry.size, beastSize(entry.size, false),
+        entry.beast?.description[language],
+        ...facts, ...creatureRuleSearch.get(entry.id) ?? [], ...markers.map(({ label }) => label)])
+    })
     .sort((a, b) => compare(displayName(language, a.entry), displayName(language, b.entry)))
-  const otherBeastLevels = words.length && !beastResults.length
-    ? [...new Set(matchingBeasts.map(({ entry }) => druidLevelForBeast(entry.hd)))].filter((level) => level <= highestBeastLevel).sort((a, b) => a - b)
-    : []
-  const count = {
+  const hasResults = {
     spells: spellResults.length, perks: perkResults.length, alchemy: alchemyResults.length,
-    classes: classResults.length, beasts: beastResults.length,
+    classes: classResults.length, bestiary: creatureResults.length, ancestries: ancestryResults.length,
+  }[catalog] > 0
+  const filterValues = {
+    spells: Object.values(spellFilters), perks: Object.values(perkFilters), alchemy: Object.values(alchemyFilters),
+    bestiary: [], classes: undefined, ancestries: undefined,
   }[catalog]
-  const label = {
-    spells: t('Buscar feitiços', 'Search spells'),
-    perks: t('Buscar talentos', 'Search perks'),
-    alchemy: t('Buscar itens alquímicos', 'Search alchemical items'),
-    classes: t('Buscar classes', 'Search classes'),
-    beasts: t('Buscar feras', 'Search beasts'),
-  }[catalog]
-  const countText = {
-    spells: t(count === 1 ? 'feitiço' : 'feitiços', count === 1 ? 'spell' : 'spells'),
-    perks: t(count === 1 ? 'talento' : 'talentos', count === 1 ? 'perk' : 'perks'),
-    alchemy: t(count === 1 ? 'item alquímico' : 'itens alquímicos', count === 1 ? 'alchemical item' : 'alchemical items'),
-    classes: t(count === 1 ? 'classe' : 'classes', count === 1 ? 'class' : 'classes'),
-    beasts: t(count === 1 ? 'fera' : 'feras', count === 1 ? 'beast' : 'beasts'),
-  }[catalog]
-  const filterCount = Object.values({ spells: spellFilters, perks: perkFilters, alchemy: alchemyFilters, classes: {}, beasts: {} }[catalog]).filter(Boolean).length
-  const collapsibleFilters = fullScreen && catalog !== 'classes' && catalog !== 'beasts'
+  const hasActiveFilters = filterValues?.some(Boolean)
+  const collapsibleFilters = fullScreen && Boolean(filterValues) && catalog !== 'bestiary'
   const HeaderIcon = referenceIcons[catalog]
   const catalogLabel = t(...referenceLabels[catalog])
   return <main className="library-page reference-page" id={referencePages[catalog]} tabIndex={-1}>
@@ -225,16 +256,19 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         })}
       </nav>
     </LibraryHeader>
-    <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
-      <div role="search" className="reference-search" aria-label={label}>
-        <TextField name="reference-query" type="search" id="reference-query" label={label} value={query} fullWidth
-          onChange={(event) => setQueries({ ...queries, [catalog]: event.target.value })} />
-      </div>
+    {(searchLabel || filterValues) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
+      {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
+        <label className="field" htmlFor="reference-query">
+          <span>{searchLabel}</span>
+          <input name="reference-query" type="search" id="reference-query" value={query}
+            onChange={(event) => setQueries({ ...queries, [catalog]: event.target.value })} />
+        </label>
+      </div>}
       {collapsibleFilters && <Button className="reference-filter-toggle" variant="outlined" aria-expanded={showFilters}
         aria-controls={filtersId} startIcon={<SlidersHorizontal size={16} aria-hidden="true" />} onClick={() => setShowFilters(!showFilters)}>
-        {t('Filtros', 'Filters')}{filterCount > 0 && ` (${filterCount})`}
+        {t('Filtros', 'Filters')}
       </Button>}
-      {catalog !== 'classes' && <div id={filtersId} className="reference-filters" role="group"
+      {filterValues && <div id={filtersId} className="reference-filters" role="group"
         hidden={collapsibleFilters && !showFilters} aria-label={t('Filtros da referência', 'Reference filters')}>
         {catalog === 'spells' ? <>
           <SelectField id="reference-damage" label={t('Tipo de dano', 'Damage type')} value={spellFilters.damage}
@@ -270,36 +304,33 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           <SelectField id="reference-alchemy-price" label={t('Valor máximo', 'Maximum price')} value={alchemyFilters.maxPrice}
             blank={t('Qualquer valor', 'Any price')} options={alchemyPriceLimits.map((price) => ({ id: String(price), name: money(price, english) }))}
             onChange={(maxPrice) => setAlchemyFilters({ ...alchemyFilters, maxPrice })} />
-        </> : catalog === 'beasts' && <>
-          <label className="field" htmlFor="reference-druid-level">
-            <span>{t('Nível do druida', 'Druid level')}</span>
-            <select id="reference-druid-level" value={druidLevel} aria-describedby="beast-level-help"
-              onChange={(event) => setDruidLevel(Number(event.target.value))}>
-              {Array.from({ length: highestBeastLevel }, (_, index) => <option key={index}>{index + 1}</option>)}
+        </> : catalog === 'bestiary' && <>
+          <label className="field" htmlFor="reference-creature-use">
+            <span>{t('Consultar', 'Browse')}</span>
+            <select id="reference-creature-use" value={creatureUse} onChange={(event) => {
+              setCreatureUse(event.target.value as BestiaryUse)
+              setHitDice('')
+              setQueries({ ...queries, bestiary: '' })
+            }}>
+              {Object.entries(creatureUses).map(([use, [pt, en]]) => <option key={use} value={use}>{t(pt, en)}</option>)}
             </select>
           </label>
-          <p className="beast-filter-help quiet" id="beast-level-help">
-            {t(`Formas liberadas neste nível · ${newHitDice} DV`, `Forms unlocked at this level · ${newHitDice} HD`)}
-          </p>
+          {creatureUse !== 'familiar' && <SelectField id="reference-hit-dice" label={t('Dados de Vida', 'Hit Dice')}
+            value={hitDice} blank={t('Qualquer DV', 'Any HD')} onChange={setHitDice}
+            options={hitDiceOptions.map((hd) => ({ id: String(hd), name: String(hd) }))} />}
         </>}
-        {filterCount > 0 && <Button type="button" className="reference-clear-filters" onClick={() => {
+        {hasActiveFilters && <Button type="button" className="reference-clear-filters" onClick={() => {
           if (catalog === 'spells') setSpellFilters(defaultSpellFilters)
           else if (catalog === 'perks') setPerkFilters(defaultPerkFilters)
-          else setAlchemyFilters(defaultAlchemyFilters)
+          else if (catalog === 'alchemy') setAlchemyFilters(defaultAlchemyFilters)
           document.getElementById('reference-query')?.focus()
         }}>{t('Limpar filtros', 'Clear filters')}</Button>}
       </div>}
-      <p className="reference-count" role="status">{count ? `${count} ${countText}` : otherBeastLevels.length > 0
-        ? t('Há resultados em outros níveis de druida.', 'Matches are available at other druid levels.')
-        : t('Nenhum resultado encontrado.', 'No results found.')}</p>
-    </div>
-    {otherBeastLevels.length > 0 && <div className="beast-level-suggestions">
-      {otherBeastLevels.map((level) => <Button key={level} variant="outlined" onClick={() => {
-        document.getElementById('reference-druid-level')?.focus()
-        setDruidLevel(level)
-      }}>{t(`Ver nível ${level}`, `View level ${level}`)}</Button>)}
     </div>}
-    {count > 0 && <ul className="reference-grid" aria-label={catalogLabel}>
+    <p className={hasResults ? 'sr-only' : 'reference-empty quiet'} role="status">
+      {!hasResults && t('Nenhum resultado encontrado.', 'No results found.')}
+    </p>
+    {hasResults && <ul className="reference-grid" aria-label={catalogLabel}>
       {spellResults.map((entry) => {
         const spell = english ? englishSpells[entry.id] ?? entry : entry
         const title = displayName(language, entry)
@@ -313,6 +344,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           {requirements.length > 0 && <p className="reference-requirements">
             <strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}
           </p>}
+          <BookPages pages={[entry.page]} />
         </> })} />)}
       {alchemyResults.map(({ entry, name, metadata, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
         kind="alchemy" markers={markersFor(entry)} metadata={metadata} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}
@@ -321,12 +353,19 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           metadata={<Complexity value={classHelp[entry.id].complexity} />}
           open={(markers) => setDetail({ title, markers, content: <ClassReference entry={entry} description={preview} /> })} />,
       )}
-      {beastResults.map(({ entry, markers }) => {
+      {creatureResults.map(({ entry, markers }) => {
         const title = displayName(language, entry)
-        const type = `${t('Fera', 'Beast')} · ${beastSize(entry.size, english)}`
-        return <ReferenceCard key={entry.id} title={title} kind="beasts" preview={entry.description[language] || type} markers={markers}
-          metadata={`${entry.hitDice} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}
-          open={(markers) => setDetail({ title, markers, content: <BeastReference beast={entry} /> })} />
+        const preview = `${creatureType(entry.type, english)} · ${beastSize(entry.size, english)}`
+        return <ReferenceCard key={entry.id} title={title} kind={catalog} preview={preview} markers={markers}
+          metadata={`${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}
+          open={(markers) => setDetail({ title, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
+      })}
+      {ancestryResults.map(({ entry, title, preview }) => {
+        const marker = ancestryMarkers[entry.id]
+        const trait = entry.features.find(({ id }) => id === marker?.feature)
+        const markers = marker && trait ? [{ icon: marker.icon, tone: marker.tone, label: displayName(language, trait) }] : []
+        return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers}
+          open={(markers) => setDetail({ title, markers, content: <AncestryReference entry={entry} gender={gender} /> })} />
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle}

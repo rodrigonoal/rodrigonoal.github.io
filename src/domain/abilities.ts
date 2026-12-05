@@ -33,10 +33,8 @@ export const perkSlotTrainings = {
 } satisfies Record<Exclude<PerkSlot['mode'], 'normal'>, Skill[]>
 export const secretSkills: Skill[] = ['arcana', 'influence', 'mysticism']
 const validSkill = (skill: string): skill is Skill => skillIds.includes(skill as Skill)
-export const classCastingSkills: ReadonlySet<Skill> = new Set(
-  classes.flatMap(({ casting }) => casting && validSkill(casting.skill) ? [casting.skill] : []),
-)
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
+export const castingSkills = new Set(classes.flatMap(({ casting }) => casting && validSkill(casting.skill) ? [casting.skill] : []))
 
 export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignoreStats = false, guaranteedStartingSpell = false) {
   const { mode } = slot
@@ -135,8 +133,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const spellSlots: SpellSlot[] = []
   const casting = heroClass?.casting
   const classSkill = casting && validSkill(casting.skill) ? casting.skill : undefined
-  const chosenElfSkill = state.elfSkill && classCastingSkills.has(state.elfSkill) ? state.elfSkill : undefined
-  const elfSkill = ancestry?.id === 'elf' ? classSkill ?? chosenElfSkill : undefined
+  const elfSkill = ancestry?.id === 'elf' ? classSkill ?? (state.elfSkill && castingSkills.has(state.elfSkill) ? state.elfSkill : undefined) : undefined
   const mandatorySpell = casting?.requiredSpell
   const elfOverlap = Boolean(ancestry?.id === 'elf' && mandatorySpell && mandatorySpell === state.spells.elf)
   const secretOverlap = mandatorySpell && slots.find(({ id }) => {
@@ -189,7 +186,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (!spellSlots.some((slot) => slot.id === id)) issue('magia', `spell-${id}`, 'Este feitiço está sem uma fonte de aprendizado ativa.', 'error')
   }
   if (ancestry?.id === 'elf' && !elfSkill) {
-    issue('magia', 'elfSkill', `Escolha uma perícia de conjuração de classe para ${traitTitles['naturally-attuned']}.`, state.elfSkill ? 'error' : 'pending')
+    issue('magia', 'elfSkill', 'Escolha uma perícia de conjuração para o feitiço élfico.', state.elfSkill ? 'error' : 'pending')
   }
 
   const ignoreStats = heroClass?.id === 'bard'
@@ -374,8 +371,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const ruling = objectSpellRulings[entry.id as keyof typeof objectSpellRulings]
     return ruling ? [{ entry, ...ruling }] : []
   })
-  // Session learning can grant a cast without occupying a permanent learning slot.
-  if (heroClass?.id === 'wizard') for (const id of state.play?.wizard?.learned ?? []) {
+  // Temporary spells added through Page Master use their own list.
+  if (heroClass?.id === 'wizard') for (const id of state.tracking?.temporarySpells ?? []) {
     const entry = spellById.get(id)
     if (entry && !facts.known.has(id)) facts.known.set(id, { entry, source: classFeatureTitles['page-master'], skill: classSkill, temporary: true })
   }

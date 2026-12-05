@@ -7,7 +7,7 @@ export const englishPeopleText: Readonly<Record<string, string>> = {
   "24:Tough": "You gain the Tough Perk.",
   "24:Ascendancy": "You are Trained in Detect and 1 other Skill.",
   "24:Elven Eyes": "You have Favor on sight-based Detect Checks.",
-  "24:Naturally Attuned": "You know a Spell and can Cast it with a Skill of your choice from those used for casting by a class. If your class can already cast spells, use its casting skill. Further, once per Round, you can Cast it with a 1 Mana discount on its Delivery.",
+  "24:Naturally Attuned": "You know a Spell and can Cast it with a Skill of your choice. Further, once per Round, you can Cast it with a 1 Mana discount on its Delivery.",
   "25:Fearless": "You can reroll a failed Will Save against being Frightened once per Save.",
   "25:Nimble": "You gain the Skirmisher Perk and ignore Hinder on Reflex Saves.",
   "25:Tricksy": "When you regain Luck from a Rest, you gain 1 additional Luck.",

@@ -1,8 +1,8 @@
 import { deriveCharacter } from './character'
 import type { Decisions } from './choices'
-import { playResources, reconcilePlay } from './play'
 import { advanceCost, isLevelChoices } from './progress'
 import type { LevelChoices } from './progress'
+import { currentResources } from './sheet-tracking'
 
 export function confirmAdvance(state: Decisions, level: number, choices: LevelChoices): Decisions {
   const progress = state.progress
@@ -13,15 +13,13 @@ export function confirmAdvance(state: Decisions, level: number, choices: LevelCh
   if (!before.ready) return state
   const next = deriveCharacter(state, choices)
   if (!next.ready) return state
-  const advanced = {
-    ...state,
-    progress: { ...progress, xp: progress.xp - cost, advances: [...progress.advances ?? [], { method: progress.method, choices }] },
-  }
-  const play = state.play
-  if (!play) return advanced
-  const current = playResources(play, before)
+  const { targetXp: _completedTarget, ...prior } = progress
+  const { hp, mana, luck } = currentResources(before, state.tracking)
   return {
-    ...advanced,
-    play: reconcilePlay({ ...play, hp: current.hp ?? undefined, mana: current.mana ?? (next.mana === null ? undefined : 0), luck: current.luck ?? undefined }, next),
+    ...state,
+    progress: { ...prior, xp: progress.xp - cost, advances: [...progress.advances ?? [], {
+      method: progress.method, choices, ...(progress.method === 'custom' && { xpCost: cost }),
+    }] },
+    tracking: { ...state.tracking, hp: hp ?? undefined, mana: mana ?? (next.mana === null ? undefined : 0), luck: luck ?? undefined },
   }
 }

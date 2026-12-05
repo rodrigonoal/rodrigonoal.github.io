@@ -6,11 +6,10 @@ import type { FeatureRevision } from './feature-revision'
 
 export const xpPaces = ['quick', 'normal', 'epic', 'saga'] as const
 export type XpPace = typeof xpPaces[number]
-export type LevelingMethod = XpPace | 'destiny'
+export type LevelingMethod = XpPace | 'custom' | 'destiny'
 
 export const destinyMilestones = 9
-export const xpQuestions = ['quest', 'failure', 'boss', 'hindered', 'discovery', 'treasure'] as const
-export type XpQuestion = typeof xpQuestions[number]
+export const supportedLevel = 10
 
 export type LevelChoices = {
   stat?: Stat
@@ -21,16 +20,21 @@ export type LevelChoices = {
   formula?: string
 }
 
-export type RecordedAdvance = { method: LevelingMethod; choices: LevelChoices }
-export type ProgressState = { method?: LevelingMethod; xp: number; milestones: number; advances?: RecordedAdvance[]; revisions?: FeatureRevision[] }
+export type RecordedAdvance = { method: LevelingMethod; choices: LevelChoices; xpCost?: number }
+export type ProgressState = {
+  method?: LevelingMethod; xp: number; milestones: number; targetXp?: number
+  advances?: RecordedAdvance[]; revisions?: FeatureRevision[]
+}
 export const initialProgress: ProgressState = { xp: 0, milestones: 0 }
 
 export type ProgressAction = { type: 'method'; method?: LevelingMethod }
-  | { type: 'session'; answers: readonly XpQuestion[] }
-  | { type: 'milestone' }
+  | { type: 'xp'; total: number }
+  | { type: 'target'; total?: number }
+  | { type: 'milestones'; total: number }
 
-const hasMethod = (value: unknown): value is LevelingMethod => value === 'destiny' || xpPaces.includes(value as XpPace)
+const hasMethod = (value: unknown): value is LevelingMethod => value === 'destiny' || value === 'custom' || xpPaces.includes(value as XpPace)
 const natural = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+const positive = (value: unknown): value is number => natural(value) && value > 0
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 const text = (value: unknown) => typeof value === 'string'
 const isPerk = (value: unknown) => record(value) && text(value.id) && (value.variant === undefined || text(value.variant))
@@ -45,10 +49,12 @@ export function isLevelChoices(value: unknown): value is LevelChoices {
 
 export function isProgressState(value: unknown): value is ProgressState {
   if (!record(value)) return false
-  const { method, xp, milestones, advances, revisions } = value
+  const { method, xp, milestones, targetXp, advances, revisions } = value
   return (method === undefined || hasMethod(method)) && natural(xp) && natural(milestones) && milestones <= destinyMilestones
+    && (targetXp === undefined || positive(targetXp))
     && (advances === undefined || Array.isArray(advances)
-      && advances.every((advance) => record(advance) && hasMethod(advance.method) && isLevelChoices(advance.choices))
+      && advances.every((advance) => record(advance) && hasMethod(advance.method) && isLevelChoices(advance.choices)
+        && (advance.method === 'custom' ? positive(advance.xpCost) : advance.xpCost === undefined))
       && advances.filter(({ method }) => method === 'destiny').length <= milestones)
     && (revisions === undefined || Array.isArray(revisions) && revisions.every((item) => isFeatureRevision(item)
       && item.level <= (Array.isArray(advances) ? advances.length + 1 : 1)))
@@ -61,10 +67,15 @@ export function xpToAdvance(pace: XpPace, nextLevel: number): number | null {
 }
 
 export function advanceCost(state: ProgressState, nextLevel: number) {
-  if (state.method === 'destiny') return state.milestones > (state.advances ?? []).filter(({ method }) => method === 'destiny').length ? 0 : null
+  if (!natural(nextLevel) || nextLevel < 2 || nextLevel > supportedLevel) return null
+  if (state.method === 'destiny') return state.milestones > spentMilestones(state) ? 0 : null
   if (!state.method) return null
-  const cost = xpToAdvance(state.method, nextLevel)
-  return cost !== null && state.xp >= cost ? cost : null
+  const cost = state.method === 'custom' ? state.targetXp : xpToAdvance(state.method, nextLevel)
+  return positive(cost) && state.xp >= cost ? cost : null
+}
+
+export function spentMilestones(state: ProgressState) {
+  return (state.advances ?? []).filter(({ method }) => method === 'destiny').length
 }
 
 const threeLevelCasters = new Set(['druid', 'magus', 'revelator'])
@@ -91,9 +102,10 @@ export function maxHpForLevel(might: number | undefined, level: number, tough: n
 export function recordProgress(state: ProgressState, action: ProgressAction): ProgressState {
   if (action.type === 'method') return (action.method === undefined || hasMethod(action.method)) && state.method !== action.method
     ? { ...state, method: action.method } : state
-  if (action.type === 'milestone') return state.method === 'destiny' && state.milestones < destinyMilestones
-    ? { ...state, milestones: state.milestones + 1 } : state
-  if (!state.method || state.method === 'destiny' || !action.answers.every((question) => xpQuestions.includes(question))) return state
-  const xp = state.xp + new Set(action.answers).size
-  return natural(xp) && xp > state.xp ? { ...state, xp } : state
+  if (action.type === 'target') return state.method === 'custom' && state.targetXp !== action.total
+    && (action.total === undefined || positive(action.total)) ? { ...state, targetXp: action.total } : state
+  if (!natural(action.total)) return state
+  if (action.type === 'xp') return action.total === state.xp ? state : { ...state, xp: action.total }
+  return state.method === 'destiny' && action.total >= spentMilestones(state) && action.total <= destinyMilestones && action.total !== state.milestones
+    ? { ...state, milestones: action.total } : state
 }

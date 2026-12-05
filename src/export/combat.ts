@@ -1,4 +1,4 @@
-import { lowestDifficulty, preferredAttackSkill } from '../domain/gear'
+import { preferredAttackSkill } from '../domain/gear'
 import { formatDistance } from '../sheet/distance'
 import type { SheetPayload } from './sheet'
 
@@ -31,10 +31,10 @@ export function combatOverview(sheet: SheetPayload) {
 
   const breath = sheet.combate.ataqueNatural
   if (breath) {
-    const save = lowestDifficulty(sheet.salvaguardas.filter(({ id }) => id === 'endure' || id === 'will'))
+    const saves = sheet.salvaguardas.filter(({ id }) => id === 'endure' || id === 'will')
     const reach = distance(15)
     rows.push({ name: breath.name, damage: breath.dano, range: english ? `${reach} cone` : `Cone de ${reach}`,
-      check: save && `${save.name} ${save.difficulty ?? '—'}` })
+      check: saves.map(({ name, difficulty }) => `${name} ${difficulty ?? '—'}`).join(english ? ' or ' : ' ou ') })
   }
 
   const casts = [...new Set(sheet.magia?.feiticos.flatMap(({ conjuracoes }) =>
@@ -42,5 +42,5 @@ export function combatOverview(sheet: SheetPayload) {
   ))]
   if (casts.length) rows.push({ name: english ? 'Magic' : 'Magia', check: casts.join(' / ') })
 
-  return { attacks, rows, casts }
+  return { attacks, rows }
 }

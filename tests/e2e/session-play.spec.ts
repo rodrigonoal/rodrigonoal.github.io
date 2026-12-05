@@ -1,90 +1,155 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import type { Decisions } from '../../src/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
-import { buyer } from '../fixtures/purchases'
 import { downloadCharacter } from './export'
 
-test.use({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
+const layouts = [
+  { width: 320, height: 800, touch: true },
+  { width: 1440, height: 900, touch: false },
+]
 
-async function openSheet(page: Page, fixture: Decisions) {
-  await page.addInitScript((choices) => {
-    const key = 'vagabond-character-draft'
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices }))
-  }, fixture)
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Jogar', exact: true }).tap()
-  return page.getByRole('region', { name: 'Progressão da ficha' })
+const removedPortuguese = /^(Progresso|Editar recursos|Moedas|Condições e modificadores|Habilidades e usos|Formas, familiares e invocações|Regras da ancestralidade|Regras e progressão da classe|Trocas? de escolhas)/i
+const removedEnglish = /^(Progress|Edit resources|Coins|Conditions and modifiers|Features and uses|Forms, familiars and summons|Ancestry rules|Class rules and advancement|Choice changes)/i
+
+for (const { width, height, touch } of layouts) {
+  test.describe(`Ficha de jogo a ${width} px`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+
+    test('exibe a ficha de consulta sem os blocos removidos e conserva o avanço salvo', async ({ page }) => {
+      const fixture = advancedPlayClass('druid', 4)
+      await page.addInitScript((choices) => {
+        const key = 'vagabond-character-draft'
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+      }, fixture)
+      await page.goto('/')
+      await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      const sheet = page.locator('#ficha')
+      await expect(sheet.locator('summary, h2, h3').filter({ hasText: removedPortuguese })).toHaveCount(0)
+      await expect(sheet.getByRole('region', { name: /Trocas? de escolhas/i })).toHaveCount(0)
+      await expect(sheet.getByRole('button', { name: /preparar nível|confirmar avanço|registrar troca|finalizar turno|rolar ataque/i })).toHaveCount(0)
+      await expect(sheet.locator('.character-edition')).toHaveText('Nível 4')
+      await expect(sheet.locator('.metric-hp dd')).toHaveText('4 / 24')
+      await expect(sheet.locator('.metric-mana dd')).toHaveText('2 / 8')
+      await expect(sheet.getByRole('heading', { name: 'Ataques', exact: true })).toBeVisible()
+      await expect(sheet.getByRole('heading', { name: 'Perícias', exact: true })).toBeVisible()
+      await expect(sheet.locator('#magia-jogo').getByText('Metamorfose', { exact: true })).toBeVisible()
+      await expect(sheet.getByRole('heading', { name: 'Inventário', exact: true })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      const positions = await sheet.locator('#recursos-jogo, #resistencias-jogo, #combate, #habilidades-jogo, #pericias-jogo, #magia-jogo, #atributos-jogo, #inventario-jogo').evaluateAll(
+        (sections) => sections.map((section) => section.getBoundingClientRect().toJSON()),
+      )
+      const [resources, saves, attacks, traits, skills, spells, attributes, inventory] = positions
+      if (touch) {
+        expect(positions.map(({ x }) => x)).toEqual(Array(8).fill(resources.x))
+        expect(positions.map(({ top }) => top)).toEqual(positions.map(({ top }) => top).sort((a, b) => a - b))
+      } else {
+        expect(resources.top).toBe(saves.top)
+        expect(attacks.top).toBe(traits.top)
+        expect(skills.top).toBe(spells.top)
+        expect(attributes.top).toBe(inventory.top)
+        expect(resources.right).toBeLessThan(saves.left)
+        expect(skills.left).toBe(resources.left)
+        expect(spells.right).toBe(saves.right)
+        expect(skills.top).toBeGreaterThan(Math.max(attacks.bottom, traits.bottom))
+      }
+      const skillsList = sheet.locator('.play-skill-list')
+      await expect(skillsList).toBeHidden()
+      await sheet.getByText('Todas as perícias', { exact: true }).click()
+      await expect(skillsList.getByRole('listitem')).toHaveCount(14)
+      await expect(sheet.locator('.character-monogram')).toHaveCount(0)
+      const stats = sheet.locator('#atributos-jogo')
+      await expect(stats.locator('dl')).toBeHidden()
+      await stats.locator('summary').click()
+      await expect(stats.locator('dl')).toBeVisible()
+      await expect(stats.getByText('Carisma', { exact: true })).toBeVisible()
+      await expect(skillsList.getByText('CAR', { exact: true }).first()).toBeVisible()
+      await expect(sheet.getByText('Alpha 4', { exact: false })).toHaveCount(0)
+      await expect(sheet.locator('a').filter({ hasText: /^(Recursos|Resistências|Ataques|Feitiços|Perícias)$/ })).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'EN — English' }).click()
+      await expect(sheet.locator('summary, h2, h3').filter({ hasText: removedEnglish })).toHaveCount(0)
+      await expect(sheet.getByRole('region', { name: 'Choice changes', exact: true })).toHaveCount(0)
+      await expect(sheet.getByRole('button', { name: /prepare level|confirm advancement|record exchange|end turn|roll attack/i })).toHaveCount(0)
+      await expect(sheet.locator('.character-edition')).toHaveText('Level 4')
+      await expect(sheet.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible()
+      const download = await downloadCharacter(page)
+      const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
+      expect(exported.identidade).toMatchObject({ nivel: 4, xp: fixture.progress?.xp })
+      expect(exported.progressao.avancos).toEqual(fixture.progress?.advances)
+
+      await page.reload()
+      await expect(sheet.locator('.character-edition')).toHaveText('Nível 4')
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
+      expect(saved.progress).toEqual(fixture.progress)
+      expect(saved.tracking).toEqual(fixture.tracking)
+    })
+  })
 }
 
-test('registra XP, avança pelo teclado e conserva a ficha no celular', async ({ page }) => {
-  const panel = await openSheet(page, buyer)
-  const summary = panel.locator('summary').filter({ hasText: 'Progresso' })
-  await summary.press('Enter')
-  await panel.getByRole('combobox', { name: 'Método de progressão da mesa' }).selectOption('quick')
-  const prepare = panel.getByRole('button', { name: 'Preparar nível 2' })
-  const record = panel.getByRole('button', { name: 'Registrar XP da sessão' })
-  await expect(prepare).toBeDisabled()
-  await expect(record).toBeDisabled()
-  for (const question of (await panel.getByRole('checkbox').all()).slice(0, 5)) await question.check()
-  await record.tap()
-  await expect(summary).toContainText('5 XP')
-  await expect(record).toBeDisabled()
-  await prepare.tap()
-  const form = panel.getByRole('region', { name: 'Nível 2' })
-  await expect(form.getByRole('heading', { name: 'Nível 2' })).toBeFocused()
-  await expect(form.getByText('Muralha', { exact: true })).toBeVisible()
-  const confirm = form.getByRole('button', { name: 'Confirmar avanço' })
-  await expect(confirm).toBeDisabled()
-  await form.getByRole('combobox', { name: 'Atributo a aumentar' }).selectOption('might')
-  await expect(form.getByText('4 → 10')).toBeVisible()
-  await expect(summary).toContainText('5 XP')
-  await expect(page.getByRole('spinbutton')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /finalizar turno|rolar ataque|registrar dano/i })).toHaveCount(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await confirm.press('Enter')
-  await expect(summary).toBeFocused()
-  await expect(summary).toContainText('0 XP')
-  await expect(panel.locator('.metric-hp dd')).toHaveText('10')
+test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores após recarregar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  const hero = advancedPlayClass('druid', 4)
+  await page.addInitScript((draft) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices: draft }))
+  }, { ...hero, tracking: { ...hero.tracking, hpMaxOffset: -1, fatigue: 4, luck: 6, counters: { study: 2, deadeye: 1 } } })
+  await page.goto('/')
 
-  const download = await downloadCharacter(page)
-  const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
-  expect(exported.identidade).toMatchObject({ nivel: 2, xp: 0 })
-  expect(exported.progressao.avancos).toEqual([{ method: 'quick', choices: { stat: 'might' } }])
+  const resources = page.getByRole('region', { name: 'Recursos', exact: true })
+  const dialog = page.getByRole('dialog')
+  const open = async (label: string) => {
+    const trigger = resources.getByRole('button', { name: `Ajustar ${label}`, exact: true })
+    await trigger.click()
+    await expect(dialog).toHaveAccessibleName(label)
+    return trigger
+  }
+  const amount = dialog.getByRole('spinbutton', { name: 'Valor' })
+  const decrease = dialog.getByRole('button', { name: 'Diminuir · Valor' })
+  const increase = dialog.getByRole('button', { name: 'Aumentar · Valor' })
+  const save = dialog.getByRole('button', { name: 'Salvar' })
 
+  const hp = await open('Pontos de Vida')
+  await increase.click()
+  await expect(amount).toHaveValue('5')
+  await amount.fill('24')
+  await expect(save).toBeDisabled()
+  await amount.fill('23')
+  await expect(increase).toBeDisabled()
+  await save.click()
+  await expect(hp).toBeFocused()
+  await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
+  await open('Pontos de Vida')
+  await decrease.click()
+  await page.keyboard.press('Escape')
+  await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
+
+  await open('Mana')
+  await decrease.click()
+  await save.click()
+  await open('Fadiga')
+  await increase.click()
+  await expect(increase).toBeDisabled()
+  await save.click()
+  await open('Sorte')
+  await expect(increase).toBeDisabled()
+  await decrease.click()
+  await expect(amount).toHaveValue('5')
+  await save.click()
+  await open('Dados de Estudo')
+  await amount.fill('0')
+  await expect(decrease).toBeDisabled()
+  await increase.click()
+  await save.click()
+
+  await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
+  await expect(page.getByRole('dialog', { name: 'Calculadora de magia' })).toContainText('1 / 8')
+  await page.keyboard.press('Escape')
   await page.reload()
-  await page.getByRole('button', { name: 'Jogar', exact: true }).tap()
-  await page.getByRole('button', { name: 'EN — English' }).tap()
-  await expect(page.locator('.character-edition')).toHaveText('Level 2')
-  await expect(page.getByRole('region', { name: 'Character advancement' }).locator('.metric-hp dd')).toHaveText('10')
-})
-
-test('avança por Destino com um talento habilitado pelo feitiço do mesmo nível', async ({ page }) => {
-  const panel = await openSheet(page, { ...advancedPlayClass('wizard', 2), progress: {
-    method: 'destiny', xp: 0, milestones: 0, advances: [{ method: 'quick', choices: { stat: 'might' } }],
-  } })
-  await panel.locator('summary').filter({ hasText: 'Progresso' }).tap()
-  const prepare = panel.getByRole('button', { name: 'Preparar nível 3' })
-  await expect(prepare).toBeDisabled()
-  await panel.getByRole('button', { name: 'Registrar marco' }).tap()
-  await prepare.tap()
-  const form = panel.getByRole('region', { name: 'Nível 3' })
-  const perks = form.getByRole('combobox', { name: 'Talento', exact: true })
-  const confirm = form.getByRole('button', { name: 'Confirmar avanço' })
-  await expect(perks.locator('option[value="infesting-burst"]')).toHaveCount(0)
-  await expect(confirm).toBeDisabled()
-  await form.getByRole('combobox', { name: 'Novo feitiço de classe' }).selectOption('raise')
-  await expect(perks.locator('option[value="infesting-burst"]')).toHaveCount(1)
-  await perks.selectOption('infesting-burst')
-  await confirm.tap()
-  await expect(page.locator('.character-edition')).toHaveText('Nível 3')
-  await expect(panel.locator('.metric-mana dd')).toHaveText('12')
-  await expect(panel.getByRole('button', { name: 'Preparar nível 4' })).toBeDisabled()
-
-  const download = await downloadCharacter(page)
-  const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
-  expect(exported.progressao.avancos[1]).toEqual({
-    method: 'destiny', choices: { spell: 'raise', perk: { id: 'infesting-burst' } },
-  })
+  await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
+  await expect(resources.locator('.metric-mana dd')).toHaveText('1 / 8')
+  await expect(resources.locator('.metric-fatigue dd')).toHaveText('5 / 5')
+  await expect(resources.locator('.metric-luck dd')).toHaveText('5 / 4')
+  await expect(resources.locator('.metric-study dd')).toHaveText('1')
+  const tracking = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking)
+  expect(tracking).toMatchObject({ hp: 23, hpMaxOffset: -1, mana: 1, fatigue: 5, luck: 5, counters: { study: 1, deadeye: 1 } })
 })

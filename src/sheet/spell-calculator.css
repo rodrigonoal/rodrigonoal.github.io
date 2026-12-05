@@ -1,0 +1,30 @@
+.spell-calculator, .spell-calculator-estimate { display: grid; gap: .75rem; min-width: 0; }
+.spell-calculator p { margin-block: 0; }
+.spell-calculator-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: .65rem .85rem;
+}
+.spell-calculator-fields:empty { display: none; }
+.spell-calculator-fields > .field { min-width: 0; }
+.spell-calculator-pool { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.spell-calculator-cost {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  padding: .7rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--recess);
+}
+.spell-calculator-cost dl { margin: 0; }
+.spell-calculator-cost dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .35rem;
+  align-items: baseline;
+  padding-block: .1rem;
+}
+.spell-calculator-cost dl > div + div { border-top: 1px solid var(--rule); }
+.spell-calculator-cost dd { margin: 0; color: var(--accent); font-size: 1.2rem; font-weight: 700; }

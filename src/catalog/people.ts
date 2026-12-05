@@ -170,7 +170,7 @@ export const ancestries: Ancestry[] = [
 				'naturally-attuned',
 				'Sintonia natural',
 				'Naturally Attuned',
-				'Você conhece um feitiço de sua escolha e pode conjurá-lo com uma perícia de sua escolha entre as usadas pelas classes para conjurar. Se sua classe já conjura, use a perícia de conjuração dela. Uma vez por rodada, pode conjurá-lo com desconto de 1 Mana na forma de entrega.',
+				'Você conhece um feitiço de sua escolha e pode conjurá-lo com uma perícia de sua escolha. Uma vez por rodada, pode conjurá-lo com desconto de 1 Mana na forma de entrega.',
 			],
 		],
 		{ trainings: ['detect'] },

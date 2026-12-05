@@ -42,201 +42,148 @@ const complexity = new Map([
 ]);
 
 async function setDice(page: Page, sides: number, faces: number[]) {
-	await page.evaluate(
-		({ sides, faces }) => {
-			const original = Math.random;
-			Math.random = () => {
-				const face = faces.shift();
-				if (faces.length === 0) Math.random = original;
-				return face === undefined ? original() : (face - 0.5) / sides;
-			};
-		},
-		{ sides, faces },
-	);
+    await page.evaluate(({ sides, faces }) => {
+        const original = Math.random
+        Math.random = () => {
+            const face = faces.shift()
+            if (!faces.length) Math.random = original
+            return face === undefined ? original() : (face - 0.5) / sides
+        }
+    }, { sides, faces })
 }
 
-test('rola as tabelas de criação e de focos do Alpha 4', async ({ page }) => {
-	await page.setViewportSize({ width: 360, height: 800 });
-	await page.goto('/');
-	await setDice(page, 6, [4, 6]);
-	await page
-		.getByRole('button', { name: 'Rolar d66 · Ancestralidade' })
-		.click();
-	await expect(page.locator('#ancestry option:checked')).toHaveText('Elfo');
-	await setDice(page, 6, [3, 5]);
-	await page.getByRole('button', { name: 'Rolar d66 · Classe' }).click();
-	await expect(page.locator('#heroClass')).toHaveText('Clérigo');
-	await setDice(page, 8, [8]);
-	await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click();
-	await expect(page.locator('#array')).toHaveValue('7');
-	await expect(
-		page
-			.getByRole('combobox', { name: 'Valores', exact: true })
-			.locator('option:checked'),
-	).toHaveText('7 / 7 / 3 / 3 / 2 / 2');
-	await expect(page.locator('#awareness')).toHaveValue('');
-	await expect(page.locator('#might')).toHaveValue('');
-	await page.getByRole('button', { name: 'Distribuir atributos' }).click();
-	await expect(page.locator('#awareness')).toHaveValue('7');
-	await expect(page.locator('#might')).toHaveValue('2');
-	await expect(
-		page.locator('.rollable-field').getByRole('status'),
-	).toHaveCount(0);
-	await page
-		.getByRole('button', { name: 'Preencher treinos livres' })
-		.click();
-	await expect(page.locator('#ancestryTraining')).not.toHaveValue('');
-	await expect(page.locator('#train-0')).not.toHaveValue('');
-	await expect(
-		page.locator('#treinos .suggestion-controls').getByRole('status'),
-	).toHaveCount(0);
+test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/')
+    await chooseCatalog(page, 'ancestry', 'elf')
+    await chooseCatalog(page, 'heroClass', 'luminary')
+    await page.locator('#array').selectOption('7')
+    await expect(page.locator('#array option:checked')).toHaveText('7 / 7 / 3 / 3 / 2 / 2')
+    await expect(page.locator('#might')).toHaveValue('')
+    await expect(page.locator('#awareness')).toHaveValue('')
+    await expect(page.locator('#ancestryTraining')).toHaveValue('')
+    await expect(page.getByRole('button', { name: 'Distribuir atributos' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
+    await page.getByText('Conjuração, Concentração e Formas de Entrega', { exact: true }).click()
+    const castingHelp = page.locator('.casting-guidance')
+    await castingHelp.getByRole('button', { name: 'Foco', exact: true }).first().click()
+    const trinketHelp = page.getByRole('dialog', { name: 'Foco', exact: true })
+    await expect(trinketHelp).toContainText('duas mãos livres')
+    await trinketHelp.getByRole('button', { name: 'Fechar' }).click()
+    await page.getByText('Exemplos de Focos', { exact: true }).click()
+    await expect(castingHelp.getByRole('button', { name: /^Rolar d20 · Foco/ })).toHaveCount(4)
+    await setDice(page, 20, [20])
+    await castingHelp.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click()
+    await expect(castingHelp.getByText('Leque de penas de coruja', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+    await expect(castingHelp.getByText('Fan of owl feathers', { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
 
-	const pack = page.locator('#pack');
-	await filterCatalog(page, 'pack', 'zzzz');
-	await setDice(page, 6, [2, 2]);
-	await pack
-		.getByRole('button', { name: 'Rolar d66 · Pacote inicial' })
-		.click();
-	await expect(pack).toHaveAttribute('data-selected-id', 'conman');
-	await expect(pack.locator('option:checked')).toHaveText('Vigarista');
-	await expect(pack.getByRole('status')).toHaveCount(0);
+test('rola Draconato na tabela d66 e sorteia a resistência separadamente', async ({ page }) => {
+    await page.goto('/')
+    await setDice(page, 6, [5, 6])
+    await page.getByRole('button', { name: 'Rolar d66 · Ancestralidade' }).click()
+    await expect(page.locator('#ancestry')).toHaveValue('draken')
+    const element = page.getByRole('combobox', { name: 'Elemento dracônico' })
+    await expect(element).toHaveValue('')
+    await setDice(page, 4, [4])
+    await page.getByRole('button', { name: 'Rolar d4 · Elemento dracônico' }).click()
+    await expect(element).toHaveValue('shock')
+    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Draconic element' }).locator('option:checked')).toHaveText('Shock')
+})
 
-	await page
-		.getByText('Conjuração, Concentração e Formas de Entrega', {
-			exact: true,
-		})
-		.click();
-	const castingHelp = page.locator('.casting-guidance');
-	await castingHelp.getByRole('button', { name: 'Foco', exact: true }).first().click();
-	const trinketHelp = page.getByRole('dialog', { name: 'Foco', exact: true });
-	await expect(trinketHelp).toContainText('duas mãos livres');
-	await trinketHelp.getByRole('button', { name: 'Fechar' }).click();
-	await page.getByText('Exemplos de Focos', { exact: true }).click();
-	await setDice(page, 20, [20]);
-	await page.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click();
-	await expect(
-		page
-			.locator('.rolled-suggestion')
-			.filter({ hasText: 'Leque de penas de coruja' }),
-	).toHaveText('Leque de penas de coruja');
-	await page
-		.getByRole('button', { name: 'EN — English', exact: true })
-		.click();
-	await expect(
-		page
-			.locator('.rolled-suggestion')
-			.filter({ hasText: 'Fan of owl feathers' }),
-	).toHaveText('Fan of owl feathers');
-	await setDice(page, 6, [5, 4]);
-	await page.getByRole('button', { name: 'Roll d66 · Ancestry' }).click();
-	await expect(page.locator('#ancestry option:checked')).toHaveText('Draken');
-	await expect(
-		page.getByRole('combobox', { name: 'Draconic element' }),
-	).toHaveValue('');
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth <= window.innerWidth,
-		),
-	).toBe(true);
-});
+test('rola classe, valores e pacote na criação e preenche somente treinos livres', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto('/')
+    await chooseCatalog(page, 'ancestry', 'elf')
+    await setDice(page, 6, [3, 5])
+    await page.getByRole('button', { name: 'Rolar d66 · Classe' }).click()
+    await expect(page.locator('#heroClass')).toHaveText('Clérigo')
+    await setDice(page, 8, [8])
+    await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click()
+    await expect(page.locator('#array')).toHaveValue('7')
+    await expect(page.locator('#awareness')).toHaveValue('')
+    await page.getByRole('button', { name: 'Distribuir atributos' }).click()
+    await expect(page.locator('#awareness')).toHaveValue('7')
+    await expect(page.locator('#might')).toHaveValue('2')
+    await page.locator('#ancestryTraining').selectOption('medicine')
+    await page.getByRole('button', { name: 'Preencher treinos livres' }).click()
+    await expect(page.locator('#ancestryTraining')).toHaveValue('medicine')
+    await expect(page.locator('#train-0')).not.toHaveValue('')
+    await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
+    await filterCatalog(page, 'pack', 'zzzz')
+    await setDice(page, 6, [2, 2])
+    await page.getByRole('button', { name: 'Rolar d66 · Pacote inicial' }).click()
+    await expect(page.locator('#pack')).toHaveAttribute('data-selected-id', 'conman')
+    await expect(page.locator('#pack option:checked')).toHaveText('Vigarista')
+    await expect(page.locator('#backpack')).toHaveValue('')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
 
-test('rola Draconato na tabela e sorteia o elemento separadamente', async ({
-	page,
-}) => {
-	await page.goto('/');
-	await expect(
-		page
-			.locator('#ancestry')
-			.getByRole('option', { name: 'Draconato', exact: true }),
-	).toHaveCount(1);
-	await setDice(page, 6, [5, 6]);
-	await page
-		.getByRole('button', { name: 'Rolar d66 · Ancestralidade' })
-		.click();
-	await expect(page.locator('#ancestry')).toHaveValue('draken');
-	const element = page.getByRole('combobox', { name: 'Elemento dracônico' });
-	await expect(element).toHaveValue('');
-	await setDice(page, 4, [4]);
-	await page
-		.getByRole('button', { name: 'Rolar d4 · Elemento dracônico' })
-		.click();
-	await expect(element).toHaveValue('shock');
-	await page
-		.getByRole('button', { name: 'EN — English', exact: true })
-		.click();
-	await expect(
-		page
-			.getByRole('combobox', { name: 'Draconic element' })
-			.locator('option:checked'),
-	).toHaveText('Shock');
-});
+test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhido', async ({ page }) => {
+    await page.goto('/')
+    await chooseCatalog(page, 'ancestry', 'elf')
+    await chooseCatalog(page, 'heroClass', 'magus')
+    await page.locator('#array').selectOption('2')
+    await page.getByRole('button', { name: 'Distribuir atributos' }).click()
+    const perk = page.locator('#perk-initial')
+    const eligible = await perk.locator('option:not([value=""])').evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value))
+    await setDice(page, 1, [1])
+    await perk.getByRole('button', { name: 'Sortear talento' }).click()
+    expect(eligible).toContain(await perk.getAttribute('data-selected-id'))
+    await chooseCatalog(page, 'spell-class-1', 'ward')
+    const classSlot = page.locator('#spell-class-2')
+    const rollClassSpell = classSlot.getByRole('button', { name: 'Sortear feitiço' })
+    await setDice(page, 1, [1])
+    await rollClassSpell.click()
+    await expect(classSlot.locator('option:checked')).toContainText('Dano:')
+    const first = await classSlot.getAttribute('data-selected-id')
+    await setDice(page, 1, [1])
+    await rollClassSpell.click()
+    await expect(classSlot).not.toHaveAttribute('data-selected-id', first!)
+    await expect(classSlot.locator('option:checked')).toContainText('Dano:')
+    const chosenClassSpell = await classSlot.getAttribute('data-selected-id')
+    await chooseCatalog(page, 'perk-initial', 'magical-secret')
+    const elf = page.locator('#spell-elf')
+    const secret = page.locator('#perk-spell-initial')
+    await setDice(page, 1, [1])
+    await elf.getByRole('button', { name: 'Sortear feitiço' }).click()
+    await setDice(page, 1, [1])
+    await secret.getByRole('button', { name: 'Sortear feitiço' }).click()
+    expect(new Set(['ward', chosenClassSpell, await elf.getAttribute('data-selected-id'), await secret.getAttribute('data-selected-id')]).size).toBe(4)
+    await expect(elf.getByRole('combobox')).not.toHaveValue('')
+    await expect(secret.getByRole('combobox')).not.toHaveValue('')
+})
 
-test('exibe uma única linha de Magia em combate e herda a perícia da classe', async ({
-	page,
-}) => {
-	await page.setViewportSize({ width: 360, height: 800 });
-	await page.goto('/');
-	await chooseCatalog(page, 'ancestry', 'elf');
-	await chooseCatalog(page, 'heroClass', 'wizard');
-	await page.locator('#array').selectOption('2');
-	await page.locator('#awareness').selectOption('6');
-	await page.locator('#reason').selectOption('4');
-	await expect(
-		page.getByText('Consultar talentos e pré-requisitos', { exact: true }),
-	).toHaveCount(0);
-	await expect(
-		page.getByText('Consultar feitiços na Referência', { exact: true }),
-	).toHaveCount(0);
-	const elfSkill = page.getByLabel(
-		'Perícia de conjuração élfica (Afinidade mágica)',
-	);
-	await expect(elfSkill).toHaveCount(0);
-
-	const combat = page.locator('#combate');
-	const magicRow = combat.getByRole('row').filter({ hasText: 'Magia' });
-	await expect(magicRow).toContainText('Arcanismo 12');
-	await chooseCatalog(page, 'spell-class-1', 'burn');
-	await chooseCatalog(page, 'spell-elf', 'guide');
-	await expect(magicRow).toHaveCount(1);
-	await expect(magicRow).toContainText('Arcanismo 12');
-
-	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
-	const magicAttack = combat
-		.getByRole('listitem')
-		.filter({ hasText: 'Magia' });
-	await expect(magicAttack).toContainText('Arcanismo 12');
-	await expect(combat.getByRole('combobox')).toHaveCount(0);
-	await expect(combat.getByRole('button', { name: /d20/ })).toHaveCount(0);
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth <= window.innerWidth,
-		),
-	).toBe(true);
-
-	await page.getByRole('button', { name: 'Criar', exact: true }).click();
-	await chooseCatalog(page, 'heroClass', 'fighter');
-	await expect(elfSkill).toBeVisible();
-	expect(
-		await elfSkill
-			.locator('option')
-			.evaluateAll((options) =>
-				options.map((option) => (option as HTMLOptionElement).value),
-			),
-	).toEqual([
-		'',
-		'arcana',
-		'influence',
-		'leadership',
-		'mysticism',
-		'survival',
-	]);
-	await elfSkill.selectOption('survival');
-	await page.locator('#ancestryTraining').selectOption('survival');
-	await expect(magicRow).toContainText('Sobrevivência 8');
-	await chooseCatalog(page, 'heroClass', 'wizard');
-	await expect(elfSkill).toHaveCount(0);
-	await expect(magicRow).toContainText('Arcanismo 12');
-});
+test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurador usa a da classe', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/')
+    await chooseCatalog(page, 'ancestry', 'elf')
+    await chooseCatalog(page, 'heroClass', 'fighter')
+    await page.locator('#array').selectOption('2')
+    await page.locator('#awareness').selectOption('6')
+    await page.locator('#reason').selectOption('4')
+    const elfSkill = page.getByLabel(/Perícia de conjuração élfica/)
+    await expect(elfSkill).toHaveValue('')
+    expect(await elfSkill.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).sort())).toEqual(
+        ['', 'arcana', 'influence', 'leadership', 'mysticism', 'survival'],
+    )
+    await elfSkill.selectOption('survival')
+    await page.locator('#ancestryTraining').selectOption('survival')
+    await chooseCatalog(page, 'spell-elf', 'guide')
+    const magicRow = page.locator('#combate').getByRole('row').filter({ hasText: 'Magia' })
+    await expect(magicRow).toHaveCount(1)
+    await expect(magicRow).toContainText('Conjurar feitiço 8')
+    await chooseCatalog(page, 'heroClass', 'wizard')
+    await expect(elfSkill).toHaveCount(0)
+    await expect(magicRow).toContainText('Conjurar feitiço 12')
+    await page.locator('#magia .known-spells summary').getByText('Marca mística', { exact: true }).click()
+    await expect(page.locator('#magia .known-spells')).not.toContainText('Dificuldade')
+})
 
 test('expõe as descrições das ancestralidades e os 18 valores de complexidade em português por padrão', async ({
 	page,
@@ -390,9 +337,7 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
 		.getByRole('navigation', { name: 'Catálogos de regras' })
 		.getByRole('link', { name: 'Classes' })
 		.click();
-	await page
-		.getByRole('searchbox', { name: 'Buscar classes' })
-		.fill('Cavaleiro Arcano');
+	await expect(page.getByRole('main').getByRole('searchbox')).toHaveCount(0);
 	await page
 		.getByRole('button', { name: 'Ver classe Cavaleira Arcana' })
 		.click();
@@ -436,6 +381,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await page.locator('#train-1').selectOption('survival');
 	await chooseCatalog(page, 'perk-initial', 'ambusher');
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+	await expect(page.getByRole('button', { name: /sortear|rolar d|preencher treinos|distribuir atributos/i })).toHaveCount(0);
 	await expect(
 		page.getByRole('heading', { name: 'Anotações', exact: true }),
 	).toHaveCount(0);
