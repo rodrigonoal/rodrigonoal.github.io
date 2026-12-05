@@ -42,7 +42,7 @@ export function beastSize(size: string, english: boolean) {
 }
 
 export function beastStatText(value: string, english: boolean) {
-  const distances = value.replace(/(\d+)'/g, (_, feet: string) => formatDistance(Number(feet), english, true))
+  const distances = value.replace(/(\d+)['’′]/g, (_, feet: string) => formatDistance(Number(feet), english, true))
   return english ? distances : distances.replace(statPattern, (term) => terms[term])
 }
 
@@ -61,7 +61,7 @@ export function BeastReference({ beast, form = true, familiar = false }: { beast
     {form && <p className="beast-eligibility">{t('Metamorfose a partir do nível', 'Polymorph from level')} <strong>{druidLevelForBeast(beast.hd)}</strong></p>}
     {form && <p>{t('Por Metamorfose, o alvo conserva seus próprios PV.', 'With Polymorph, the Target keeps its own HP.')}</p>}
     {familiar && beast.size === '[Small/Medium]' && <p>{t('Para um Familiar, use os valores da variante Pequena.', 'For a Familiar, use the Small variant’s values.')}</p>}
-    {beast.description[language] && <p>{beast.description[language]}</p>}
+    {beast.description[language] && <p><MechanicalText text={beast.description[language]} /></p>}
     <dl className="reference-facts">
       {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>

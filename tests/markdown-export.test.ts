@@ -29,7 +29,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('## Resistências');
 		expect(pt).toContain('| Adaga | d4 |');
 		expect(pt).toMatch(
-			/^\| Sopro Do Dragão \| 2d6! \| — \| Cone de 4,5 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
+			/^\| Sopro Do Dragão \| 2d6! \| — \| Cone de 6 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
 		);
 		expect(pt).toMatch(
 			/^\| Conjurar \| — \| — \| — \| — \| Arcanismo \d+ \|$/m,
@@ -39,7 +39,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('### Combustão');
 		expect(pt).toContain('**Mana Máx. por Feitiço** · 3');
 		expect(pt).toContain('## Inventário');
-		expect(pt).toContain('**Combate por turno** · 10,5 m · 7 quadrados');
+		expect(pt).toContain('**Combate por turno** · 14 m · 7 quadrados');
 		expect(pt).toContain('**Viagem por jornada** · 14 km');
 		expect(pt).not.toContain('**Conjuração**');
 		expect(pt.split('\n').filter((line) => line.startsWith('## '))).toEqual(

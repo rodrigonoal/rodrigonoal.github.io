@@ -372,8 +372,8 @@ test.describe('Ficha com toque', () => {
 			'Exploração',
 			'Viagem',
 		]);
-		await expect(combatSpeed).toHaveText('12 m');
-		await expect(crawl).toHaveText('31,5 m');
+		await expect(combatSpeed).toHaveText('16 m');
+		await expect(crawl).toHaveText('42 m');
 		await expect(movement.getByText('21 quadrados', { exact: true })).toBeVisible();
 		await expect(travel).toHaveText('16 km');
 		await page.getByRole('button', { name: 'EN — English', exact: true }).click();

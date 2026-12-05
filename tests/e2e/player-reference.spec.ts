@@ -506,12 +506,13 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await search.fill('velocidade base');
 	const speed = guide.getByRole('table', { name: 'Velocidade base' });
 	await expect(speed.getByRole('rowheader')).toHaveText(['2–3', '4–5', '6–7']);
-	await expect(speed.getByRole('cell')).toHaveText(['7,5 m', '5', '9 m', '6', '10,5 m', '7']);
+	await expect(speed.getByRole('cell')).toHaveText(['10 m', '5', '12 m', '6', '14 m', '7']);
+	await expect(guide.getByText(/Cada quadrado mede 2 m/)).toBeVisible();
 	await search.fill('alcance áreas visão sentidos');
 	const ranges = guide.getByRole('table', { name: 'Alcances de combate' });
 	await expect(ranges.getByRole('rowheader')).toHaveText(['Imediato', 'Próximo', 'Distante']);
-	await expect(ranges.getByRole('cell')).toHaveText(['Até 1,5 m', 'Até 1', 'Mais de 1,5 m até 9 m', 'Mais de 1 até 6',
-		'Mais de 9 m, à vista na Cena', 'Mais de 6']);
+	await expect(ranges.getByRole('cell')).toHaveText(['Até 2 m', 'Até 1', 'Mais de 2 m até 12 m', 'Mais de 1 até 6',
+		'Mais de 12 m, à vista na Cena', 'Mais de 6']);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
 	await search.fill('dados de estudo');
 	await expect(guide.getByText(/resultado é 15/)).toBeVisible();

@@ -3,7 +3,7 @@ import { deliveries } from '../catalog/magic'
 import { titleCase } from '../catalog/editorial-names'
 import { englishDeliveries } from '../catalog/magic-en'
 import { baseMovement, rangeLimits, rangeNames } from '../domain/gear'
-import { distanceText, feetPerSquare, formatDistance } from './distance'
+import { distanceText, feetPerSquare, formatDistance, metersPerSquare } from './distance'
 import { useLanguage, useT } from './language'
 
 function GuideTable({ label, headings, rows }: { label: string; headings: string[]; rows: string[][] }) {
@@ -34,8 +34,8 @@ export function BaseSpeeds() {
     return [`${dexterity}–${dexterity + 1}`, formatDistance(feet, english, true), String(feet / feetPerSquare)]
   })
   return <>
-    <p>{t('Na escala da ficha, 1 quadrado equivale a 1,5 m (5 ft). A tabela mostra a Velocidade base, antes dos modificadores.',
-      'On this sheet’s grid scale, 1 square equals 5 ft (1.5 m). The table shows base Speed before modifiers.')}</p>
+    <p>{t(`Cada quadrado mede ${metersPerSquare} m (${feetPerSquare} pés no original). A tabela mostra a Velocidade base, antes dos modificadores.`,
+      `Each square is ${feetPerSquare} ft (${metersPerSquare} m). The table shows base Speed before modifiers.`)}</p>
     <GuideTable label={t('Velocidade base', 'Base Speed')}
       headings={[t('Destreza', 'Dexterity'), t('Por turno', 'Per turn'), t('Quadrados', 'Squares')]} rows={rows} />
   </>

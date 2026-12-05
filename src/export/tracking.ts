@@ -2,6 +2,7 @@ import { creatureProfiles } from '../catalog/creature-profiles'
 import { nameInLanguage } from '../catalog/editorial-names'
 import { spellById } from '../domain/abilities'
 import type { SheetTracking } from '../domain/sheet-tracking'
+import { formatDistance } from '../sheet/distance'
 
 const recordLabels: Record<string, readonly [string, string]> = {
   study: ['Dados de Estudo', 'Studied Dice'],
@@ -24,7 +25,7 @@ const recordLabels: Record<string, readonly [string, string]> = {
 }
 
 const modifierLabels = {
-  armor: ['Armadura', 'Armor'], speed: ['Velocidade (pés)', 'Speed (feet)'],
+  armor: ['Armadura', 'Armor'], speed: ['Velocidade', 'Speed'],
   endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
   'cast-max': ['Mana Máx. por Feitiço', 'Max Mana per Spell'], note: ['Outro modificador', 'Other modifier'],
 }
@@ -42,8 +43,10 @@ export function trackingFacts(tracking: SheetTracking | undefined, english: bool
     return { id, nome: name(id), valor: displayed }
   })
   const counters = Object.entries(tracking?.counters ?? {}).map(([id, value]) => ({ id, nome: name(id), valor: value }))
-  const modifiers = (tracking?.modifiers ?? []).map(({ kind, amount, note }) =>
-    ({ id: kind, nome: modifierLabels[kind][index], valor: [amount > 0 ? `+${amount}` : amount, note].filter((part) => part !== '').join(' · ') }))
+  const modifiers = (tracking?.modifiers ?? []).map(({ kind, amount, note }) => {
+    const value = kind === 'speed' ? formatDistance(amount, english, true) : String(amount)
+    return { id: kind, nome: modifierLabels[kind][index], valor: [amount > 0 ? `+${value}` : value, note].filter(Boolean).join(' · ') }
+  })
   const preparations = (tracking?.preparations ?? []).flatMap(({ delivery, spell, note }) => {
     const localized = spellName(spell)
     if (!localized) return []

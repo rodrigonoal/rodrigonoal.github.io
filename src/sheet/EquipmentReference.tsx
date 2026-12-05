@@ -24,7 +24,10 @@ export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Me
     {description && <p><MechanicalText text={description} /></p>}
     {item.armor && <p>{t('Armadura', 'Armor')} {item.armor.rating} · {t('Força requerida', 'Might required')} {item.armor.might}.</p>}
     {item.weapon && <p>{english ? grips[item.weapon.grip] : gripNames[item.weapon.grip]} · {english ? ranges[item.weapon.range] : rangeNames[item.weapon.range]} · {t('Dano', 'Damage')} {item.weapon.die ? 'd' : ''}{item.weapon.damage}</p>}
-    {item.weapon?.properties.map((id) => <p key={id}><strong>{(english ? weaponPropertiesEn : weaponProperties)[id].name}</strong> · {(english ? weaponPropertiesEn : weaponProperties)[id].description}</p>)}
+    {item.weapon?.properties.map((id) => {
+      const { name, description } = (english ? weaponPropertiesEn : weaponProperties)[id]
+      return <p key={id}><strong>{name}</strong> · <MechanicalText text={description} /></p>
+    })}
     {item.transport !== undefined && <p>{t('Capacidade de transporte', 'Transport capacity')} · {item.transport} {t('espaços', 'slots')}{item.travelSpeed !== undefined && ` · ${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`}</p>}
     {item.ruling && <p className="hint">{(english ? gearRulingsEn : gearRulings)[item.ruling].description}</p>}
     {metal?.description && <p>{english ? metalsEn[metal.id] : metal.description}</p>}
