@@ -376,6 +376,9 @@ test.describe('Ficha com toque', () => {
 		await expect(crawl).toHaveText('31,5 m');
 		await expect(movement.getByText('21 quadrados', { exact: true })).toBeVisible();
 		await expect(travel).toHaveText('16 km');
+		await page.getByRole('button', { name: 'EN — English', exact: true }).click();
+		await expect(travel).toHaveText('16 km');
+		await page.getByRole('button', { name: 'PT — Português', exact: true }).click();
 		await buy(page, 'heavy-armor');
 		await page.locator('#compras summary').first().click();
 		await page.locator('#armor').selectOption('heavy-armor');
@@ -415,7 +418,7 @@ test.describe('Ficha com toque', () => {
 			.getByRole('button', { name: 'EN — English', exact: true })
 			.click();
 		await expect(combatSpeed).toHaveText('0 ft');
-		await expect(travel).toHaveText('0 mi');
+		await expect(travel).toHaveText('0 km');
 		await expect(movement.locator('dt')).toHaveText([
 			'Combat',
 			'Crawl',

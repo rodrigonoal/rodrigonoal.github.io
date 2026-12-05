@@ -2,6 +2,7 @@ export const feetPerSquare = 5
 const metersPerSquare = 1.5
 const kilometersPerTravelUnit = 2
 const metricNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
+const englishNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, useGrouping: false })
 const feetToMeters = (feet: number) => feet / feetPerSquare * metersPerSquare
 
 export function formatDistance(feet: number, english: boolean, compact = false) {
@@ -20,15 +21,19 @@ export function formatGridDistance(feet: number | null, english: boolean) {
   return feet === null ? '—' : `${formatDistance(feet, english, true)} · ${formatSquares(feet, english)}`
 }
 
-export function formatTravelDistance(miles: number | null, english: boolean) {
-  if (miles === null) return '—'
-  return english ? `${miles.toLocaleString('en-US')} mi` : `${metricNumber.format(miles * kilometersPerTravelUnit)} km`
+export function formatTravelDistance(travelUnits: number | null, english: boolean) {
+  if (travelUnits === null) return '—'
+  const number = english ? englishNumber : metricNumber
+  return `${number.format(travelUnits * kilometersPerTravelUnit)} km`
 }
 
 const parseDistance = (value: string) => Number(value.replace(',', '.'))
 
 export function distanceText(text: string, english: boolean) {
-  if (english) return text
+  if (english) {
+    return text.replace(/(?<![\p{L}\p{N}])(one|five|\d+(?:\.\d+)?)[ -]miles?(?![\p{L}])/giu, (_, miles: string) =>
+      formatTravelDistance(miles.toLowerCase() === 'one' ? 1 : miles.toLowerCase() === 'five' ? 5 : Number(miles), true))
+  }
   if (text === 'pé') return formatDistance(1, false, true)
   return text
     .replace('na proporção de 2 pés de velocidade por pé percorrido', 'gastando o dobro de Velocidade')

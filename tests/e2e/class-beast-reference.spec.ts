@@ -19,8 +19,7 @@ test.describe('seletores por toque', () => {
     await expect(heroClass).toHaveText('Druida')
     await expect(page.getByRole('combobox', { name: 'Pacote inicial', exact: true })).toHaveJSProperty('tagName', 'SELECT')
 
-    const difficulty = page.locator('#class-help').getByRole('img', { name: 'Dificuldade de jogar · 3 de 5' })
-    await expect(difficulty).toHaveAttribute('title', 'Dificuldade de jogar · 3 de 5')
+    await expect(page.locator('#class-help').getByText('Dificuldade de jogar · 3 de 5', { exact: true })).toBeVisible()
 
     const shop = page.locator('#compras')
     await shop.locator('summary').first().tap()
@@ -51,8 +50,8 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
   await expect(fighter.getByRole('img').nth(1)).toHaveAccessibleName('Treino em Pontaria')
   await expect(fighter.getByRole('img', { name: 'Conjura feitiços' })).toHaveCount(0)
   const difficulty = fighter.getByRole('img', { name: 'Dificuldade de jogar · 1 de 5' })
-  await expect(fighter).not.toContainText('Dificuldade de jogar')
-  await expect(difficulty).toHaveAttribute('title', 'Dificuldade de jogar · 1 de 5')
+  await expect(difficulty.getByText('Dificuldade de jogar · 1 de 5', { exact: true })).toBeVisible()
+  await expect(difficulty).not.toHaveAttribute('title')
   const rogue = page.locator('[data-option-id="rogue"]').getByRole('img')
   await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Finesse')
   await expect(rogue.nth(1)).toHaveAccessibleName('Treino em Pontaria')
@@ -72,6 +71,7 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
   await expect(vanguard.getByRole('img').nth(0)).toHaveAccessibleName('Treino em Armas Brancas')
   await expect(vanguard.getByRole('img').nth(1)).toHaveAccessibleName('Treino em Briga')
   const wizard = cards.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mago', exact: true }) })
+  await expect(wizard.getByText(/^Dificuldade de jogar ·/)).toBeVisible()
   await expect(wizard.getByRole('img').nth(0)).toHaveAccessibleName('Conjura feitiços')
   await expect(wizard.getByRole('img').nth(1)).toHaveAccessibleName('Treino em Ofício')
   await expect(cards.getByRole('listitem').filter({ hasText: 'Druida' }).getByRole('img', { name: 'Conjura feitiços' })).toBeVisible()

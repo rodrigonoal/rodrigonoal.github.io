@@ -63,7 +63,7 @@ describe('Markdown export', () => {
 		expect(en).toContain('Draken (Acid) · Wizard · Level 1');
 		expect(en).toContain('## Saves');
 		expect(en).toContain('**Combat per turn** · 35 ft · 7 squares');
-		expect(en).toContain('**Travel per shift** · 7 mi');
+		expect(en).toContain('**Travel per shift** · 14 km');
 		expect(en).toContain('### Burn');
 		expect(en).toContain('**Damage** · Fire');
 		expect(en).toMatch(/^\| Cast \| — \| — \| — \| — \| Arcana \d+ \|$/m);

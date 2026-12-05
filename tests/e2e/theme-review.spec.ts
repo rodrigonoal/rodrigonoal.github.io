@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import type { Decisions } from '../../src/domain/choices'
-import type { ColorMode } from '../../src/sheet/theme-colors'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 
@@ -13,15 +12,14 @@ const wizard: Decisions = {
   tracking: { hp: 4, mana: 1, luck: 4, fatigue: 1, currency: 100_000, counters: { study: 2 } },
 }
 
-async function openThemedSheet(page: Page, mode: ColorMode, choices?: Decisions) {
-  await page.addInitScript(({ preference, draft }) => {
-    localStorage.setItem('vagabond-color-mode', preference)
+async function openThemedSheet(page: Page, choices?: Decisions) {
+  await page.addInitScript((draft) => {
     if (draft && !localStorage.getItem('vagabond-character-draft')) {
       localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: draft }))
     }
-  }, { preference: mode, draft: choices })
+  }, choices)
   await page.goto('/')
-  await expect(page.locator('html')).toHaveCSS('color-scheme', mode)
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 }
 
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -66,15 +64,12 @@ const layouts = [
   { width: 1440, height: 900, touch: false },
   { width: 320, height: 800, touch: true },
 ]
-const modes = ['light', 'dark'] as const
-const reviews = modes.flatMap((mode) => layouts.map((layout) => ({ ...layout, mode })))
-
-for (const { mode, width, height, touch } of reviews) {
-  test.describe(`revisão ${mode === 'light' ? 'clara' : 'escura'} a ${width} px`, () => {
+for (const { width, height, touch } of layouts) {
+  test.describe(`revisão clara a ${width} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', actionTimeout: 8000 })
 
     test('ficha de criação, listas de seleção, exportação e confirmação', async ({ page }, info) => {
-      await openThemedSheet(page, mode, buyer)
+      await openThemedSheet(page, buyer)
       const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
       await expect(exportButton).toBeEnabled()
       await expectContrast(exportButton)
@@ -123,7 +118,7 @@ for (const { mode, width, height, touch } of reviews) {
     })
 
     test('jogo, recursos, descrições, progressão, calculadora e loja', async ({ page }, info) => {
-      await openThemedSheet(page, mode, wizard)
+      await openThemedSheet(page, wizard)
       await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
       await expectContrast(page.locator('.metric-mana dd'))
       await expectContrast(page.locator('.speed-grid dt').first())
@@ -235,7 +230,7 @@ for (const { mode, width, height, touch } of reviews) {
     })
 
     test('guia, seis catálogos, filtros, ajuda de regras e página sobre', async ({ page }, info) => {
-      await openThemedSheet(page, mode)
+      await openThemedSheet(page)
       const mainNav = page.getByRole('navigation', { name: 'Navegação principal' })
       await mainNav.getByRole('link', { name: 'Guia Do Jogador', exact: true }).click()
       const guide = page.getByRole('main')

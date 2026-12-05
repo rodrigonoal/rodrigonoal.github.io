@@ -41,20 +41,6 @@
 .language-switch button { color: var(--ink); min-width: 1.85rem; min-height: 2rem; }
 .language-switch button:hover { background: var(--hover); }
 .language-switch button[aria-pressed='true'] { background: var(--selection); color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
-.theme-toggle {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.45rem;
-  height: 2.45rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: .32rem;
-  background: transparent;
-  color: var(--ink);
-}
-.theme-toggle:hover { background: var(--hover); border-color: var(--accent); }
-.theme-toggle[aria-pressed='true'] { color: var(--accent); background: var(--selection); border-color: var(--accent); }
 .masthead .export-button { color: var(--actionInk); background: var(--action); white-space: nowrap; }
 .masthead .export-button:hover:not(:disabled) { color: var(--actionInk); background: color-mix(in srgb, var(--action) 92%, var(--actionInk)); }
 .masthead .export-button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border: 1px dashed var(--border); }
@@ -632,7 +618,6 @@
   .brand strong { font-size: 1.63rem; }
   .header-actions { gap: .27rem; }
   .language-switch button { min-height: 2.5rem; }
-  .theme-toggle { width: 2.75rem; height: 2.75rem; }
   .masthead .export-button { min-height: 2.75rem; padding-inline: .5rem; }
   .masthead .export-button .MuiButton-startIcon { display: none; }
   .masthead .export-button .MuiButton-endIcon { margin-inline: .2rem 0; }

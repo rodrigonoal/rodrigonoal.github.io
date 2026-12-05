@@ -27,8 +27,11 @@ export function useClassMarkers() {
 export function Complexity({ value }: { value: number }) {
   const t = useT()
   const label = t(`Dificuldade de jogar · ${value} de 5`, `Class difficulty · ${value} of 5`)
-  return <span className="complexity-scale" role="img" aria-label={label} title={label}>
-    {[1, 2, 3, 4, 5].map((step) => <span key={step} data-filled={step <= value} aria-hidden="true" />)}
+  return <span className="class-difficulty" role="img" aria-label={label}>
+    <span className="complexity-scale" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((step) => <span key={step} data-filled={step <= value} />)}
+    </span>
+    <span aria-hidden="true">{label}</span>
   </span>
 }
 

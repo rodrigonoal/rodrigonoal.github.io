@@ -13,13 +13,17 @@ it('preserva a escala de 1,5 m por quadrado sem arredondar a metros inteiros', (
 
 it('localiza a viagem com 2 km por unidade e um hexágono de 12 km', () => {
   expect(formatTravelDistance(9, false)).toBe('18 km')
-  expect(formatTravelDistance(9, true)).toBe('9 mi')
+  expect(formatTravelDistance(9, true)).toBe('18 km')
   expect(formatTravelDistance(0, false)).toBe('0 km')
   expect(formatTravelDistance(null, false)).toBe('—')
   expect(distanceText('Conte 1 milha por quadrado. Um hexágono mede 6 milhas.', false))
     .toBe('Conte 2 km por quadrado. Um hexágono mede 12 km.')
   expect(distanceText('Uma aura de cinco milhas e uma milha de alcance.', false))
     .toBe('Uma aura de 10 km e 2 km de alcance.')
+  expect(distanceText('Travel 1 mile per square. A Travel hex is 6 miles.', true))
+    .toBe('Travel 2 km per square. A Travel hex is 12 km.')
+  expect(distanceText('A five-mile Aura, visible out to one mile.', true))
+    .toBe('A 10 km Aura, visible out to 2 km.')
 })
 
 it('converte intervalos, dimensões implícitas e medidas singulares sem alterar viagem a pé', () => {

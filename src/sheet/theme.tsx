@@ -1,4 +1,3 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import CssBaseline from '@mui/material/CssBaseline'
 import GlobalStyles from '@mui/material/GlobalStyles'
@@ -7,18 +6,6 @@ import { paletteByMode } from './theme-colors'
 import type { ColorMode } from './theme-colors'
 
 const typeface = '"Source Sans 3", "Segoe UI", system-ui, sans-serif'
-const modeKey = 'vagabond-color-mode'
-const SheetColorMode = createContext<{ mode: ColorMode; toggleMode: () => void }>({
-  mode: 'light', toggleMode: () => {},
-})
-
-function storedMode(): ColorMode {
-  try {
-    if (window.localStorage.getItem(modeKey) === 'dark') return 'dark'
-  } catch { /* Storage can be unavailable in some browsing contexts. */ }
-  return 'light'
-}
-
 function globalColors(mode: ColorMode) {
   return Object.fromEntries(Object.entries(paletteByMode[mode]).map(([token, value]) => [`--${token}`, value]))
 }
@@ -102,40 +89,13 @@ function makeTheme(mode: ColorMode) {
   })
 }
 
-const themes = { light: makeTheme('light'), dark: makeTheme('dark') }
-const colors = { light: globalColors('light'), dark: globalColors('dark') }
-
-export function useSheetColorMode() {
-  return useContext(SheetColorMode)
-}
+const theme = makeTheme('light')
+const colors = globalColors('light')
 
 export function SheetTheme({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState(storedMode)
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.colorMode = mode
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paletteByMode[mode].background)
-  }, [mode])
-
-  useEffect(() => {
-    const syncPreference = (event: StorageEvent) => {
-      if (event.key === modeKey || event.key === null) setMode(storedMode())
-    }
-    window.addEventListener('storage', syncPreference)
-    return () => window.removeEventListener('storage', syncPreference)
-  }, [])
-
-  const toggleMode = () => {
-    const nextMode = mode === 'light' ? 'dark' : 'light'
-    setMode(nextMode)
-    try { window.localStorage.setItem(modeKey, nextMode) } catch { /* The preference still applies for this session. */ }
-  }
-
-  return <SheetColorMode.Provider value={{ mode, toggleMode }}>
-    <ThemeProvider theme={themes[mode]}>
-      <CssBaseline />
-      <GlobalStyles styles={{ ':root': { ...colors[mode], colorScheme: mode } }} />
-      {children}
-    </ThemeProvider>
-  </SheetColorMode.Provider>
+  return <ThemeProvider theme={theme}>
+    <CssBaseline />
+    <GlobalStyles styles={{ ':root': { ...colors, colorScheme: 'light' } }} />
+    {children}
+  </ThemeProvider>
 }

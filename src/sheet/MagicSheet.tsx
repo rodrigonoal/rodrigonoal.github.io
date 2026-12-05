@@ -1,4 +1,4 @@
-import { perkTitles, traitTitles } from '../catalog/editorial-names'
+import { perkTitles, titleCase, traitTitles } from '../catalog/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '../catalog/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '../catalog/magic-en'
 import { castingSkills, spellById } from '../domain/abilities'
@@ -93,7 +93,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
           <h3>{t('Formas De Entrega', 'Deliveries')}</h3>
           {rules.slice(6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
           <dl className="delivery-grid">{(english ? englishDeliveries : deliveries).map((delivery) => <div key={delivery.id}>
-            <dt>{delivery.name} · <strong className="mechanic-key">{delivery.cost} Mana</strong></dt>
+            <dt>{titleCase(delivery.name)} · <strong className="mechanic-key">{delivery.cost} Mana</strong></dt>
             <dd><MechanicalText text={delivery.description} />{delivery.upcast && <> <MechanicalText text={delivery.upcast} /></>}</dd>
           </div>)}</dl>
         </section>
@@ -104,7 +104,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
       </div>
       <details className="reference"><summary>{t('Exemplos De Focos', 'Trinket Examples')}</summary>
         <dl className="delivery-grid">{(english ? englishTrinketSuggestions : trinketSuggestions).map(({ name, options }, index) => <div key={trinketSuggestions[index].name}>
-          <dt>{name}</dt><dd>
+          <dt>{titleCase(name)}</dt><dd>
             <RollButton label={t(`Foco ${name.toLocaleLowerCase('pt-BR')}`, `${name} trinket`)} dice="d20" describe={(result) => options[result - 1]} />
             <p>{options.join(', ')}</p>
           </dd>

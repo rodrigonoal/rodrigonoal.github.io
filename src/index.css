@@ -101,7 +101,8 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .identity-facts dd { font-weight: 650; }
 .class-training { margin-top: .8rem; font-size: .94rem; }
 .choice-description { margin-top: .55rem; padding: .5rem .65rem; background: var(--panel); border-left: 2px solid var(--olive); font-size: .9rem; }
-.complexity-scale { display: inline-flex; gap: .22rem; cursor: help; }
+.class-difficulty { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .2rem .45rem; color: var(--muted); font-size: .79rem; }
+.complexity-scale { display: inline-flex; gap: .22rem; }
 .complexity-scale span { width: .56rem; height: .56rem; border-radius: 50%; border: 1px solid var(--border); }
 .complexity-scale [data-filled='true'] { background: var(--olive); border-color: var(--olive); }
 .stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; margin-block: 1rem; }
