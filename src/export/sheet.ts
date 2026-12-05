@@ -1,5 +1,5 @@
 import { equipmentRules, startingPacks } from '../catalog/gear'
-import { traitTitles } from '../catalog/editorial-names'
+import { nameInLanguage, traitTitles } from '../catalog/editorial-names'
 import { draconicName, traitText } from '../catalog/draconic'
 import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems, alchemyItemUse, alchemyUseRules } from '../catalog/magic'
@@ -52,14 +52,15 @@ function sheetPayload(state: Decisions, english: boolean) {
     ({ id, nome: statusRules[id][language].name, descricao: note }))
   const focus = (tracking?.concentration ?? []).flatMap((id) => {
     const spell = spellById.get(id)
-    return spell ? [{ id, nome: english ? spell.original : spell.name }] : []
+    return spell ? [{ id, nome: nameInLanguage(spell, english) }] : []
   })
   const { magic, alchemy } = exportMagic(sheet, english)
   const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
-    ...publicEntry(entry), ...(english ? { name: entry.original, text: englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text } : {}),
+    ...publicEntry(entry), name: nameInLanguage(entry, english),
+    text: english ? englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
   })
   const sourceName = (source: string) => english ? namedSource(source) : source
-  const shownName = (entry: { name: string; original: string } | undefined) => english ? entry?.original : entry?.name
+  const shownName = (entry: Parameters<typeof nameInLanguage>[0] | undefined) => entry && nameInLanguage(entry, english)
   const talents = sheet.perks.map(({ entry, source, slot, decision }) => {
     const variant = decision?.variant
     const choice = !variant ? undefined : entry.choice === 'attribute' ? (english ? englishStats : stats)[variant as keyof typeof stats]

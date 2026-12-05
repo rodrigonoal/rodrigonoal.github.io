@@ -33,15 +33,15 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
   const rows = page.locator('#habilidades-jogo summary')
   const names = rows.locator('strong')
   await expect(names).toHaveText([
-    'Escaramuçador', 'Versatilidade', 'Virtuoso', 'Afinação perfeita',
-    'Extrovertido', 'Resistência a venenos',
-    'Ágil', 'Destemido', 'Escaramuçador', 'Sortudo',
+    'Mobilidade Tática', 'Versatilidade', 'Virtuoso', 'Afinação Perfeita',
+    'Extrovertido', 'Resistência A Venenos',
+    'Ágil', 'Destemido', 'Mobilidade Tática', 'Sortudo',
   ])
-  const skirmishers = rows.filter({ hasText: 'Escaramuçador' }).locator('small')
+  const skirmishers = rows.filter({ hasText: 'Mobilidade Tática' }).locator('small')
   await expect(skirmishers).toHaveText(['Barda · Nv. 1', 'Hobbit'])
 
   await levelButton(page, 3).click()
-  const advance = page.getByRole('dialog', { name: 'Avançar para o nível 4' })
+  const advance = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
   const stat = advance.getByRole('combobox', { name: 'Atributo a aumentar' })
   const audacity = advance.locator('details').filter({ has: page.locator('summary', { hasText: 'Audácia' }) })
   expect((await audacity.boundingBox())!.y).toBeGreaterThan((await stat.boundingBox())!.y)
@@ -78,7 +78,7 @@ test('ajusta XP por toque, cancela uma prévia e avança sem restaurar recursos'
     await expect(xp()).toHaveText('8 XP')
     await expect(xp()).toBeFocused()
 
-    const advance = page.getByRole('dialog', { name: 'Avançar para o nível 2', exact: true })
+    const advance = page.getByRole('dialog', { name: 'Avançar Para O Nível 2', exact: true })
     const confirm = advance.getByRole('button', { name: 'Confirmar avanço' })
     await levelButton(page, 1).tap()
     await expect(advance).not.toContainText(/XP|Ritmo da mesa/i)
@@ -119,7 +119,7 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await openSheet(page, { ...wizard, ancestry: 'elf', gender: 'feminine', ancestryTraining: 'medicine',
     elfSkill: 'survival', spells: { ...wizard.spells, elf: 'guide' }, progress: { ...wizard.progress!, xp: 20 } })
   await levelButton(page, 2).click()
-  const third = page.getByRole('dialog', { name: 'Avançar para o nível 3' })
+  const third = page.getByRole('dialog', { name: 'Avançar Para O Nível 3' })
   const spell = third.getByRole('combobox', { name: 'Novo feitiço de classe' })
   const perk = third.getByRole('combobox', { name: 'Talento', exact: true })
   const confirm = third.getByRole('button', { name: 'Confirmar avanço' })
@@ -149,7 +149,7 @@ test('humano ganha uma perícia sem treino ao aumentar a Razão e revisa a escol
     perks: { ...buyer.perks, ancestry: { id: 'new-training', variant: 'arcana' } }, tracking: { hp: 2 }, progress: { xp: 10, milestones: 0 } }
   await openSheet(page, reasonHero)
   await levelButton(page, 1).click()
-  const second = page.getByRole('dialog', { name: 'Avançar para o nível 2' })
+  const second = page.getByRole('dialog', { name: 'Avançar Para O Nível 2' })
   const reason = second.getByRole('combobox', { name: 'Atributo a aumentar' })
   await reason.selectOption('reason')
   const training = second.getByRole('combobox', { name: 'Novo treino de Razão' })
@@ -168,7 +168,7 @@ test('humano ganha uma perícia sem treino ao aumentar a Razão e revisa a escol
 test('alquimista recebe fórmula no nível certo e mantém a fórmula e os recursos após recarregar', async ({ page }) => {
   await openSheet(page, { ...advancedPlayClass('alchemist', 3), ancestry: 'goblin', rulings: { ancestryGrant: 'grant-without-training' } })
   await levelButton(page, 3).click()
-  const dialog = page.getByRole('dialog', { name: 'Avançar para o nível 4' })
+  const dialog = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
   const formula = dialog.getByRole('combobox', { name: 'Nova fórmula' })
   await expect(formula.locator('option[value="acid-basic"]')).toHaveCount(0)
   await expect(dialog.getByRole('combobox', { name: 'Novo feitiço de classe' })).toHaveCount(0)
@@ -187,7 +187,7 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
     trainings: { 0: 'detect', 1: 'brawl' } as const, perks: { initial: { id: 'pack-mule' }, 'class-fighter': { id: 'heavy-arms' } } }
   await openSheet(page, fighter)
   await levelButton(page, 3).click()
-  const fourth = page.getByRole('dialog', { name: 'Avançar para o nível 4' })
+  const fourth = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
   await fourth.getByRole('combobox', { name: 'Atributo a aumentar' }).selectOption('luck')
   const style = fourth.getByRole('combobox', { name: 'Estilo de combate' })
   await expect(style.locator('option[value="heavy-arms"]')).toHaveCount(0)
@@ -196,8 +196,8 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
   await fourth.getByRole('button', { name: 'Confirmar avanço' }).click()
   const traits = page.locator('#habilidades-jogo')
   await expect(traits.locator('summary').filter({ hasText: 'Estilo de combate' })).toContainText('Guerreiro · Nv. 4')
-  await expect(traits.locator('summary').filter({ hasText: 'Burro de carga ×2' })).toContainText('Nv. 3')
-  await expect(traits.locator('summary').filter({ hasText: /^Burro de cargaGuerreiro|^Burro de carga\s*Guerreiro/ })).toContainText('Nv. 4')
+  await expect(traits.locator('summary').filter({ hasText: 'Burro De Carga ×2' })).toContainText('Nv. 3')
+  await expect(traits.locator('summary').filter({ hasText: /^Burro De CargaGuerreiro|^Burro De Carga\s*Guerreiro/ })).toContainText('Nv. 4')
 })
 
 test('nível 10 encerra os avanços e pode ser alcançado com zero XP', async ({ page }) => {
@@ -205,7 +205,7 @@ test('nível 10 encerra os avanços e pode ser alcançado com zero XP', async ({
   await openSheet(page, { ...ninth, progress: { ...ninth.progress!, xp: 0 } })
   await page.getByRole('button', { name: 'EN — English' }).click()
   await page.getByRole('button', { name: 'Level 9', exact: true }).click()
-  const tenth = page.getByRole('dialog', { name: 'Advance to level 10' })
+  const tenth = page.getByRole('dialog', { name: 'Advance To Level 10' })
   await tenth.getByRole('combobox', { name: 'Stat to increase' }).selectOption('presence')
   await expect(tenth).not.toContainText(/XP|Advancement pace/i)
   await tenth.getByRole('button', { name: 'Confirm advancement' }).click()

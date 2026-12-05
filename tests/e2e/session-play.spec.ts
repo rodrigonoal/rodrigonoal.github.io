@@ -97,10 +97,10 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
 
   const resources = page.getByRole('region', { name: 'Recursos', exact: true })
   const dialog = page.getByRole('dialog')
-  const open = async (label: string) => {
+  const open = async (label: string, title = label) => {
     const trigger = resources.getByRole('button', { name: `Ajustar ${label}`, exact: true })
     await trigger.click()
-    await expect(dialog).toHaveAccessibleName(label)
+    await expect(dialog).toHaveAccessibleName(title)
     return trigger
   }
   const amount = dialog.getByRole('spinbutton', { name: 'Valor' })
@@ -108,7 +108,7 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   const increase = dialog.getByRole('button', { name: 'Aumentar · Valor' })
   const save = dialog.getByRole('button', { name: 'Salvar' })
 
-  const hp = await open('Pontos de Vida')
+  const hp = await open('Pontos de Vida', 'Pontos De Vida')
   await increase.click()
   await expect(amount).toHaveValue('5')
   await amount.fill('24')
@@ -118,7 +118,7 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   await save.click()
   await expect(hp).toBeFocused()
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
-  await open('Pontos de Vida')
+  await open('Pontos de Vida', 'Pontos De Vida')
   await decrease.click()
   await page.keyboard.press('Escape')
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
@@ -135,14 +135,14 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   await decrease.click()
   await expect(amount).toHaveValue('5')
   await save.click()
-  await open('Dados de Estudo')
+  await open('Dados de Estudo', 'Dados De Estudo')
   await amount.fill('0')
   await expect(decrease).toBeDisabled()
   await increase.click()
   await save.click()
 
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  await expect(page.getByRole('dialog', { name: 'Calculadora de magia' })).toContainText('1 / 8')
+  await expect(page.getByRole('dialog', { name: 'Calculadora De Magia' })).toContainText('1 / 8')
   await page.keyboard.press('Escape')
   await page.reload()
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')

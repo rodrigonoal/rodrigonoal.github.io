@@ -3,6 +3,7 @@ import { Dices, Minus, Plus } from 'lucide-react'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Select from '@mui/material/Select'
+import { titleCase } from '../catalog/editorial-names'
 import type { ComponentProps, ReactNode } from 'react'
 import type { Issue } from '../domain/choices'
 import { useT } from './language'
@@ -145,7 +146,7 @@ export function QuantityField({ id, label, value, min, max, step = 1, onChange }
 
 export function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
   return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}>
-    <div className="section-heading"><h2 id={`${id}-heading`}>{title}</h2>{lead && <span className="quiet">{lead}</span>}</div>
+    <div className="section-heading"><h2 id={`${id}-heading`}>{titleCase(title)}</h2>{lead && <span className="quiet">{lead}</span>}</div>
     {children}
   </Paper>
 }
@@ -203,7 +204,7 @@ export function TextBlocks({ entries, defaultOpen = false }: { entries: { id?: s
   const id = useId()
   return <div className="text-blocks">{entries.map((entry, index) =>
     <details key={`${entry.id ?? entry.name}-${index}`} open={defaultOpen || undefined}>
-      <summary><strong>{entry.name}</strong>{entry.source && <small>{entry.source}</small>}</summary>
+      <summary><strong>{titleCase(entry.name)}</strong>{entry.source && <small>{entry.source}</small>}</summary>
       <p className="mechanics" id={`${id}-${index}`}><MechanicalText text={entry.text} /></p>
     </details>)}</div>
 }

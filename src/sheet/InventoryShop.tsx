@@ -9,6 +9,7 @@ import { planInventoryPurchase } from '../domain/sheet-inventory'
 import { currentResources } from '../domain/sheet-tracking'
 import { contains, QuantityField, SelectField } from './controls'
 import { EquipmentReference } from './EquipmentReference'
+import { formatTravelDistance } from './distance'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
@@ -91,7 +92,7 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
         const slots = item.transport ?? (outsideInventory(item) ? null : item.slots)
         const metadata = [categoryLabels[shopCategory(item)], slots === null ? null : t(
           `${slots} ${slots === 1 ? 'espaço' : 'espaços'}`, `${slots} ${slots === 1 ? 'slot' : 'slots'}`,
-        ), item.travelSpeed === undefined ? null : `${item.travelSpeed} ${t('mi/Jornada', 'mi/Shift')}`].filter(Boolean).join(' · ')
+        ), item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
         return <li key={item.id}>
           <div className="inventory-shop-row">
             <button type="button" className="inventory-shop-item" aria-expanded={selected} onClick={() => {

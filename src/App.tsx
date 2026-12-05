@@ -43,7 +43,7 @@ import { PlayResources } from './sheet/PlayResources'
 import { PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
-import { feetPerSquare, formatDistance, formatSquares } from './sheet/distance'
+import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
 import './sheet/play-sheet.css'
 
@@ -237,7 +237,7 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
   const english = language === 'en'
   const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
   const { speed, saves } = trackedStatistics(sheet, tracking)
-  const travel = speed === null ? '—' : `${(speed / feetPerSquare).toLocaleString(english ? 'en-US' : 'pt-BR')} mi`
+  const travel = formatTravelDistance(speed === null ? null : speed / feetPerSquare, english)
   const movement = [
     { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn'), squares: speed === null ? undefined : formatSquares(speed, english) },
     { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene'), squares: sheet.crawl === null ? undefined : formatSquares(sheet.crawl, english) },
@@ -366,9 +366,9 @@ export default function App() {
   const editing = page === 'ficha'
   const t = translate(language)
   const english = language === 'en'
-  const guideName = t('Guia do Jogador', 'Player Guide')
+  const guideName = t('Guia Do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
-  const title = guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha de personagem', 'Character sheet')
+  const title = guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha De Personagem', 'Character Sheet')
   const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
   const { state, removed, undo } = editor
   const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
@@ -526,9 +526,9 @@ export default function App() {
           <div className="editor-first"><Identity {...props} selectClass={selectClass} /><Attributes {...props} /></div>
           <aside className="editor-aside" aria-label={t('Resumo da criação', 'Creation summary')}>
             <details className="editor-overview" open={!narrowSheet}>
-              <summary>{t('Resumo da ficha', 'Sheet summary')}</summary>
+              <summary>{t('Resumo Da Ficha', 'Sheet Summary')}</summary>
               <section aria-labelledby="editor-summary">
-                <h2 id="editor-summary">{t('Resumo da ficha', 'Sheet summary')}</h2>
+                <h2 id="editor-summary">{t('Resumo Da Ficha', 'Sheet Summary')}</h2>
                 <ResourceStrip sheet={sheet} />
               </section>
             </details>
@@ -566,7 +566,7 @@ export default function App() {
       onTransitionExited={() => {
         if (state === initialDecisions) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
       }}>
-      <DialogTitle id="reset-draft-title">{t('Apagar a ficha?', 'Clear the character sheet?')}</DialogTitle>
+      <DialogTitle id="reset-draft-title">{t('Apagar A Ficha?', 'Clear The Character Sheet?')}</DialogTitle>
       <DialogContent>
         <p id="reset-draft-description">{t('As escolhas e as perícias fixadas serão apagadas deste navegador. A ficha voltará em branco.',
           'Your choices and pinned skills will be cleared from this browser. You will return to a blank sheet.')}</p>

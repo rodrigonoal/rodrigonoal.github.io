@@ -1,4 +1,5 @@
 import classReference from '../catalog/class-reference.json'
+import { titleCase } from '../catalog/editorial-names'
 import { startingPacks } from '../catalog/gear'
 import type { HeroClass } from '../catalog/people'
 import { coin, money, skills, stats } from '../domain/choices'
@@ -63,7 +64,7 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
     const note = initial && advancementNotes[initial.id]
     return {
       levels: feature.levels,
-      title: t(initial?.name ?? feature.title ?? feature.name, feature.name),
+      title: titleCase(t(initial?.name ?? feature.title ?? feature.name, feature.name)),
       description: t(initial ? [initial.text, note].filter(Boolean).join(' ') : feature.pt ?? feature.en, feature.en),
     }
   })
@@ -101,7 +102,7 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
       )}</p>
     </section>
     <section>
-      <h3>{t('Habilidades de classe', 'Class features')}</h3>
+      <h3>{t('Habilidades De Classe', 'Class Features')}</h3>
       <dl className="reference-abilities">
         {features.map(({ levels, title, description }) => <div key={title}>
           <dt>{title} <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>

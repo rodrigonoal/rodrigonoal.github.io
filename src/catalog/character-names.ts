@@ -1,4 +1,5 @@
 import type { CharacterGender } from '../domain/choices'
+import { nameInLanguage } from './editorial-names'
 import { ancestries, classes, perks } from './people'
 
 const masculine: Readonly<Record<string, string>> = { witch: 'Bruxo' }
@@ -38,5 +39,5 @@ export function namedForCharacter<T extends NamedEntry>(entry: T | undefined, ge
 export const englishPeopleNames = new Map([
   ...[...ancestries, ...classes].flatMap((entry) => [entry.name, characterName(entry, 'masculine'), characterName(entry, 'feminine')]
     .map((name) => [name, entry.original] as const)),
-  ...perks.map(({ name, original }) => [name, original] as const),
+  ...perks.map((entry) => [entry.name, nameInLanguage(entry, true)] as const),
 ])

@@ -1,4 +1,5 @@
 import { preferredAttackSkill } from '../domain/gear'
+import { titleCase } from '../catalog/editorial-names'
 import { formatDistance } from '../sheet/distance'
 import type { SheetPayload } from './sheet'
 
@@ -15,7 +16,8 @@ type AttackRow = {
 export function combatOverview(sheet: SheetPayload) {
   const english = sheet.idioma === 'en'
   const distance = (feet: number) => formatDistance(feet, english, true)
-  const attacks = [...sheet.combate.ataques].sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
+  const attacks = sheet.combate.ataques.map((attack) => ({ ...attack, name: titleCase(attack.name) }))
+    .sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
   const rows: AttackRow[] = attacks.map((attack) => {
     const check = preferredAttackSkill(attack.skills)
     return {
@@ -40,7 +42,7 @@ export function combatOverview(sheet: SheetPayload) {
   const casts = [...new Set(sheet.magia?.feiticos.flatMap(({ conjuracoes }) =>
     conjuracoes.map(({ name, difficulty }) => `${name} ${difficulty ?? '—'}`),
   ))]
-  if (casts.length) rows.push({ name: english ? 'Magic' : 'Magia', check: casts.join(' / ') })
+  if (casts.length) rows.push({ name: english ? 'Cast' : 'Conjurar', check: casts.join(' / ') })
 
   return { attacks, rows }
 }

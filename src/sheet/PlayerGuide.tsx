@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { LibraryBig, List, Search, X } from 'lucide-react'
 import { glossary } from '../catalog/glossary'
+import { titleCase } from '../catalog/editorial-names'
 import { deliveries } from '../catalog/magic'
 import { englishSkills, englishStats } from '../catalog/locale'
 import { playerGuide } from '../catalog/player-guide'
@@ -50,6 +51,7 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
   const searching = words.length > 0
   const results = (english ? englishPlayerGuide : playerGuide).map((category) => ({
     ...category,
+    title: titleCase(category.title),
     topics: category.topics.filter(({ id }) => words.every((word) => contains(`${ptSearch.get(id)} ${enSearch.get(id)}`, word))),
   })).filter((category) => category.topics.length > 0)
   const count = results.reduce((total, category) => total + category.topics.length, 0)
@@ -91,7 +93,7 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
           <h2 id={`guia-${id}-heading`}>{title}</h2>
           <div className="guide-topics">
             {topics.map(({ id, title, paragraphs, pages }) => <details className="reference guide-topic" key={`${id}-${searching}`} open={searching}>
-              <summary>{title}</summary>
+              <summary>{titleCase(title)}</summary>
               <div className="guide-text">
                 {id === 'tempo' && <TimeUnits />}
                 {id === 'deslocar' && <BaseSpeeds />}
@@ -100,7 +102,7 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
                 {(id === 'entrega' ? paragraphs.slice(deliveries.length) : paragraphs).map((paragraph, index) => (
                   typeof paragraph === 'string' ? <p key={index}>{emphasize(paragraph)}</p>
                     : <div className="guide-rule" key={index}>
-                      <h3>{paragraph.heading}</h3>
+                      <h3>{titleCase(paragraph.heading)}</h3>
                       <p>{emphasize(paragraph.text)}</p>
                       {paragraph.items && <ul>{paragraph.items.map((item) => <li key={item}>{emphasize(item)}</li>)}</ul>}
                     </div>

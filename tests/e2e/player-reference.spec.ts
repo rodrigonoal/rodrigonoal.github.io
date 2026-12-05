@@ -65,13 +65,13 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     await expect(page.getByRole('button', { name: 'Distribuir atributos' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
-    await page.getByText('Conjuração, Concentração e Formas de Entrega', { exact: true }).click()
+    await page.getByText('Conjuração, Concentração E Formas De Entrega', { exact: true }).click()
     const castingHelp = page.locator('.casting-guidance')
     await castingHelp.getByRole('button', { name: 'Foco', exact: true }).first().click()
     const trinketHelp = page.getByRole('dialog', { name: 'Foco', exact: true })
     await expect(trinketHelp).toContainText('duas mãos livres')
     await trinketHelp.getByRole('button', { name: 'Fechar' }).click()
-    await page.getByText('Exemplos de Focos', { exact: true }).click()
+    await page.getByText('Exemplos De Focos', { exact: true }).click()
     await expect(castingHelp.getByRole('button', { name: /^Rolar d20 · Foco/ })).toHaveCount(4)
     await setDice(page, 20, [20])
     await castingHelp.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click()
@@ -175,13 +175,15 @@ test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurad
     await elfSkill.selectOption('survival')
     await page.locator('#ancestryTraining').selectOption('survival')
     await chooseCatalog(page, 'spell-elf', 'guide')
-    const magicRow = page.locator('#combate').getByRole('row').filter({ hasText: 'Magia' })
-    await expect(magicRow).toHaveCount(1)
-    await expect(magicRow).toContainText('Conjurar feitiço 8')
+    const castRow = page.locator('#combate').getByRole('row').filter({
+        has: page.getByRole('rowheader', { name: 'Conjurar', exact: true }),
+    })
+    await expect(castRow).toHaveCount(1)
+    await expect(castRow).toContainText('Sobrevivência 8')
     await chooseCatalog(page, 'heroClass', 'wizard')
     await expect(elfSkill).toHaveCount(0)
-    await expect(magicRow).toContainText('Conjurar feitiço 12')
-    await page.locator('#magia .known-spells summary').getByText('Marca mística', { exact: true }).click()
+    await expect(castRow).toContainText('Arcanismo 12')
+    await page.locator('#magia .known-spells summary').getByText('Marca Mística', { exact: true }).click()
     await expect(page.locator('#magia .known-spells')).not.toContainText('Dificuldade')
 })
 
@@ -194,7 +196,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		page.getByRole('button', { name: 'PT — Português', exact: true }),
 	).toHaveAttribute('aria-pressed', 'true');
 	await expect(
-		page.getByRole('heading', { name: 'Recursos e Resistências' }),
+		page.getByRole('heading', { name: 'Recursos E Resistências' }),
 	).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Fortitude/ }),
@@ -221,7 +223,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		const description = page.locator('#class-help');
 		await expect(
 			description.getByRole('img', {
-				name: `Complexidade ${value} de 5`,
+				name: `Dificuldade de jogar · ${value} de 5`,
 			}),
 		).toBeVisible();
 		await expect(description.locator('[data-filled="true"]')).toHaveCount(
@@ -241,7 +243,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		page
 			.locator('.choice-description')
 			.filter({ hasText: 'O paladino' })
-			.getByRole('img', { name: 'Complexidade 3 de 5' }),
+			.getByRole('img', { name: 'Dificuldade de jogar · 3 de 5' }),
 	).toBeVisible();
 	await page
 		.getByRole('button', { name: 'EN — English', exact: true })
@@ -264,7 +266,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		page
 			.locator('.choice-description')
 			.filter({ hasText: 'The revelator' })
-			.getByRole('img', { name: 'Complexity 3 of 5' }),
+			.getByRole('img', { name: 'Class difficulty · 3 of 5' }),
 	).toBeVisible();
 });
 
@@ -401,7 +403,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await context.setOffline(true);
 	const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
 	await expect(navigation.getByRole('link')).toHaveText([
-		'Ficha', 'Guia do Jogador', 'Referência', 'Sobre',
+		'Ficha', 'Guia Do Jogador', 'Referência', 'Sobre',
 	]);
 	const aboutLink = navigation.getByRole('link', { name: 'Sobre', exact: true });
 	await aboutLink.press('Enter');
@@ -416,7 +418,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		about.getByRole('link', { name: 'Livro oficial na Land of the Blind' }),
 	).toHaveAttribute('href', 'https://landoftheblind.myshopify.com/');
 	const guideLink = page.getByRole('link', {
-		name: 'Guia do Jogador',
+		name: 'Guia Do Jogador',
 		exact: true,
 	});
 	await guideLink.focus();
@@ -424,7 +426,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const guide = page.getByRole('main');
 	await expect(guide).toBeFocused();
 	await expect(
-		guide.getByRole('heading', { name: 'Guia do Jogador' }),
+		guide.getByRole('heading', { name: 'Guia Do Jogador' }),
 	).toBeVisible();
 	await expect(guide.getByRole('heading', { name: 'Sobre Vagabond' })).toHaveCount(0);
 	const ruleHeadings = guide.getByRole('heading', { level: 2 });
@@ -450,16 +452,16 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const search = guide.getByRole('searchbox', { name: 'Buscar regras' });
 	await search.fill('critico dificuldade');
 	await expect(
-		guide.getByText('Testes, dificuldade e críticos', { exact: true }),
+		guide.getByText('Testes, Dificuldade E Críticos', { exact: true }),
 	).toBeVisible();
 	await expect(guide.getByText(/20 natural é um crítico/)).toBeVisible();
 	const critBenefits = guide.locator('.guide-rule').filter({
-		has: page.getByRole('heading', { name: 'Benefício do crítico' }),
+		has: page.getByRole('heading', { name: 'Benefício Do Crítico' }),
 	});
 	await expect(critBenefits.getByRole('listitem')).toHaveCount(3);
 	await search.fill('Hinder');
 	await expect(
-		guide.getByText('Vantagem e Desvantagem', { exact: true }),
+		guide.getByText('Vantagem E Desvantagem', { exact: true }),
 	).toBeVisible();
 	const modifiers = guide
 		.locator('.guide-text p')
@@ -472,7 +474,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(guide.getByText(/Com duas Vantagens e uma Desvantagem/)).toBeVisible();
 	await search.fill('Trinket');
 	await expect(
-		guide.getByText('Foco de conjuração', { exact: true }),
+		guide.getByText('Foco De Conjuração', { exact: true }),
 	).toBeVisible();
 	await expect(
 		guide
@@ -486,7 +488,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toContainText('instrumento musical');
 	await search.fill('Concentracao');
 	await expect(
-		guide.getByText('Concentração, duração e efeitos contínuos', {
+		guide.getByText('Concentração, Duração E Efeitos Contínuos', {
 			exact: true,
 		}),
 	).toBeVisible();
@@ -517,13 +519,13 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(guide.getByText(/sete flechas/)).toBeVisible();
 	await search.fill('Mana Max por Feitico');
 	await expect(
-		guide.getByText('Mana, limite e amplificação', { exact: true }),
+		guide.getByText('Mana, Limite E Amplificação', { exact: true }),
 	).toBeVisible();
 	await search.fill('1d6!');
 	await expect(guide.getByText(/Em 1d6!,/)).toBeVisible();
 	await search.fill('ganhar xp ou seguir o destino');
 	const sessionXp = guide.locator('.guide-rule').filter({
-		has: page.getByRole('heading', { name: 'XP da sessão' }),
+		has: page.getByRole('heading', { name: 'XP Da Sessão' }),
 	});
 	await expect(sessionXp.getByRole('listitem')).toHaveCount(6);
 	await search.fill('zzzz-sem-regra');
@@ -555,7 +557,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	});
 	await expect(englishSearch).toHaveValue('Fadiga');
 	await expect(
-		guide.getByText('Rest, Breather and Fatigue', { exact: true }),
+		guide.getByText('Rest, Breather And Fatigue', { exact: true }),
 	).toBeVisible();
 	await englishSearch.fill('Casting Trinkets');
 	await expect(guide.getByText(/Cast with both hands free/)).toBeVisible();

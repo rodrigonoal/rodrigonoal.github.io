@@ -1,4 +1,5 @@
 import { glossary } from '../catalog/glossary';
+import { perkTitles } from '../catalog/editorial-names';
 import { alchemyItems } from '../catalog/magic';
 import { deriveAbilities } from './abilities';
 import { baseMovement, deriveGear } from './gear';
@@ -173,7 +174,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		reflexNotes.push('Role dois d20 e use o maior resultado.');
 	if (countPerk('skirmisher'))
 		reflexNotes.push(
-			`Escaramuçador reduz a penalidade de armadura em até ${countPerk('skirmisher')}.`,
+			`${perkTitles.skirmisher} reduz a penalidade de armadura em até ${countPerk('skirmisher')}.`,
 		);
 
 	const formulas = [];

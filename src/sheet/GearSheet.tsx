@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
+import { titleCase } from '../catalog/editorial-names'
 import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties } from '../catalog/gear'
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems, alchemyUseRules } from '../catalog/magic'
@@ -263,18 +264,17 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
   const attacks = [...gear.attacks].sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
   const badMedicine = sheet.heroClass?.id === 'gunslinger' ? Math.floor((sheet.level + 2) / 4) : 0
   const attackName = (attack: GearAttack) => {
-    if (!english) return attack.name
+    if (!english) return titleCase(attack.name)
     if (attack.id === 'unarmed') return 'Unarmed'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
-    if (!weapon) return attack.name
+    if (!weapon) return titleCase(attack.name)
     const { line, copy } = weapon
-    return `${line.item.original}${line.quantity > 1 ? ` (${copy})` : ''}`
+    return `${displayName(language, line.item)}${line.quantity > 1 ? ` (${copy})` : ''}`
   }
   const properties = language === 'en' ? weaponPropertiesEn : weaponProperties
   const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
-  const magic = t('Magia', 'Magic')
-  const castSpell = t('Conjurar feitiço', 'Cast spell')
-  const magicCheck = casting && <div>{castSpell} <strong>{casting.difficulty ?? '—'}</strong></div>
+  const castTitle = t('Conjurar', 'Cast')
+  const castingCheck = casting && <div>{english ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></div>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
@@ -323,9 +323,9 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
       </li>}
-      {magicCheck && <li className="play-attack-magic">
-        <div className="play-attack-profile"><h3>{magic}</h3></div>
-        <div className="play-attack-checks play-magic-checks">{magicCheck}</div>
+      {castingCheck && <li className="play-attack-magic">
+        <div className="play-attack-profile"><h3>{castTitle}</h3></div>
+        <div className="play-attack-checks play-magic-checks">{castingCheck}</div>
       </li>}
     </ul> : <div className="attack-table-scroll" role="region" aria-label={t('Especificações dos ataques', 'Attack specifications')} tabIndex={0}>
       <table className="attack-table" aria-label={t('Ataques disponíveis', 'Available attacks')}>
@@ -351,9 +351,9 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
             <td>{breathRange}</td><td>—</td>
             <td>{breathCheck}</td><td>—</td>
           </tr>}
-          {magicCheck && <tr>
-            <th scope="row">{magic}</th>
-            <td colSpan={4} /><td>{magicCheck}</td><td />
+          {castingCheck && <tr>
+            <th scope="row">{castTitle}</th>
+            <td colSpan={4} /><td>{castingCheck}</td><td />
           </tr>}
         </tbody>
       </table>

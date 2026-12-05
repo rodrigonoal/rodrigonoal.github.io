@@ -15,6 +15,7 @@ import type { Perk } from '../catalog/people'
 import { classHelp, describeAncestry, describeClass } from '../catalog/people-help'
 import { characterName } from '../catalog/character-names'
 import { creatureProfiles, eligibleCreature } from '../catalog/creature-profiles'
+import { titleCase } from '../catalog/editorial-names'
 import { creatureActions } from '../catalog/creature-actions'
 import { englishPeopleText } from '../catalog/people-en'
 import { effectsOfSpell, spellEffects } from '../catalog/spell-effects'
@@ -211,10 +212,10 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }).filter(({ entry, description, metadata }) => matches([entry.name, entry.original, description, metadata]))
     .sort((a, b) => compare(a.name, b.name)) : []
   const classResults = catalog === 'classes' ? classes.map((entry) => ({
-    entry, title: characterName(entry, gender, english), preview: describeClass(entry, gender, english),
+    entry, title: titleCase(characterName(entry, gender, english)), preview: describeClass(entry, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
-    entry, title: characterName(entry, gender, english), preview: describeAncestry(entry.id, gender, english),
+    entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry.id, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) =>
     eligibleCreature(entry, creatureUse, Infinity)

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { nameInLanguage } from '../../src/catalog/editorial-names'
 import { alchemyItems, spells } from '../../src/catalog/magic'
 import { perks } from '../../src/catalog/people'
 import { chooseCatalog } from './catalog'
@@ -18,9 +19,9 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   const list = main.getByRole('list', { name: 'Feitiços' })
   expect(spells).toHaveLength(59)
   expect(await list.locator('.reference-card-title').allTextContents()).toEqual(
-    spells.map(({ name }) => name).sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    spells.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
-  for (const name of ['Rajada Cromática', 'Hidrocinese', 'Calmaria', 'Gás Tóxico', 'Teletransporte', 'Quebrar feitiço']) {
+  for (const name of ['Rajada Cromática', 'Hidrocinese', 'Calmaria', 'Gás Tóxico', 'Teletransporte', 'Quebrar Feitiço']) {
     await expect(list.getByRole('heading', { name, exact: true })).toBeVisible()
   }
   await expect(list.getByText('Sem base de dano', { exact: true })).toHaveCount(0)
@@ -72,20 +73,23 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   const perkList = main.getByRole('list', { name: 'Talentos' })
   expect(perks).toHaveLength(109)
   expect(await perkList.locator('.reference-card-title').allTextContents()).toEqual(
-    perks.map(({ name }) => name).sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    perks.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
+  await expect(perkList.getByRole('heading', { name: 'Animador De Objetos', exact: true })).toBeVisible()
   await expect(perkList.locator('.reference-title-line .rule-markers > [role="img"]:first-child')).toHaveCount(perks.length)
-  const ritualDagger = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Adaga ritual', exact: true }) })
+  const ritualDagger = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Adaga Ritual', exact: true }) })
   await expect(ritualDagger.getByRole('img', { name: 'Conjuração e efeitos mágicos' })).toBeVisible()
   await expect(ritualDagger.getByRole('img')).toHaveCount(1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(perkList.getByRole('heading', { name: 'Magia divina', exact: true })).toHaveCount(0)
-  await expect(perkList.getByRole('heading', { name: 'Mago de Batalha', exact: true })).toBeVisible()
+  await expect(perkList.getByRole('heading', { name: 'Magia Divina', exact: true })).toHaveCount(0)
+  await expect(perkList.getByRole('heading', { name: 'Mago De Batalha', exact: true })).toBeVisible()
   const perkSearch = main.getByRole('searchbox', { name: 'Buscar talentos' })
   await perkSearch.fill('Lâmina arcana')
-  await expect(perkList.getByRole('heading', { name: 'Mago de Batalha', exact: true })).toHaveCount(1)
+  await expect(perkList.getByRole('heading', { name: 'Mago De Batalha', exact: true })).toHaveCount(1)
+  await perkSearch.fill('Escaramuçador')
+  await expect(perkList.getByRole('heading', { name: 'Mobilidade Tática', exact: true })).toBeVisible()
   await perkSearch.fill('Guiar')
-  await expect(perkList.getByRole('heading', { name: 'Guia infalível', exact: true })).toHaveCount(1)
+  await expect(perkList.getByRole('heading', { name: 'Guia Infalível', exact: true })).toHaveCount(1)
   await perkSearch.fill('PROTECAO')
   const abjurer = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Abjurador', exact: true }) })
   await expect(abjurer.getByRole('img').nth(0)).toHaveAccessibleName('Defesa, cura e proteção')
@@ -96,7 +100,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(perkPanel.getByText('Feitiço: Escudo Arcano', { exact: false })).toBeVisible()
   await perkPanel.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(perkPanel).toHaveCount(0)
-  await expect(perkList.getByRole('heading', { name: 'Sempre preparado', exact: true })).toHaveCount(0)
+  await expect(perkList.getByRole('heading', { name: 'Sempre Preparado', exact: true })).toHaveCount(0)
   await expect(main.getByRole('group', { name: 'Filtros da referência' }).getByRole('combobox')).toHaveCount(3)
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
@@ -136,13 +140,13 @@ test('combina a busca com filtros de dano, efeito e pré-requisitos', async ({ p
   await training.selectOption('craft')
   await stat.selectOption('reason')
   await expect(result('Arqueólogo')).toBeVisible()
-  await expect(result('Sempre preparado')).toHaveCount(0)
+  await expect(result('Sempre Preparado')).toHaveCount(0)
   await main.getByRole('button', { name: 'Limpar filtros' }).click()
   await spell.selectOption('ward')
   await expect(result('Abjurador')).toBeVisible()
-  await expect(result('Sempre preparado')).toHaveCount(0)
+  await expect(result('Sempre Preparado')).toHaveCount(0)
   await spell.selectOption('creates-object')
-  await expect(result('Arma instantânea')).toBeVisible()
+  await expect(result('Arma Instantânea')).toBeVisible()
   await expect(result('Abjurador')).toHaveCount(0)
 })
 
@@ -155,6 +159,7 @@ test('abre talentos por link direto no celular e traduz a consulta ao alternar i
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(main.getByRole('heading', { name: 'Perks', level: 1 })).toBeVisible()
+  await expect(main.getByRole('heading', { name: 'Arcane Artisan', exact: true })).toBeVisible()
   const abjurer = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Abjurer', exact: true }) })
   await abjurer.getByRole('button', { name: 'Read perk Abjurer' }).click()
   const panel = page.getByRole('dialog', { name: 'Abjurer' })
@@ -178,15 +183,15 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   const card = (name: string) => cards.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  await expect(card('Fogo alquímico').getByRole('img', { name: 'Dano: Fogo · d6', exact: true })).toHaveText('d6')
+  await expect(card('Fogo Alquímico').getByRole('img', { name: 'Dano: Fogo · d6', exact: true })).toHaveText('d6')
   await expect(card('Azoto Frígido').getByRole('img', { name: 'Dano: Frio · d6', exact: true })).toBeVisible()
-  await expect(card('Cápsula elétrica').getByRole('img', { name: 'Dano: Choque · d6', exact: true })).toBeVisible()
-  await expect(card('Veneno básico').getByRole('img', { name: 'Dano da condição: Veneno · Cd4', exact: true })).toBeVisible()
-  await expect(card('Poção de Cura I').getByRole('img', { name: 'Recupera PV', exact: true })).toBeVisible()
-  await expect(card('Poção de Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
-  await expect(card('Poção de Resistência a Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
-  await expect(card('Bolsa de Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
-  await expect(card('Bolsa de Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
+  await expect(card('Cápsula Elétrica').getByRole('img', { name: 'Dano: Choque · d6', exact: true })).toBeVisible()
+  await expect(card('Veneno Básico').getByRole('img', { name: 'Dano da condição: Veneno · Cd4', exact: true })).toBeVisible()
+  await expect(card('Poção De Cura I').getByRole('img', { name: 'Recupera PV', exact: true })).toBeVisible()
+  await expect(card('Poção De Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
+  await expect(card('Poção De Resistência A Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
+  await expect(card('Bolsa De Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
+  await expect(card('Bolsa De Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
 
   const filters = main.getByRole('button', { name: 'Filtros', exact: true })
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
@@ -196,15 +201,15 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await main.getByRole('combobox', { name: 'Valor máximo' }).selectOption('5000')
   await filters.press('Enter')
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
-  await expect(cards.getByRole('heading', { name: 'Ácido básico', exact: true })).toBeVisible()
-  await expect(cards.getByRole('heading', { name: 'Ácido de lodo verde', exact: true })).toHaveCount(0)
+  await expect(cards.getByRole('heading', { name: 'Ácido Básico', exact: true })).toBeVisible()
+  await expect(cards.getByRole('heading', { name: 'Ácido De Lodo Verde', exact: true })).toHaveCount(0)
   const search = main.getByRole('searchbox', { name: 'Buscar itens alquímicos' })
   await search.fill('acido desfolhante')
   await expect(cards.getByRole('listitem')).toHaveCount(1)
-  const read = cards.getByRole('button', { name: 'Ler item alquímico Ácido desfolhante' })
+  const read = cards.getByRole('button', { name: 'Ler item alquímico Ácido Desfolhante' })
   await expect(read).toHaveAccessibleDescription(/Dano: Ácido · d6/)
   await read.click()
-  const panel = page.getByRole('dialog', { name: 'Ácido desfolhante' })
+  const panel = page.getByRole('dialog', { name: 'Ácido Desfolhante' })
   await expect(panel.getByText('Dano: Ácido · d6', { exact: true })).toBeVisible()
   await expect(panel).toContainText('0,3 metros de diâmetro com 2,5 cm de profundidade')
   await expect(panel).toHaveCSS('width', '320px')

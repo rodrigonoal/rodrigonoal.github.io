@@ -1,5 +1,5 @@
 import { Dices } from 'lucide-react'
-import { perkTitles, traitTitles } from '../catalog/editorial-names'
+import { perkTitles, titleCase, traitTitles } from '../catalog/editorial-names'
 import classReference from '../catalog/class-reference.json'
 import { rolledAncestry, rolledClass } from '../catalog/creation-rolls'
 import { draconicElements, elementName, traitText } from '../catalog/draconic'
@@ -80,7 +80,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
     <div className="field-grid identity-choices">
       <div>
         <SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
-          options={ancestries.map((entry) => ({ id: entry.id, name: characterName(entry, gender, english) }))}
+          options={ancestries.map((entry) => ({ id: entry.id, name: titleCase(characterName(entry, gender, english)) }))}
           onChange={(id) => change({ ancestry: id })} descriptionId={ancestry ? 'ancestry-help' : undefined}
           roll={{ dice: 'd66', option: rolledAncestry }} />
         {ancestry && <div className="choice-description" id="ancestry-help">
@@ -95,7 +95,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       </div>
       <div>
         <SelectField id="heroClass" label={t('Classe', 'Class')} value={state.heroClass} options={classes.map((entry) => ({
-          id: entry.id, name: characterName(entry, gender, english), indicators: <ClassIndicators entry={entry} />,
+          id: entry.id, name: titleCase(characterName(entry, gender, english)), indicators: <ClassIndicators entry={entry} />,
         }))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined}
           roll={{ dice: 'd66', option: rolledClass }} />
         {heroClass && <div className="choice-description" id="class-help">
@@ -260,7 +260,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
       'Well-Versed waives perk stat prerequisites.',
     )}</p>}
     {sheet.objectRulingCandidates.length > 0 && <details className="reference">
-      <summary>{t('Arma instantânea · decisão da mesa', 'Instant Weapon · GM ruling')}</summary>
+      <summary>{t('Arma Instantânea · Decisão Da Mesa', 'Instant Weapon · GM Ruling')}</summary>
       {sheet.objectRulingCandidates.map(({ entry: spell, pt, en }) => {
         const key = `object-spell-${spell.id}`
         return <div key={key} className="catalog-description">
@@ -314,7 +314,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               </div>
             </details>}
           </div>
-          {entry && decision && entry.choice === 'spell' && <SpellPicker id={`perk-spell-${slot.id}`} label={t(`Feitiço de ${perkTitles['magical-secret']}`, 'Magical Secret spell')} value={decision.variant ?? ''}
+          {entry && decision && entry.choice === 'spell' && <SpellPicker id={`perk-spell-${slot.id}`} label={t(`Feitiço de ${titleCase(perkTitles['magical-secret'])}`, 'Magical Secret spell')} value={decision.variant ?? ''}
             available={(spell) => !sheet.spells.some(({ entry }) => entry.id === spell.id) || spell.id === sheet.heroClass?.casting?.requiredSpell}
             canRoll={(spell) => !assignedSpells.has(spell.id)}
             onChange={(id) => setPerk(slot.id, { ...decision, variant: id || undefined })} />}

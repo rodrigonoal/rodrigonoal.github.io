@@ -1109,7 +1109,7 @@ it('Segredo da Mana acrescenta reserva e limite a um feitiço élfico existente'
 	expect(payload.recursos.limiteDeConjuracao).toBe(1);
 });
 
-it('fonte de ancestralidade, duas ocorrências escolhidas e penalidade de armadura de Escaramuçador', () => {
+it('fonte de ancestralidade, duas ocorrências escolhidas e penalidade de armadura de Mobilidade Tática', () => {
 	const halfling = reference.ancestries.find(({ id }) => id === 'halfling')!;
 	const bard = reference.classes.find(({ id }) => id === 'bard')!;
 	const state = complete(halfling, bard, 4, false);

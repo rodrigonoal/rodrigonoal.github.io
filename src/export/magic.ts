@@ -1,4 +1,4 @@
-import { classFeatureTitles, perkTitles, traitTitles } from '../catalog/editorial-names'
+import { classFeatureTitles, nameInLanguage, perkTitles, traitTitles } from '../catalog/editorial-names'
 import { alchemyItemUse, alchemyRules, castingLimitReference, castingRules, deliveries, spellReferences, trinketRules } from '../catalog/magic'
 import {
   englishAlchemyItems, englishAlchemyItemUse, englishAlchemyRules, englishCastingRules, englishDeliveries,
@@ -36,9 +36,9 @@ export function exportMagic(sheet: Character, english: boolean) {
   if (sheet.overlapRuling === 'class-and-elf-replacement') redundancy = redundancyNotes.replaceBoth
   const magic = sheet.spells.length ? {
     feiticos: sheet.spells.map(({ entry, source, casts, temporary }) => {
-      const { original, page: _page, aliases: _aliases, ...publicSpell } = entry
+      const { original: _original, page: _page, aliases: _aliases, ...publicSpell } = entry
       return {
-        ...publicSpell, ...(english ? { ...englishSpells[entry.id], name: original } : {}),
+        ...publicSpell, ...(english ? englishSpells[entry.id] : {}), name: nameInLanguage(entry, english),
         origem: sourceName(source),
         ...(temporary && { temporario: true }),
         conjuracoes: casts.map((cast) => english
@@ -65,7 +65,8 @@ export function exportMagic(sheet: Character, english: boolean) {
       const enKind = formula.kind && englishAlchemyItemUse[formula.kind]
       return {
         ...formula,
-        ...(english ? { name: original, kind: enKind && enKind.name, description: englishAlchemyItems[formula.id] } : {}),
+        name: nameInLanguage({ ...formula, original }, english),
+        ...(english ? { kind: enKind && enKind.name, description: englishAlchemyItems[formula.id] } : {}),
         valor: money(formula.price, english),
         custoEmMateriaisCobre: 500,
         requisito: english ? 'Equipped Alchemy Tools' : 'Ferramentas de alquimia equipadas',

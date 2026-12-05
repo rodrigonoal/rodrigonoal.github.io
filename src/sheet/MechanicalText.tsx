@@ -4,6 +4,7 @@ import Popover from '@mui/material/Popover'
 import { weaponProperties } from '../catalog/gear'
 import { weaponPropertiesEn } from '../catalog/gear-en'
 import { glossary } from '../catalog/glossary'
+import { titleCase } from '../catalog/editorial-names'
 import { playerGuide } from '../catalog/player-guide'
 import { englishPlayerGuide } from '../catalog/player-guide-en'
 import { statusRules } from '../catalog/status'
@@ -58,7 +59,7 @@ export function MechanicalText({ text }: { text: string }) {
       anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}>
       <div className="mechanic-popover-title">
-        <h3>{topic?.title ?? active.word}</h3>
+        <h3>{titleCase(topic?.title ?? active.word)}</h3>
         <Button size="small" onClick={() => setActive(undefined)} autoFocus>{t('Fechar', 'Close')}</Button>
       </div>
       {topic?.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}

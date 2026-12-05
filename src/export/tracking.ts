@@ -1,4 +1,5 @@
 import { creatureProfiles } from '../catalog/creature-profiles'
+import { nameInLanguage } from '../catalog/editorial-names'
 import { spellById } from '../domain/abilities'
 import type { SheetTracking } from '../domain/sheet-tracking'
 
@@ -13,9 +14,9 @@ const recordLabels: Record<string, readonly [string, string]> = {
   'hunters-mark': ['Marca do caçador', 'Hunter’s Mark'],
   hex: ['Maldição ativa', 'Active Hex'],
   moxie: ['Coragem · Cd atual', 'Moxie · current Cd'],
-  companion: ['Companheiro animal', 'Animal Companion'],
+  companion: ['Companheiro Animal', 'Animal Companion'],
   familiar: ['Familiar', 'Familiar'],
-  'companion-profile': ['Perfil do companheiro animal', 'Animal Companion profile'],
+  'companion-profile': ['Perfil Do Companheiro Animal', 'Animal Companion Profile'],
   'familiar-profile': ['Perfil do familiar', 'Familiar profile'],
   'summon-profile': ['Perfil da invocação', 'Summon profile'],
   'reanimated-profile': ['Perfil da criatura reanimada', 'Reanimated creature profile'],
@@ -33,11 +34,11 @@ export function trackingFacts(tracking: SheetTracking | undefined, english: bool
   const name = (id: string) => recordLabels[id]?.[index] ?? (english ? 'Character record' : 'Registro do personagem')
   const spellName = (id: string) => {
     const spell = spellById.get(id)
-    return spell && (english ? spell.original : spell.name)
+    return spell && nameInLanguage(spell, english)
   }
   const notes = Object.entries(tracking?.details ?? {}).filter(([, value]) => value.trim()).map(([id, value]) => {
     const creature = id === 'beast-form' || id.endsWith('-profile') ? creatureProfiles.find((entry) => entry.id === value) : undefined
-    const displayed = creature ? (english ? creature.original : creature.name) : id === 'imbued-spell' ? spellName(value) ?? value : value
+    const displayed = creature ? nameInLanguage(creature, english) : id === 'imbued-spell' ? spellName(value) ?? value : value
     return { id, nome: name(id), valor: displayed }
   })
   const counters = Object.entries(tracking?.counters ?? {}).map(([id, value]) => ({ id, nome: name(id), valor: value }))

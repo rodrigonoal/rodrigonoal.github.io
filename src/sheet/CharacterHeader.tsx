@@ -16,7 +16,7 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
   const language = useLanguage()
   const nameId = useId()
   const name = state.name.trim()
-  const title = name || t('Novo personagem', 'New character')
+  const title = name || t('Novo Personagem', 'New Character')
   const initials = name ? name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase() : 'V'
   const ancestry = sheet.ancestry && draconicName(displayName(language, sheet.ancestry), sheet.draconicElement, language === 'en')
   const characterClass = sheet.heroClass && displayName(language, sheet.heroClass)

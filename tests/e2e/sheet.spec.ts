@@ -375,13 +375,13 @@ test.describe('Ficha com toque', () => {
 		await expect(combatSpeed).toHaveText('12 m');
 		await expect(crawl).toHaveText('31,5 m');
 		await expect(movement.getByText('21 quadrados', { exact: true })).toBeVisible();
-		await expect(travel).toHaveText('8 mi');
+		await expect(travel).toHaveText('16 km');
 		await buy(page, 'heavy-armor');
 		await page.locator('#compras summary').first().click();
 		await page.locator('#armor').selectOption('heavy-armor');
 		await expect(combatSpeed).toHaveText('0 m');
 		await expect(page.locator('.speed-condition')).toHaveText('Contido');
-		await expect(travel).toHaveText('0 mi');
+		await expect(travel).toHaveText('0 km');
 		const reflex = page.getByRole('button', { name: 'Reflexos 10' });
 		await reflex.tap();
 		const tooltip = page.getByRole('tooltip');
@@ -410,11 +410,12 @@ test.describe('Ficha com toque', () => {
 		await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 		await expect(combatSpeed).toHaveText('0 m');
 		await expect(crawl).toBeVisible();
-		await expect(travel).toHaveText('0 mi');
+		await expect(travel).toHaveText('0 km');
 		await page
 			.getByRole('button', { name: 'EN — English', exact: true })
 			.click();
 		await expect(combatSpeed).toHaveText('0 ft');
+		await expect(travel).toHaveText('0 mi');
 		await expect(movement.locator('dt')).toHaveText([
 			'Combat',
 			'Crawl',
@@ -565,7 +566,7 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 		0,
 	);
 	await page
-		.getByText('Arma instantânea · decisão da mesa', { exact: true })
+		.getByText('Arma Instantânea · Decisão Da Mesa', { exact: true })
 		.click();
 	await page.locator('#object-spell-aqua').selectOption('confirmed');
 	await talent.selectOption('instant-weapon');
@@ -592,12 +593,12 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
 		.fill('lodo verde');
 	await page
 		.getByRole('button', {
-			name: 'Ler item alquímico Ácido de lodo verde',
+			name: 'Ler item alquímico Ácido De Lodo Verde',
 			exact: true,
 		})
 		.click();
 	await expect(
-		page.getByRole('dialog', { name: 'Ácido de lodo verde' }),
+		page.getByRole('dialog', { name: 'Ácido De Lodo Verde' }),
 	).toContainText('5 o');
 	await page.keyboard.press('Escape');
 	await page.goBack();

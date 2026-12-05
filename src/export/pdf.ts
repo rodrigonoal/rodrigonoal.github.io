@@ -2,9 +2,10 @@ import pdfMake from 'pdfmake/build/pdfmake'
 import fonts from 'pdfmake/build/vfs_fonts'
 import type { Content, ContentCanvas, ContentTable, CustomTableLayout, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
 import grenze from '@fontsource/grenze/files/grenze-latin-600-normal.woff?url'
+import { titleCase } from '../catalog/editorial-names'
 import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
-import { distanceText, formatGridDistance } from '../sheet/distance'
+import { distanceText, formatGridDistance, formatTravelDistance } from '../sheet/distance'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -43,7 +44,7 @@ const resourceMarks = {
 
 function sectionBar(text: string, dark = false): ContentTable {
   return {
-    table: { widths: ['*'], body: [[{ text, style: 'section', color: dark ? paper : ink, fillColor: dark ? ink : sand }]] },
+    table: { widths: ['*'], body: [[{ text: titleCase(text), style: 'section', color: dark ? paper : ink, fillColor: dark ? ink : sand }]] },
     layout: { ...grid, paddingTop: () => 3, paddingBottom: () => 4 },
     headlineLevel: 1,
   }
@@ -103,7 +104,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   const english = sheet.idioma === 'en'
   const t = (pt: string, en: string) => english ? en : pt
   const { identidade, recursos, inventario, movimento, combate, magia, alquimia, habilidades } = sheet
-  const name = identidade.nome || t('Ficha de personagem', 'Character sheet')
+  const name = identidade.nome || t('Ficha De Personagem', 'Character Sheet')
   const prose = (value: string) => distanceText(value, english)
   const distance = (feet: number | null) => formatGridDistance(feet, english)
   const paragraph = (text: string): Content => ({ text: prose(text), style: 'paragraph', margin: [0, 3, 0, 4] })
@@ -121,7 +122,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   const detail = (title: string, paragraphs: (string | null | undefined)[], meta?: string): Content => ({
     unbreakable: true,
     stack: [
-      { text: title, style: 'entryTitle', headlineLevel: 1 },
+      { text: titleCase(title), style: 'entryTitle', headlineLevel: 1 },
       ...(meta ? [{ text: meta, style: 'entryMeta' }] : []),
       ...paragraphs.filter((text): text is string => Boolean(text)).map((text) => ({ text: prose(text), style: 'paragraph' })),
     ],
@@ -163,7 +164,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     stack: [sectionBar(t('Velocidades', 'Speed')), factRows([
       [t('Combate', 'Combat'), distance(movimento.efetivoPes)],
       [t('Exploração', 'Crawl'), distance(movimento.exploracaoPes)],
-      [t('Viagem', 'Travel'), movimento.viagemMilhasPorJornada === null ? null : `${movimento.viagemMilhasPorJornada} mi`],
+      [t('Viagem', 'Travel'), movimento.viagemMilhasPorJornada === null ? null : formatTravelDistance(movimento.viagemMilhasPorJornada, english)],
     ])],
   }
   const saves: Content = {
@@ -295,7 +296,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
 
   return {
     pageSize: 'A4', pageMargins: [margin, 35, margin, 39], language: sheet.idioma,
-    info: { title: `${name} · Vagabond`, subject: t('Ficha de personagem', 'Character sheet') },
+    info: { title: `${name} · Vagabond`, subject: t('Ficha De Personagem', 'Character Sheet') },
     defaultStyle: { fontSize: 9.5, color: ink },
     styles: {
       wordmark: { font: 'Grenze', fontSize: 25, color: accent, characterSpacing: 1.8, lineHeight: 0.9 },

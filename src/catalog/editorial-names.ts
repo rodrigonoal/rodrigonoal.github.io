@@ -160,7 +160,7 @@ export const perkTitles = {
   'silver-tongued': 'Língua de prata',
   'situational-awareness': 'Alerta',
   'sixth-sense': 'Sexto sentido',
-  skirmisher: 'Escaramuçador',
+  skirmisher: 'Mobilidade Tática',
   'snareroot-trapper': 'Armadilha de raízes',
   'steady-aim': 'Mira firme',
   'storm-raiser': 'Invocador de tempestades',
@@ -250,4 +250,12 @@ export function editorialTitle(titles: Readonly<Record<string, string>>, id: str
   const name = titles[id] ?? previous
   const aliases = name.toLocaleLowerCase('pt-BR') === previous.toLocaleLowerCase('pt-BR') ? undefined : [previous]
   return { name, aliases }
+}
+
+export function titleCase(title: string) {
+  return title.replace(/(?<![\p{L}\p{N}'’])\p{Ll}/gu, (first) => first.toUpperCase())
+}
+
+export function nameInLanguage(entry: { name: string; original?: string }, english: boolean) {
+  return titleCase(english ? entry.original ?? entry.name : entry.name)
 }

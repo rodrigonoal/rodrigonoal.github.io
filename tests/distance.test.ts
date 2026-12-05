@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { distanceText, formatDistance, formatGridDistance } from '../src/sheet/distance'
+import { distanceText, formatDistance, formatGridDistance, formatTravelDistance } from '../src/sheet/distance'
 
 it('preserva a escala de 1,5 m por quadrado sem arredondar a metros inteiros', () => {
   expect([0, 1, 5, 15, 30, 35, 105].map((feet) => formatDistance(feet, false)))
@@ -9,6 +9,17 @@ it('preserva a escala de 1,5 m por quadrado sem arredondar a metros inteiros', (
   expect(formatGridDistance(25, true)).toBe('25 ft · 5 squares')
   expect(formatGridDistance(5, false)).toBe('1,5 m · 1 quadrado')
   expect(formatGridDistance(null, false)).toBe('—')
+})
+
+it('localiza a viagem com 2 km por unidade e um hexágono de 12 km', () => {
+  expect(formatTravelDistance(9, false)).toBe('18 km')
+  expect(formatTravelDistance(9, true)).toBe('9 mi')
+  expect(formatTravelDistance(0, false)).toBe('0 km')
+  expect(formatTravelDistance(null, false)).toBe('—')
+  expect(distanceText('Conte 1 milha por quadrado. Um hexágono mede 6 milhas.', false))
+    .toBe('Conte 2 km por quadrado. Um hexágono mede 12 km.')
+  expect(distanceText('Uma aura de cinco milhas e uma milha de alcance.', false))
+    .toBe('Uma aura de 10 km e 2 km de alcance.')
 })
 
 it('converte intervalos, dimensões implícitas e medidas singulares sem alterar viagem a pé', () => {

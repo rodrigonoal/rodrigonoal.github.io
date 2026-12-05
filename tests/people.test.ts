@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import reference from '../docs/source-people.json'
 import clauses from '../docs/source-people-clauses.json'
-import { classFeatureTitles, perkTitles, spellTitles, traitTitles } from '../src/catalog/editorial-names'
+import { classFeatureTitles, nameInLanguage, perkTitles, spellTitles, traitTitles } from '../src/catalog/editorial-names'
 import { spells } from '../src/catalog/magic'
 import { ancestries, classes, perks } from '../src/catalog/people'
 import { englishPeopleText } from '../src/catalog/people-en'
@@ -283,10 +283,10 @@ describe('aquisição completa e exportação, uma testemunha para cada talento 
     expect(sheet.perks.find(({ slot }) => slot === 'initial')?.entry.id).toBe(id)
     const perk = perkById.get(id)!
     const json = JSON.parse(serializeSheet(state))
-    expect(json.habilidades.talentos).toContainEqual(expect.objectContaining({ id, vaga: 'initial', nome: perk.name, efeito: perk.text }))
+    expect(json.habilidades.talentos).toContainEqual(expect.objectContaining({ id, vaga: 'initial', nome: nameInLanguage(perk, false), efeito: perk.text }))
     const english = JSON.parse(serializeSheet(state, true))
     expect(english.habilidades.talentos).toContainEqual(expect.objectContaining({
-      id, vaga: 'initial', nome: perk.original, efeito: englishPeopleText[`${perk.page}:${perk.original}`],
+      id, vaga: 'initial', nome: nameInLanguage(perk, true), efeito: englishPeopleText[`${perk.page}:${perk.original}`],
     }))
   })
 

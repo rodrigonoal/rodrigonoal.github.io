@@ -68,7 +68,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
     {sheet.overlap && <SelectField id="spell-overlap" label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
       value={sheet.overlapRuling ?? ''} options={replacements.map((option) => ({ id: option.id, name: t(option.pt, option.en) }))}
       onChange={(id) => change({ rulings: { ...state.rulings, 'spell-overlap': id } })} />}
-    {sheet.spells.length > 0 && <h3 className="known-spells-heading">{t('Feitiços aprendidos', 'Known spells')}</h3>}
+    {sheet.spells.length > 0 && <h3 className="known-spells-heading">{t('Feitiços Aprendidos', 'Known Spells')}</h3>}
     <div className="text-blocks known-spells">
       {sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
         <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
@@ -78,19 +78,19 @@ export function Magic({ state, sheet, change }: SheetProps) {
         </p>}
       </details>)}
     </div>
-    <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus and Deliveries')}</summary>
+    <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração E Formas De Entrega', 'Casting, Focus And Deliveries')}</summary>
       <div className="casting-rules">
         <section>
-          <h3>{t('Como conjurar', 'Casting a spell')}</h3>
+          <h3>{t('Como Conjurar', 'Casting A Spell')}</h3>
           {rules.slice(0, 3).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
           {sheet.castMax !== null && <p><MechanicalText text={t(castingLimitReference.pt, castingLimitReference.en)} /></p>}
         </section>
         <section>
-          <h3>{t('Concentração e duração', 'Focus and duration')}</h3>
+          <h3>{t('Concentração E Duração', 'Focus And Duration')}</h3>
           {rules.slice(3, 6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
         </section>
         <section>
-          <h3>{t('Formas de entrega', 'Deliveries')}</h3>
+          <h3>{t('Formas De Entrega', 'Deliveries')}</h3>
           {rules.slice(6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
           <dl className="delivery-grid">{(english ? englishDeliveries : deliveries).map((delivery) => <div key={delivery.id}>
             <dt>{delivery.name} · <strong className="mechanic-key">{delivery.cost} Mana</strong></dt>
@@ -98,11 +98,11 @@ export function Magic({ state, sheet, change }: SheetProps) {
           </div>)}</dl>
         </section>
         <section>
-          <h3>{t('Focos de conjuração', 'Casting Trinkets')}</h3>
+          <h3>{t('Focos De Conjuração', 'Casting Trinkets')}</h3>
           {(english ? englishTrinketRules : trinketRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
         </section>
       </div>
-      <details className="reference"><summary>{t('Exemplos de Focos', 'Trinket examples')}</summary>
+      <details className="reference"><summary>{t('Exemplos De Focos', 'Trinket Examples')}</summary>
         <dl className="delivery-grid">{(english ? englishTrinketSuggestions : trinketSuggestions).map(({ name, options }, index) => <div key={trinketSuggestions[index].name}>
           <dt>{name}</dt><dd>
             <RollButton label={t(`Foco ${name.toLocaleLowerCase('pt-BR')}`, `${name} trinket`)} dice="d20" describe={(result) => options[result - 1]} />
@@ -144,7 +144,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
       </div>
     })}</div>
     {sheet.formulas.length > 0 && <>
-      <h3 className="known-spells-heading">{t('Fórmulas conhecidas', 'Known formulas')}</h3>
+      <h3 className="known-spells-heading">{t('Fórmulas Conhecidas', 'Known Formulas')}</h3>
       <div className="text-blocks">
         {sheet.formulas.map((entry) => <details key={entry.id}>
           <summary><FormulaTitle entry={entry} /><small>{money(entry.price, english)}</small></summary>
@@ -152,7 +152,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
         </details>)}
       </div>
     </>}
-    <details className="reference"><summary>{t('Preparar e usar itens alquímicos', 'Crafting and using alchemical items')}</summary>
+    <details className="reference"><summary>{t('Preparar E Usar Itens Alquímicos', 'Crafting And Using Alchemical Items')}</summary>
       {(english ? englishAlchemyRules : alchemyRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
     </details>
   </Section>

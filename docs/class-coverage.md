@@ -9,9 +9,9 @@ Fonte mecânica. *Vagabond Core Rulebook v3 Alpha 4*. As páginas abaixo corresp
 | Humano / Human | 23 | Atributo de Potencial forte, talento e treino de Aptidão. |
 | Anão / Dwarf | 24 | Visão no escuro, Resistente e Vantagem de resistência em situações descritas. |
 | Elfo / Elf | 24 | Treino de Detecção, treino livre, feitiço e perícia da Sintonia natural. Redundância com concessão de classe. |
-| Hobbit / Halfling | 25 | Escaramuçador, modificadores de resistência e regra de Sorte. |
+| Hobbit / Halfling | 25 | Mobilidade Tática, modificadores de resistência e regra de Sorte. |
 | Draconato / Draken | 25 | Quatro opções de resistência, Armadura de Escamas e referência de Sopro. |
-| Goblin | 26 | Visão no escuro, Escaramuçador e Vantagem contra Enjoado. |
+| Goblin | 26 | Visão no escuro, Mobilidade Tática e Vantagem contra Enjoado. |
 | Orc | 26 | Tamanho para Agarrar e Empurrar, Valentão e Visão no escuro. |
 
 [Matriz de criação](../tests/build-matrix.test.ts) · [Testes de ancestralidade, classe e talentos](../tests/people.test.ts) · [Revisão de regras individuais](source-people.md)

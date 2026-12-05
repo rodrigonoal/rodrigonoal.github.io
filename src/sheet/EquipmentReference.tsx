@@ -3,7 +3,7 @@ import type { GearItem, Metal } from '../catalog/gear'
 import { gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems } from '../catalog/magic'
 import { gripNames, outsideInventory, rangeNames } from '../domain/gear'
-import { distanceText } from './distance'
+import { distanceText, formatTravelDistance } from './distance'
 import { FormulaText } from './FormulaText'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
@@ -25,7 +25,7 @@ export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Me
     {item.armor && <p>{t('Armadura', 'Armor')} {item.armor.rating} · {t('Força requerida', 'Might required')} {item.armor.might}.</p>}
     {item.weapon && <p>{english ? grips[item.weapon.grip] : gripNames[item.weapon.grip]} · {english ? ranges[item.weapon.range] : rangeNames[item.weapon.range]} · {t('Dano', 'Damage')} {item.weapon.die ? 'd' : ''}{item.weapon.damage}</p>}
     {item.weapon?.properties.map((id) => <p key={id}><strong>{(english ? weaponPropertiesEn : weaponProperties)[id].name}</strong> · {(english ? weaponPropertiesEn : weaponProperties)[id].description}</p>)}
-    {item.transport !== undefined && <p>{t('Capacidade de transporte', 'Transport capacity')} · {item.transport} {t('espaços', 'slots')}{item.travelSpeed !== undefined && ` · ${item.travelSpeed} ${t('mi/Jornada', 'mi/Shift')}`}</p>}
+    {item.transport !== undefined && <p>{t('Capacidade de transporte', 'Transport capacity')} · {item.transport} {t('espaços', 'slots')}{item.travelSpeed !== undefined && ` · ${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`}</p>}
     {item.ruling && <p className="hint">{(english ? gearRulingsEn : gearRulings)[item.ruling].description}</p>}
     {metal?.description && <p>{english ? metalsEn[metal.id] : metal.description}</p>}
     <small className="quiet">{t('pág.', 'p.')} {item.page}</small>

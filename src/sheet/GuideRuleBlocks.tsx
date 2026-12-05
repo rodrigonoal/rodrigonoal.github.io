@@ -1,5 +1,6 @@
 import { Crosshair, Diamond, Sword } from 'lucide-react'
 import { deliveries } from '../catalog/magic'
+import { titleCase } from '../catalog/editorial-names'
 import { englishDeliveries } from '../catalog/magic-en'
 import { baseMovement, rangeLimits, rangeNames } from '../domain/gear'
 import { distanceText, feetPerSquare, formatDistance } from './distance'
@@ -83,7 +84,7 @@ export function SpellDeliveries() {
   return <div className="guide-delivery">
     <p className="guide-diagram-key"><span className="guide-caster" /> {t('Conjurador', 'Caster')} <Crosshair size={16} aria-hidden="true" /> {t('Alvo', 'Target')} <span className="guide-area-key" /> {t('Área', 'Area')}</p>
     {groups.map(({ title, ids }) => <section key={title}>
-      <h3>{title}</h3>
+      <h3>{titleCase(title)}</h3>
       <div className="guide-delivery-grid">{ids.map((id) => {
         const { name, cost, description, upcast } = catalog.find((delivery) => delivery.id === id)!
         return <figure className="guide-delivery-card" key={id}>

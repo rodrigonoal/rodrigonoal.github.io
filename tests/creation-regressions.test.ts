@@ -331,7 +331,7 @@ describe('escolhas válidas e limites de equipamento', () => {
 		]);
 	});
 
-	it('armadura e Escaramuçador alteram a dificuldade e o movimento sem bônus fantasmas', () => {
+	it('armadura e Mobilidade Tática alteram a dificuldade e o movimento sem bônus fantasmas', () => {
 		const naked = deriveCharacter(dwarf);
 		const armored: Decisions = {
 			...dwarf,

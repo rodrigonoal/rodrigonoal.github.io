@@ -101,7 +101,7 @@
 		"reroll a failed Will Save|against being Frightened|once per Save"
 	],
 	"25:nimble": [
-		"ganha o talento Escaramuçador|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"25:tricksy": [
@@ -122,7 +122,7 @@
 		"gain the Infravision Perk"
 	],
 	"26:nimble": [
-		"ganha o talento Escaramuçador|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"26:scavenger": [

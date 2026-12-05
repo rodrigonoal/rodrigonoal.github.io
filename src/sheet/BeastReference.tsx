@@ -1,5 +1,6 @@
 import { druidLevelForBeast } from '../catalog/beasts'
 import type { Beast } from '../catalog/beasts'
+import { titleCase } from '../catalog/editorial-names'
 import { useLanguage, useT } from './language'
 import { formatDistance } from './distance'
 import { MechanicalText } from './MechanicalText'
@@ -72,7 +73,7 @@ export function BeastReference({ beast, form = true, familiar = false }: { beast
             const text = entry[language]
             const separator = text.indexOf(':')
             return <div key={text}>
-              <dt><MechanicalText text={text.slice(0, separator)} /></dt>
+              <dt><MechanicalText text={titleCase(text.slice(0, separator))} /></dt>
               <dd><MechanicalText text={text.slice(separator + 1).trim()} /></dd>
             </div>
           })}

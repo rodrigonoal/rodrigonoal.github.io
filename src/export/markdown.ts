@@ -1,6 +1,7 @@
 import { glossary } from '../catalog/glossary'
+import { titleCase } from '../catalog/editorial-names'
 import { money } from '../domain/choices'
-import { distanceText, formatGridDistance } from '../sheet/distance'
+import { distanceText, formatGridDistance, formatTravelDistance } from '../sheet/distance'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -32,14 +33,14 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   const { identidade, recursos, movimento, combate, habilidades, inventario, magia, alquimia } = sheet
   const { attacks, rows } = combatOverview(sheet)
   const blocks = [
-    `# ${inline(identidade.nome || t('Ficha de personagem', 'Character sheet'))}`,
+    `# ${inline(identidade.nome || t('Ficha De Personagem', 'Character Sheet'))}`,
     [identidade.ancestralidade.nome, identidade.classe.nome, `${t('Nível', 'Level')} ${identidade.nivel}`, `${identidade.xp} XP`]
       .filter(Boolean).map(inline).join(' · '),
     [identidade.ancestralidade.tipo, identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
   ]
   const section = (title: string, ...content: string[]) => {
     const body = content.filter(Boolean)
-    if (body.length) blocks.push(`## ${title}`, ...body)
+    if (body.length) blocks.push(`## ${titleCase(title)}`, ...body)
   }
 
   section(t('Atributos', 'Stats'), table([t('Atributo', 'Stat'), t('Valor', 'Score')],
@@ -63,7 +64,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   section(t('Velocidades', 'Speed'), facts([
     [t('Combate por turno', 'Combat per turn'), distance(movimento.efetivoPes)],
     [t('Exploração por cena', 'Crawl per scene'), distance(movimento.exploracaoPes)],
-    [t('Viagem por jornada', 'Travel per shift'), movimento.viagemMilhasPorJornada === null ? '—' : `${movimento.viagemMilhasPorJornada} mi`],
+    [t('Viagem por jornada', 'Travel per shift'), formatTravelDistance(movimento.viagemMilhasPorJornada, english)],
   ]))
   section(t('Resistências', 'Saves'),
     table([t('Resistência', 'Save'), t('Dificuldade', 'Difficulty')], sheet.salvaguardas.map((save) => [save.name, save.difficulty])),

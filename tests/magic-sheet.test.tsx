@@ -40,7 +40,7 @@ describe('escolhas de magia e fórmulas na ficha', () => {
     expect(input).toBeInstanceOf(HTMLSelectElement)
     expect(input.hasAttribute('multiple')).toBe(false)
     expect(picker.queryByRole('option', { name: /^Animar/ })).toBeNull()
-    const knownSpell = view.getByText('Animar objetos', { selector: 'summary strong' }).closest<HTMLDetailsElement>('details')
+    const knownSpell = view.getByText('Animar Objetos', { selector: 'summary strong' }).closest<HTMLDetailsElement>('details')
     expect(knownSpell).not.toBeNull()
     knownSpell!.open = true
     expect(knownSpell!.textContent).toContain('Armadura de Objetos: 0 para frágeis')
@@ -49,7 +49,7 @@ describe('escolhas de magia e fórmulas na ficha', () => {
     fireEvent.change(input, { target: { value: 'life' } })
     const { magia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')
     expect(magia.feiticos).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'animate', name: 'Animar objetos' }),
+      expect.objectContaining({ id: 'animate', name: 'Animar Objetos' }),
       expect.objectContaining({ id: 'life', name: 'Reviver' }),
     ]))
   })

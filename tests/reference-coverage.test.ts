@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { beasts, maxBeastHitDice } from '../src/catalog/beasts'
 import { creatureActions } from '../src/catalog/creature-actions'
 import { creatureProfiles, eligibleCreature, isBeastType } from '../src/catalog/creature-profiles'
+import { nameInLanguage, titleCase } from '../src/catalog/editorial-names'
 import { equipment } from '../src/catalog/gear'
 import { gearDescriptionsEn } from '../src/catalog/gear-en'
 import { alchemyItems, deliveries, spells } from '../src/catalog/magic'
@@ -119,6 +120,13 @@ describe('Alpha 4 · reference languages and source coverage', () => {
     expect(equipment.filter(({ description }) => description).map(({ id }) => id).every((id) => gearDescriptionsEn[id])).toBe(true)
     const people = [...ancestries.flatMap(({ features }) => features), ...classes.flatMap(({ features }) => features), ...perks]
     expect(people.every(({ page, original, text, englishText }) => text && (englishText || englishPeopleText[`${page}:${original}`]))).toBe(true)
+  })
+
+  it('capitalizes every word of catalog titles while preserving acronyms and punctuation', () => {
+    expect(titleCase('animador de objetos')).toBe('Animador De Objetos')
+    expect(titleCase('até 3 DV, mestre-cuca e (Des)acelerar')).toBe('Até 3 DV, Mestre-Cuca E (Des)Acelerar')
+    expect(nameInLanguage(perks.find(({ id }) => id === 'secret-of-mana')!, true)).toBe('Secret Of Mana')
+    expect(nameInLanguage(spells.find(({ id }) => id === 'ward')!, false)).toBe('Escudo Arcano')
   })
 
   it('keeps printed pages and matching topic coverage when switching guide languages', () => {

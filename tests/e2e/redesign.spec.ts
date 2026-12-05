@@ -262,7 +262,7 @@ test('apaga a ficha e as perícias fixadas depois de confirmar o reset em Jogar'
 	await expect(page.locator('#ancestry option:checked')).toHaveText('Humano');
 	await expect(page.locator('#heroClass')).toHaveText('Druida');
 	await expect(reset).toBeInViewport();
-	const dialog = page.getByRole('dialog', { name: 'Apagar a ficha?' });
+	const dialog = page.getByRole('dialog', { name: 'Apagar A Ficha?' });
 	await reset.click();
 	await dialog.getByRole('button', { name: 'Cancelar' }).click();
 	await expect(reset).toBeFocused();
@@ -371,7 +371,7 @@ test.describe('conjurador no celular', () => {
 		const elvenSpell = knownSpells
 			.locator('details')
 			.filter({
-				has: page.getByText('Marca mística', { exact: true }),
+				has: page.getByText('Marca Mística', { exact: true }),
 			});
 		await expect(
 			classSpell

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { deliveries, spells } from '../catalog/magic'
 import { englishDeliveries } from '../catalog/magic-en'
-import { perkTitles, traitTitles } from '../catalog/editorial-names'
+import { perkTitles, spellTitles, traitTitles } from '../catalog/editorial-names'
 import type { Character } from '../domain/character'
 import { castingOptions, deliveryIds, estimateSpell, spellForCalculator } from '../domain/spell-calculator'
 import type { CastingResources, DeliveryId, SpellMode } from '../domain/spell-calculator'
@@ -156,7 +156,7 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
         {quantity('hp', delayed ? t('PV no lugar de Mana no acionamento', 'HP in place of Mana on triggering')
           : t('PV no lugar de Mana', 'HP in place of Mana'))}
       </>}
-      {effect === 'ward' && quantity('ward', t('Mana na reação de Escudo Arcano', 'Mana for the Ward reaction'))}
+      {effect === 'ward' && quantity('ward', t(`Mana na reação de ${spellTitles.ward}`, 'Mana for the Ward reaction'))}
     </div>
     {choices.elven && delivery !== 'touch' && <label className="check-field">
       <input type="checkbox" checked={elvenDiscount} onChange={(event) => setElvenDiscount(event.target.checked)} />
@@ -164,7 +164,7 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
     </label>}
     {choices.snareroot && <label className="check-field">
       <input type="checkbox" checked={snareroot} onChange={(event) => setSnareroot(event.target.checked)} />
-      {t(`Usar ${perkTitles['snareroot-trapper']} · Glifo sem custo de Entrega`, 'Use Snareroot Trapper · no Glyph Delivery cost')}
+      {t(`Usar ${perkTitles['snareroot-trapper']} · Glifo sem custo de Entrega`, 'Use Snareroot trapper · no Glyph Delivery cost')}
     </label>}
     {choices.surge > 0 && <label className="check-field">
       <input type="checkbox" checked={targets === 1 && arcaneSurge} disabled={targets !== 1}

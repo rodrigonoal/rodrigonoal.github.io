@@ -1,5 +1,6 @@
 export const feetPerSquare = 5
 const metersPerSquare = 1.5
+const kilometersPerTravelUnit = 2
 const metricNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
 const feetToMeters = (feet: number) => feet / feetPerSquare * metersPerSquare
 
@@ -19,7 +20,12 @@ export function formatGridDistance(feet: number | null, english: boolean) {
   return feet === null ? '—' : `${formatDistance(feet, english, true)} · ${formatSquares(feet, english)}`
 }
 
-const parseFeet = (value: string) => Number(value.replace(',', '.'))
+export function formatTravelDistance(miles: number | null, english: boolean) {
+  if (miles === null) return '—'
+  return english ? `${miles.toLocaleString('en-US')} mi` : `${metricNumber.format(miles * kilometersPerTravelUnit)} km`
+}
+
+const parseDistance = (value: string) => Number(value.replace(',', '.'))
 
 export function distanceText(text: string, english: boolean) {
   if (english) return text
@@ -30,8 +36,10 @@ export function distanceText(text: string, english: boolean) {
     .replace(/(\d+) pés de largura, (\d+) de comprimento e (\d+) de altura/g,
       '$1 pés de largura, $2 pés de comprimento e $3 pés de altura')
     .replace(/(\d+(?:[,.]\d+)?) a (\d+(?:[,.]\d+)?) pés(?![\p{L}])/gu, (_, from: string, to: string) =>
-      `${metricNumber.format(feetToMeters(parseFeet(from)))} a ${formatDistance(parseFeet(to), false)}`)
-    .replace(/(?<![\p{L}\p{N}])(\d+(?:[,.]\d+)?) p(?:és|é)(?![\p{L}])/gu, (_, feet: string) => formatDistance(parseFeet(feet), false))
+      `${metricNumber.format(feetToMeters(parseDistance(from)))} a ${formatDistance(parseDistance(to), false)}`)
+    .replace(/(?<![\p{L}\p{N}])(\d+(?:[,.]\d+)?) p(?:és|é)(?![\p{L}])/gu, (_, feet: string) => formatDistance(parseDistance(feet), false))
+    .replace(/(?<![\p{L}\p{N}])(uma|cinco|\d+(?:[,.]\d+)?) milhas?(?![\p{L}])/gu, (_, miles: string) =>
+      formatTravelDistance(miles === 'uma' ? 1 : miles === 'cinco' ? 5 : parseDistance(miles), false))
     .replace(/(?<![\p{L}\p{N}])(uma|\d+(?:[,.]\d+)?) polegadas?(?![\p{L}])/giu, (_, inches: string) =>
-      `${metricNumber.format(feetToMeters((inches.toLowerCase() === 'uma' ? 1 : parseFeet(inches)) / 12) * 100)} cm`)
+      `${metricNumber.format(feetToMeters((inches.toLowerCase() === 'uma' ? 1 : parseDistance(inches)) / 12) * 100)} cm`)
 }
