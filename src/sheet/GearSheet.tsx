@@ -8,6 +8,9 @@ import { englishAlchemyUseRules } from '../catalog/magic-en'
 import { elementName, traitText } from '../catalog/draconic'
 import { spellById } from '../domain/abilities'
 import { attackCrit, attackInPlay, gripNames, itemById, itemCatalog, itemKey, lowestDifficulty, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice, rangeNames } from '../domain/gear'
+import type { AttackDiceModifiers } from '../domain/attack-dice'
+import { boulderAttack, breathAttackDamage } from '../domain/combat-play'
+import type { PlayedAttack } from '../domain/combat-play'
 import { money } from '../domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '../domain/gear-actions'
 import type { PreparedSpell } from '../domain/prepared-spells'
@@ -135,8 +138,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       </details>}
     </div>
     <Shop state={state} sheet={sheet} change={change} />
-    {state.play?.utilityPotions?.gaseous ? <p className="quiet">{t('Equipar está indisponível em Forma Gasosa.', 'Equipping is unavailable in Gaseous Form.')}</p>
-      : <EquippedGear state={state} sheet={sheet} change={change} />}
+    <EquippedGear state={state} sheet={sheet} change={change} />
     {state.pack === 'noble' && <div className="field-grid wearing">
       <SelectField id="noble-ammo" label={t('Munição do Nobre · decisão da mesa', 'Noble ammunition · GM ruling')}
         value={state.rulings['noble-ammo'] ?? ''} options={[{ id: 'container', name: t('Caixa de balas', 'Box of bullets') }, { id: 'loose', name: t('Balas avulsas', 'Loose bullets') }]}
@@ -278,10 +280,12 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false, berserk = false, incapacitated = false, gaseous = false, ignoreRestraint = false, deadeye = 0, preparations = [], spendAmmo, attemptHarm }: Pick<SheetProps, 'sheet'> & {
+export function Combat({ sheet, play = false, berserk = false, incapacitated = false, gaseous = false, ignoreRestraint = false, deadeye = 0,
+  preparations = [], spendAmmo, attemptHarm, dice, boulders = false }: Pick<SheetProps, 'sheet'> & {
   preparations?: PreparedSpell[]
   play?: boolean; berserk?: boolean; incapacitated?: boolean; gaseous?: boolean; ignoreRestraint?: boolean; deadeye?: number
   spendAmmo?: (id: string) => void; attemptHarm?: () => void
+  dice?: AttackDiceModifiers; boulders?: boolean
 }) {
   const language = useLanguage()
   const english = language === 'en'
@@ -295,13 +299,15 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
     ? <>{t(breathSave.name, breathSave.id === 'endure' ? 'Endure' : 'Will')} <strong>{breathSave.difficulty}</strong></>
     : '—'
   const { gear } = sheet
-  const attacks = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye, ignoreRestraint }))
+  const attacks: PlayedAttack[] = gear.attacks.map((attack) => attackInPlay(attack, play && berserk, { incapacitated, deadeye, ignoreRestraint, dice }))
     .sort((a, b) => Number(a.id === 'unarmed') - Number(b.id === 'unarmed'))
+  if (boulders) attacks.unshift(boulderAttack(sheet, dice ?? {}, berserk))
   const gunslinger = play && sheet.heroClass?.id === 'gunslinger'
   const badMedicine = gunslinger ? Math.floor((sheet.level + 2) / 4) : 0
-  const attackName = (attack: typeof gear.attacks[number]) => {
+  const attackName = (attack: PlayedAttack) => {
     if (!english) return attack.name
     if (attack.id === 'unarmed') return 'Unarmed'
+    if (attack.id === 'boulder') return 'Boulder'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
     if (!weapon) return attack.name
     const { line, copy } = weapon
@@ -327,13 +333,14 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
         <p className="play-attack-tags">
           <span>{t('Crítico', 'Critical')} {attack.critic}+</span>
           <span>{attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}</span>
-          <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>
+          {attack.grip && <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>}
           {attack.properties.map(({ id, active }) => <span key={id}>{properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}</span>)}
           {attack.notes.some(({ id }) => id === 'blessed-weapon' || id === 'silver') && <span>{t('Prateada', 'Silvered')}</span>}
           {preparations.filter(({ weapon }) => weapon && `${weapon.item}-${weapon.copy}` === attack.id).map(({ id, spell }) =>
             <span key={id}>{t('Imbuída', 'Imbued')} · {displayName(language, spellById.get(spell)!)}</span>)}
         </p>
-        {attack.notes.filter(({ id }) => id === 'exalted-damage').map(({ id, pt, en }) => <p className="play-attack-tags quiet" key={id}>{t(pt, en)}</p>)}
+        {attack.notes.filter(({ id }) => id === 'exalted-damage' || id === 'boulder' || id === 'fixed-damage')
+          .map(({ id, pt, en }) => <p className="play-attack-tags quiet" key={id}>{t(pt, en)}</p>)}
         {badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged') && <p className="play-attack-tags quiet">
           {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
           {sheet.level >= 6 && ` · ${t('dados explosivos', 'exploding dice')}`}</p>}
@@ -354,10 +361,10 @@ export function Combat({ sheet, play = false, berserk = false, incapacitated = f
       {sheet.natural && <li>
         <div className="play-attack-profile">
           <h3>{displayName(language, sheet.natural)}</h3>
-          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>2d6!</strong>{sheet.draconicElement && ` · ${elementName(sheet.draconicElement, language === 'en')}`}</p>
+          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>{breathAttackDamage(dice)}</strong>{sheet.draconicElement && ` · ${elementName(sheet.draconicElement, language === 'en')}`}</p>
         </div>
         {sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="play-attack-tags quiet">
-          {t('Exaltação · +1 por dado, ou +2 contra Infernais e Mortos-Vivos.', 'Exalt · +1 per die, or +2 against Hellspawn and Undead.')}</p>}
+          {t('Exaltar · +1 por dado, ou +2 contra Infernais e Mortos-Vivos.', 'Exalt · +1 per die, or +2 against Hellspawn and Undead.')}</p>}
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
       </li>}
@@ -433,7 +440,7 @@ function PlayAmmunition({ sheet, ammo, weapon, spend }: {
   </div>
 }
 
-function AttackChecks({ attack, compact = false }: { attack: SheetProps['sheet']['gear']['attacks'][number]; compact?: boolean }) {
+function AttackChecks({ attack, compact = false }: { attack: Pick<PlayedAttack, 'skills' | 'properties' | 'notes'>; compact?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const best = preferredAttackSkill(attack.skills)

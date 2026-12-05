@@ -12,6 +12,7 @@ const categoryTitles: Record<string, string> = {
   combate: 'Combat, movement and distances', armas: 'Weapons and attacks', condicoes: 'Statuses',
   exploracao: 'Exploration, travel and downtime', inventario: 'Inventory and equipment',
   magia: 'Casting, Mana and Focus', alquimia: 'Alchemical Items', progressao: 'Experience and advancement',
+  cenario: 'Campaign setting',
 }
 
 type TopicCopy = { title: string; text: readonly string[]; keywords?: string }
@@ -78,6 +79,7 @@ const topics: Record<string, TopicCopy> = {
     'Mount with an Action or by skipping your Move. The mount must be willing and at least one Size larger. Intelligent mounts act independently. While you control a mount, use its Speed instead of yours. It uses your relevant Skill for Checks.',
   ]),
   posicionamento: topic('Spaces, Flanking and Retreat', [
+    'On the map, a space is a square occupied by a Being. On the sheet, Slots measure carried load.',
     'You can move through an enemy’s space only if it allows you, you are at least two Sizes larger, or an ability permits it. A Small Being takes up one square without impeding movement. Medium takes up one square, Large 1–4, Huge 5–9, Giant 10–16 and Colossal 17 or more.',
     'If at least two Allies are Close to the same Foe and it is no more than one Size larger than them, it is Vulnerable and takes 2 extra damage per attack.',
     'To Retreat as a group, party members spend their Action and Move. If there is no pursuit, combat ends after the Round. An accepted surrender can also end combat. A successful Influence Check to persuade a Foe to stop fighting lets you add Presence to the 2d6 reaction roll.',
@@ -97,7 +99,7 @@ const topics: Record<string, TopicCopy> = {
   ]),
   ...Object.fromEntries(Object.entries(statusRules).map(([id, rule]) => [`condicao-${id}`, topic(rule.en.name, [rule.en.text], 'status')])),
   tempo: topic('Time and Rituals', [
-    'A Round is about 10 seconds. A minute has 6 Rounds, a Scene lasts 10 minutes, an hour has 6 Scenes, a Shift lasts 6 hours, and a day has 4 Shifts.',
+    'A minute has about 6 Rounds. An hour has 6 Scenes, and a day has 4 Shifts.',
     'A magic Ritual takes one Scene and may require an Item or the presence of another Being.',
   ]),
   investigar: topic('Searching, Opening Doors and Traps', [
@@ -116,8 +118,11 @@ const topics: Record<string, TopicCopy> = {
     'Value you can Craft per Shift by Craft Difficulty is 1 silver at 18–17, 20 silver at 16–15, 50 silver at 14–13, 2 gold and 50 silver at 12–11, 5 gold at 10–9, 7 gold and 50 silver at 8–7, and 10 gold at 6.',
     'Spend a Craft Shift or a dedicated hour salvaging Items for Materials worth half their Value. A structure’s Value in gold is (Armor + 1) × HP.',
   ]),
-  atividades: topic('Studying, Foraging, Hunting and Other Activities', [
-    'Spend a Shift Studying to gain a Studied die (d6). You can spend it to Favor one of your d20 rolls during the next game day. When you Study, you can swap a choice from a Class feature, such as a known Spell.',
+  estudo: topic('Study and Studied Dice', [
+    'Spend a Shift Studying to gain a Studied die (d6). Spend the die within the next game day (four Shifts) to Favor one of your d20 rolls. For example, an 11 on the d20 and a 4 on the Favor die give a result of 15. Favor and Hinder cancel as usual.',
+    'When you Study, you can also swap a choice from a Class feature, such as a known Spell.',
+  ], 'Studying'),
+  atividades: topic('Foraging, Hunting and Other Activities', [
     'Forage for a Shift or while Traveling at a slow pace if the surroundings offer food or Materials. On a successful Survival Check, find d6 rations or Materials worth d6 × 5 silver. A Crit doubles the find.',
     'Spend a Shift Hunting and roll Survival. On a pass, roll for the animal. On a Crit, choose it. Harvesting it during a Scene yields rations equal to its HP (three times that if it is prey) or Materials worth its HP × 5 silver.',
     'Other activities such as gathering information or making contacts can take a Shift and require an investment and a Check. Add +1 to the Check per 10 gold invested. Completing an activity with an Action through an ability does not count as spending a Shift on it.',
@@ -126,6 +131,8 @@ const topics: Record<string, TopicCopy> = {
     'Base carrying capacity is 8 + Might Slots. Count one Slot for each group of up to 10 copies of the same 0-Slot Item. Coins and one worn set of clothes take 0 Slots. Armor uses its usual Slots. Each Fatigue occupies 1 Slot.',
     'A 1-Slot Item usually fits in one hand, a 2-Slot Item takes two hands to carry, and a 3-Slot Item is heavy and takes two hands. You cannot Rush while your inventory is full. Containers and transport have their own capacity.',
     'A worn Backpack adds 2 Slots of capacity and occupies 0 Slots. Carried unworn, it uses 1 Slot. You only benefit from one Backpack at a time.',
+    'With Might 4, you have 12 Slots. Light Armor, seven arrows and 1 Fatigue each take a Slot, leaving 9. A worn Backpack brings that to 11 remaining.',
+    'Track carried load separately from your three equipped weapon Slots and the two hands available to wield them.',
   ]),
   armaduras: topic('Worn Armor and Might Requirements', [
     'Only worn Armor grants its Armor rating. Light Armor gives Armor 1, takes 1 Slot and requires Might 2. Medium gives Armor 2, takes 2 Slots and requires Might 4. Heavy gives Armor 3, takes 3 Slots and requires Might 6.',
@@ -135,19 +142,21 @@ const topics: Record<string, TopicCopy> = {
     'Special metal equipment costs the base Value multiplied by the metal’s factor.',
     ...metals.map(({ original, id, multiplier }) => `${original} (×${multiplier}).${metalsEn[id] ? ` ${metalsEn[id]}` : ''}`),
   ]),
-  lancar: topic('Casting a Spell and Upcasting Damage', [
-    ...englishCastingRules.slice(0, 3),
+  lancar: topic('Casting a Spell', [
+    ...englishCastingRules.slice(0, 2),
     'An unwilling Being is a Target that does not agree to receive the magic.',
   ], 'Cast Casting Upcast'),
-  mana: topic('Max Mana per Spell', [
+  mana: topic('Mana, Casting Limits and Upcasting', [
     'Mana is the pool you spend to Cast, upcast damage or Delivery, and maintain Focus when specified. Your Class and other abilities determine the pool and limit. Knowing a Spell alone does not grant a Mana pool. A Rest restores Mana.',
     'Some Spells can be cast at no cost. Each time you take Mana Secret, your Mana pool increases by 2 and the limit by 1.',
     castingLimitReference.en,
+    englishCastingRules[2],
+    'Upcasting can also increase the effect when the Spell description allows it.',
+    'A Sphere with a 15-foot radius costs 4 Mana. Increasing damage from 1d6 to 3d6 costs 2 Mana, and applying the effect as well costs 1 Mana. The total is 7 Mana before any costs to maintain Focus.',
   ], 'Cast Max'),
-  entrega: topic('Delivery and Upcasting', [
+  entrega: topic('Spell Deliveries', [
     ...englishDeliveries.map(({ name, cost, description, upcast }) => `${name} (${cost} Mana). ${description}${upcast ? ` ${upcast}` : ''}`),
-    `${englishCastingRules[6]} Upcasting can also increase the effect when the Spell description allows it.`,
-    'For example, a Sphere with a 15-foot radius costs 4 Mana, increasing damage from 1d6 to 3d6 costs 2 Mana, and applying the effect as well costs 1 Mana. The total is 7 Mana before any costs to maintain Focus.',
+    englishCastingRules[6],
   ], 'Deliveries area range'),
   foco: topic('Focus, Duration and Continual Effects', englishCastingRules.slice(3, 6)),
   'foco-de-conjuracao': topic('Casting Trinkets', englishTrinketRules, 'wand'),
@@ -169,6 +178,9 @@ const topics: Record<string, TopicCopy> = {
     'Your maximum HP increases with Might × Level, and your Class grants new or improved features. On even Levels, increase one Stat by 1, to a maximum of 7. On odd Levels after Level 1, gain a Perk as shown in the Class table. Raising Reason can grant another training when its rounded-up half increases.',
     'If a Trait, Class feature or Perk grants a Perk or Spell you already have, you can choose another one of the same kind for which you qualify. The game has no maximum Level.',
   ], 'Level Up Milestone'),
+  windara: topic('Windara', [
+    'Whoever the Empire sends, from hordes of warriors to celebrated veterans of the schools of magic, Windara seems untamable. Stories tell of cities swallowed overnight by forest and monsoon, leaving only ruins.',
+  ]),
 }
 
 export const englishPlayerGuide: typeof playerGuide = playerGuide.map((category) => ({

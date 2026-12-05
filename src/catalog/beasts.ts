@@ -1,7 +1,10 @@
 import data from './beast-reference.json'
 
 export const beasts = data
-export type Beast = typeof beasts[number]
+export type Beast = Omit<typeof beasts[number], 'stats'> & {
+  stats: { Speed: string; Armor: string }
+    & Partial<Record<'Zone' | 'Morale' | '# Appearing' | 'Senses' | 'Immune' | 'Weak' | 'Status Immunities', string>>
+}
 
 // Alpha 4 pp. 37 and 97: Savagery raises the effective level for Polymorph at 2, 6, 10, and every four levels thereafter.
 export function maxBeastHitDice(druidLevel: number) {

@@ -46,7 +46,7 @@ export function PlayDamage({ sheet, state, current, act }: {
   const protector = canProtect && target === 'close-ally'
   const incomingSource = protector ? 'attack' : source
   const gaseous = current.gaseous && !protector && incomingSource === 'attack'
-  const { weak, immune } = damageAffinity({ kind, relic, affinity, source: incomingSource }, current.beast, gaseous)
+  const { weak, immune } = damageAffinity({ kind, relic, affinity, source: incomingSource }, current.beast, gaseous, current.formProfile)
   const relicField = <label className="check-field"><input type="checkbox" checked={relic} onChange={(event) => setRelic(event.target.checked)} />
     {t('O dano vem de uma Relíquia', 'Damage comes from a Relic')}</label>
   const reactions = useIncomingDefenses(sheet, state, current, incomingSource, protector)

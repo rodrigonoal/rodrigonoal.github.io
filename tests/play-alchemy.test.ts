@@ -125,7 +125,7 @@ describe('Estudo e alquimia durante a sessão no Alpha 4', () => {
     const consumed = act(active, use)
     expect(consumed.play).toMatchObject({ hp: 10, conditions: [], alchemy: { mixtures: undefined } })
     expect(act(consumed, use)).toBe(consumed)
-    const next = act(active, stepRound(0))
+    const next = act(active, stepRound(active.play?.rounds ?? 0))
     expect(next.play?.alchemy?.mixtures).toBeUndefined()
     expect(line(next, 'antitoxin')?.quantity).toBe(0)
     expect(act(next, use)).toBe(next)

@@ -2,11 +2,15 @@ import { roundsPer, roundsWithoutAir } from './condition-effects'
 import type { ConditionEffect, TrackedCondition } from './condition-effects'
 import type { Character } from './character'
 import type { Beast } from '../catalog/beasts'
+import { beastBreathLimit } from './beast-play'
 
-export function breathLimit(sheet: Character, beast?: Beast) {
+export const maxTrackedBreath = 2 * roundsPer.hour
+
+export function breathLimit(sheet: Character, beast?: Beast, breathMinutes = 0) {
   const swimmer = sheet.countPerk('swimmer')
   const otherSwim = sheet.heroClass?.id === 'hunter' && sheet.level >= 2 || /\bSwim\b/.test(beast?.stats.Speed ?? '')
-  return swimmer > 1 || swimmer && otherSwim ? roundsPer.scene : roundsWithoutAir
+  const swimmerLimit = swimmer > 1 || swimmer && otherSwim ? roundsPer.scene : roundsWithoutAir
+  return Math.max(swimmerLimit, beastBreathLimit(beast), breathMinutes * roundsPer.minute)
 }
 
 type CoveredTime = { from: number; to: number }
@@ -54,8 +58,8 @@ export function breathing(state: BreathConditions, elapsedWithoutProtection: num
   }
 }
 
-export function advanceBreath(breath: number | undefined, elapsed: number, covered: readonly CoveredTime[]) {
+export function advanceBreath(breath: number | undefined, elapsed: number, covered: readonly CoveredTime[], limit: number = roundsPer.scene) {
   if (breath === undefined) return
   const protectedRounds = covered.reduce((total, { from, to }) => total + Math.max(0, Math.min(to, elapsed) - from), 0)
-  return Math.min(roundsPer.scene, breath + (elapsed - protectedRounds))
+  return Math.min(Math.max(breath, roundsPer.scene, limit), breath + (elapsed - protectedRounds))
 }

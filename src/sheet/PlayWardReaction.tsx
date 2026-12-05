@@ -38,15 +38,15 @@ export function PlayWardReaction({ sheet, state, current, act }: {
   const moxieRoll = moxieDie && moxie ? Number(moxie) : undefined
   const refund = action ? spellManaRefund(sheet.countPerk('quality-assurance') > 0, action.mana, action.outcome === 'failed') : 0
   const limit = Math.min(current.castMax ?? 0, current.mana ?? 0)
-  const options = wards.map(({ id, self, count }, index) => ({ id: String(id), name: t(`Proteção ${index + 1}`, `Ward ${index + 1}`)
+  const options = wards.map(({ id, self, count }, index) => ({ id: String(id), name: t(`Escudo Arcano ${index + 1}`, `Ward ${index + 1}`)
     + ` · ${count} ${t(count === 1 ? 'alvo' : 'alvos', count === 1 ? 'target' : 'targets')}${self ? ` · ${t('inclui você', 'includes you')}` : ''}` }))
 
   return <details className="reference play-recovery-source">
-    <summary>{t('Reação de Proteção', 'Ward reaction')}</summary>
+    <summary>{t('Reação de Escudo Arcano', 'Ward reaction')}</summary>
     <div className="play-tracker-body">
       <p className="mechanics"><MechanicalText text={t('Quando um alvo protegido sofrer dano de um ataque ou feitiço, gaste Mana e informe o teste e a redução rolados na mesa.',
         'When a protected target takes damage from an attack or spell, spend Mana and record the check and reduction rolled at the table.')} /></p>
-      {wards.length > 1 && <SelectField id="play-ward-effect" label={t('Qual Proteção se aplica?', 'Which Ward applies?')}
+      {wards.length > 1 && <SelectField id="play-ward-effect" label={t('Qual Escudo Arcano se aplica?', 'Which Ward applies?')}
         value={ward ? String(ward.id) : ''} options={options} onChange={(value) => { setPicked(value); setTarget('') }} />}
       {ward?.self && ward.count > 1 && <SelectField id="play-ward-hit-target" label={t('Alvo atingido', 'Target hit')}
         value={target} options={[{ id: 'self', name: t('Meu personagem', 'My character') }, { id: 'other', name: t('Outro alvo protegido', 'Another protected target') }]}
@@ -56,7 +56,7 @@ export function PlayWardReaction({ sheet, state, current, act }: {
       <QuantityField id="play-ward-damage" label={t('Dano após Armadura e outros ajustes', 'Damage after Armor and other adjustments')} min={1}
         value={damage} onChange={setDamage} />
       <QuantityField id="play-ward-mana" label={t('Mana da reação', 'Reaction Mana')} min={1} max={limit} value={mana} onChange={setMana} />
-      <SelectField id="play-ward-result" label={t('Teste de Proteção na mesa', 'Ward check at the table')} value={outcome}
+      <SelectField id="play-ward-result" label={t('Teste de Escudo Arcano na mesa', 'Ward check at the table')} value={outcome}
         options={[{ id: 'passed', name: t('Sucesso', 'Success') }, { id: 'failed', name: t('Falha', 'Failure') }]} onChange={setOutcome} />
       {outcome === 'passed' && <QuantityField id="play-ward-reduction" label={t(`Total rolado para redução · ${Number(mana) || 0}d6`,
         `Rolled damage reduction · ${Number(mana) || 0}d6`)} min={Number(mana) || 1} max={Math.min(Number.MAX_SAFE_INTEGER, (Number(mana) || 1) * 6)}
@@ -75,7 +75,7 @@ export function PlayWardReaction({ sheet, state, current, act }: {
         setOutcome('')
         setReduction('')
         setMoxie('')
-      }}>{t('Registrar reação de Proteção', 'Record Ward reaction')}</button></div>
+      }}>{t('Registrar reação de Escudo Arcano', 'Record Ward reaction')}</button></div>
     </div>
   </details>
 }

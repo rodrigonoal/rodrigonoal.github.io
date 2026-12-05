@@ -192,7 +192,8 @@ export const playerGuide: Category[] = [
 				'Espaços, flanquear e recuar',
 				[12, 13],
 				[
-					'Você só atravessa o espaço de um inimigo se ele permitir, se você for pelo menos dois tamanhos maior ou se uma habilidade permitir. Um ser Pequeno ocupa um quadrado sem impedir movimento, e um Médio ocupa um quadrado. Grande ocupa de 1 a 4, Enorme de 5 a 9, Gigante de 10 a 16 e Colossal 17 ou mais.',
+					'No mapa, um espaço é um quadrado ocupado por um ser. Na ficha, os espaços medem a carga do inventário. Um ser Pequeno ocupa um quadrado sem impedir movimento, e um Médio ocupa um quadrado. Grande ocupa de 1 a 4, Enorme de 5 a 9, Gigante de 10 a 16 e Colossal 17 ou mais.',
+					'Você só atravessa o espaço de um inimigo se ele permitir, se você for pelo menos dois tamanhos maior ou se uma habilidade permitir.',
 					'Se pelo menos dois aliados estiverem em alcance Imediato do mesmo inimigo e ele tiver no máximo um tamanho a mais do que eles, ele fica Vulnerável e sofre 2 de dano a mais por ataque.',
 					'Para o grupo recuar, seus integrantes gastam a ação e o Movimento. Se não houver perseguição, o combate termina depois da rodada. Uma rendição aceita também pode encerrar o combate. Ao tentar convencer um inimigo a encerrar as hostilidades, um sucesso em Influência permite somar sua Presença à rolagem de reação (2d6).',
 				],
@@ -256,7 +257,7 @@ export const playerGuide: Category[] = [
 				'Tempo e rituais',
 				[10, 16, 17],
 				[
-					'Uma Rodada equivale a cerca de 10 segundos. Um minuto tem 6 Rodadas, uma Cena dura 10 minutos, uma hora tem 6 Cenas, uma Jornada tem 6 horas e um dia tem 4 Jornadas.',
+					'Um minuto tem cerca de 6 Rodadas. Uma hora tem 6 Cenas e um dia tem 4 Jornadas.',
 					'Um ritual mágico leva uma Cena e pode exigir um item ou a presença de outro ser.',
 				],
 			),
@@ -294,16 +295,25 @@ export const playerGuide: Category[] = [
 				'Craft forja manufatura downtime',
 			),
 			topic(
-				'atividades',
-				'Estudar, coletar, caçar e outras atividades',
+				'estudo',
+				'Estudo e dados de Estudo',
 				[19],
 				[
-					'Passe uma Jornada estudando para ganhar um d6 de Estudo. Você pode gastá-lo para obter Vantagem numa rolagem sua de d20 dentro do próximo dia de jogo. Ao Estudar, você pode trocar uma escolha oferecida por uma habilidade de classe, como um feitiço conhecido.',
+					'Passe uma Jornada estudando para ganhar um dado de Estudo (d6). Gaste o dado dentro do próximo dia de jogo (quatro Jornadas) para obter Vantagem numa rolagem sua de d20. Por exemplo, com 11 no d20 e 4 no d6 de Vantagem, o resultado é 15. Vantagem e Desvantagem se cancelam normalmente.',
+					'Ao Estudar, você também pode trocar uma escolha de uma habilidade de classe, como um feitiço conhecido.',
+				],
+				'Study Studied die dados de estudo',
+			),
+			topic(
+				'atividades',
+				'Coletar, caçar e outras atividades',
+				[19],
+				[
 					'Colete por uma Jornada ou durante uma viagem em ritmo lento se o ambiente oferecer comida ou materiais. Passe em Sobrevivência e encontre d6 rações ou materiais no valor de d6 × 5 pratas. Um crítico dobra o achado.',
 					'Cace por uma Jornada e faça um teste de Sobrevivência. Se passar, role para saber que animal encontrou. Em um crítico, escolha a fera. Aproveitar a caça durante uma Cena rende rações iguais aos PV do animal (o triplo se for presa) ou materiais no valor de PV × 5 pratas.',
 					'Outras atividades, como buscar informações ou fazer contatos, podem tomar uma Jornada e exigir investimento e teste. Some +1 ao teste por 10 ouros investidos. Se uma habilidade permitir concluir uma atividade com uma ação, isso não conta como gastar uma Jornada nela.',
 				],
-				'Study Forage Hunt downtime tempo livre',
+				'Forage Hunt downtime tempo livre',
 			),
 		],
 	},
@@ -319,6 +329,8 @@ export const playerGuide: Category[] = [
 					'Sua capacidade base é 8 + Força espaços. Para cada grupo de até 10 unidades do mesmo item de 0 espaços, conte 1 espaço. Moedas e um conjunto de roupas vestido não ocupam espaços. Armaduras ocupam seus espaços normalmente. Cada ponto de Fadiga ocupa 1 espaço.',
 					'Um item de 1 espaço costuma caber numa mão, um de 2 exige duas mãos para carregar e um de 3 exige duas e é pesado. Você não pode Correr se o inventário estiver cheio. Contêineres e transportes têm capacidade própria.',
 					'Uma mochila vestida concede 2 espaços de capacidade e ocupa 0 espaços. Carregada sem vestir, ocupa 1 espaço. Você só se beneficia de uma mochila por vez.',
+					'Com Força 4, você tem 12 espaços. Armadura leve, sete flechas e 1 ponto de Fadiga ocupam 1 espaço cada, deixando 9 livres. Com uma mochila vestida, sobram 11.',
+					'Conte a carga separadamente dos três espaços de armas equipadas e das duas mãos disponíveis para empunhá-las.',
 				],
 			),
 			topic(
@@ -350,38 +362,40 @@ export const playerGuide: Category[] = [
 		topics: [
 			topic(
 				'lancar',
-				'Lançar um feitiço e amplificar dano',
+				'Lançar um feitiço',
 				[8, 91],
 				[
-					...castingRules.slice(0, 3),
+					...castingRules.slice(0, 2),
 					'Um ser involuntário é um alvo que não aceita receber a magia.',
 				],
 				'Cast Casting Upcast',
 			),
 			topic(
-				'mana',
-				terms.casting.castMax,
-				[10, 57, 72, 91],
-				[
-					'Mana é a reserva gasta para conjurar, ampliar dano, ampliar a forma de entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
-					'Alguns feitiços podem ser conjurados com custo zero. O talento Segredo de Mana aumenta a reserva em 2 e o limite em 1 por vez que for escolhido.',
-					castingLimitReference.pt,
-				],
-				'Cast Max Limite de conjuração',
-			),
-			topic(
 				'entrega',
-				`${terms.casting.delivery} e amplificação`,
+				'Formas de entrega',
 				[91, 190],
 				[
 					...deliveries.map(
 						({ name, cost, description, upcast }) =>
 							`${name} (${cost} Mana). ${description}${upcast ? ` ${upcast}` : ''}`,
 					),
-					'Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste até a conjuração disparar. Amplificar também pode aumentar o efeito quando a descrição do feitiço prevê essa opção.',
-					'Exemplo de amplificação. Uma Esfera de raio 15 pés custa 4 Mana, aumentar o dano inicial de 1d6 para 3d6 custa 2 Mana e aplicar o efeito junto custa 1 Mana. Total de 7 Mana antes de eventuais gastos de Concentração.',
+					'Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste até a conjuração disparar.',
 				],
 				'Deliveries Delivery área alcance',
+			),
+			topic(
+				'mana',
+				'Mana, limite e amplificação',
+				[10, 57, 72, 91, 190],
+				[
+					'Mana é a reserva gasta para conjurar, ampliar dano, ampliar a forma de entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
+					'Alguns feitiços podem ser conjurados com custo zero. O talento Segredo de Mana aumenta a reserva em 2 e o limite em 1 por vez que for escolhido.',
+					castingLimitReference.pt,
+					castingRules[2],
+					'Amplificar também pode aumentar o efeito quando a descrição do feitiço prevê essa opção.',
+					'Uma Esfera de raio 15 pés custa 4 Mana. Aumentar o dano de 1d6 para 3d6 custa 2 Mana, e aplicar o efeito junto custa 1 Mana. O total é 7 Mana antes de eventuais gastos de Concentração.',
+				],
+				'Cast Max Limite de conjuração',
 			),
 			topic(
 				'foco',
@@ -451,6 +465,15 @@ export const playerGuide: Category[] = [
 				],
 				'Level Up Milestone',
 			),
+		],
+	},
+	{
+		id: 'cenario',
+		title: 'Cenário de campanha',
+		topics: [
+			topic('windara', 'Windara', [], [
+				'Não importa quem o Império envie, de hordas de guerreiros aos mais prestigiosos veteranos das escolas de magia. Windara parece indomável. Correm histórias de cidades que desaparecem sob a mata e as monções de um dia para o outro, deixando apenas ruínas.',
+			]),
 		],
 	},
 ];

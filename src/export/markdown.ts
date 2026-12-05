@@ -2,6 +2,7 @@ import { glossary } from '../catalog/glossary'
 import { money } from '../domain/choices'
 import { preparationDurationName } from '../domain/prepared-spells'
 import { distanceText, formatDistance } from '../sheet/distance'
+import { formatSessionTime } from '../sheet/session-time'
 import { combatOverview } from './combat'
 import type { SheetPayload } from './sheet'
 
@@ -36,7 +37,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
     `# ${inline(identidade.nome || t('Ficha de personagem', 'Character sheet'))}`,
     [identidade.ancestralidade.nome, identidade.classe.nome, `${t('Nível', 'Level')} ${identidade.nivel}`, `${identidade.xp} XP`]
       .filter(Boolean).map(inline).join(' · '),
-    [identidade.ancestralidade.tipo, identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
+    [identidade.ancestralidade.tipo, identidade.tamanhoAtual ?? identidade.ancestralidade.tamanho, sheet.rulesetVersion].filter(Boolean).map(inline).join(' · '),
   ]
   const section = (title: string, ...content: string[]) => {
     const body = content.filter(Boolean)
@@ -60,21 +61,30 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
     .map(({ nome, rodadasRestantes }) => `${nome} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
   if (recursos.pocoesAtivas?.length) resources.push([t('Poções ativas', 'Active potions'), recursos.pocoesAtivas
     .map(({ nome, efeito, rodadasRestantes }) => `${nome} · ${efeito} · ${rodadasRestantes} ${rodadasRestantes === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`).join(' / ')])
+  if (recursos.exposicoesAlquimicas?.length) resources.push([t('Exposições alquímicas', 'Alchemical exposures'), recursos.exposicoesAlquimicas
+    .map(({ nome, efeito, finsDeTurnoRestantes }) => `${nome} · ${efeito} · ${t('Fins de turno restantes', 'Turn endings remaining')} ${finsDeTurnoRestantes}`).join(' / ')])
   if (recursos.recargaDeInvulnerabilidade) {
     const remaining = recursos.recargaDeInvulnerabilidade.rodadasRestantes
     resources.push([t('Recarga de Invulnerabilidade', 'Invulnerability cooldown'), `${remaining} ${remaining === 1 ? t('rodada', 'round') : t('rodadas', 'rounds')}`])
   }
   if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
   if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'), recursos.feiticosEmConcentracao
-    .map(({ nome, efeitoAdicional }) => efeitoAdicional ? `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
+    .map(({ nome, efeitoAdicional, efeitoPrincipalInativo }) => efeitoAdicional
+      ? efeitoPrincipalInativo ? efeitoAdicional.nome : `${nome} + ${efeitoAdicional.nome}` : nome).join(' · ')])
   if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'), recursos.preparosDeFeitico
     .map(({ nome, entrega, localOuArma, duracao }) => [localOuArma, entrega === 'glyph' ? t('Glifo', 'Glyph') : t('Imbuir', 'Imbue'), nome,
       duracao && preparationDurationName(duracao, english)].filter(Boolean).join(' · ')).join(' / ')])
-  if (recursos.protecao) resources.push([t('Proteção', 'Ward'), recursos.protecao
+  if (recursos.protecao) resources.push([t('Escudo Arcano', 'Ward'), recursos.protecao
     .map(({ alvos, incluiPersonagem }) => `${alvos} ${t(alvos === 1 ? 'alvo' : 'alvos', alvos === 1 ? 'target' : 'targets')}${incluiPersonagem ? ` · ${t('+1 Armadura própria', '+1 own Armor')}` : ''}`).join(' / ')])
   if (recursos.limitesDeRecuperacao) resources.push([t('Recuperações em espera', 'Recovery restrictions'), recursos.limitesDeRecuperacao.join(' · ')])
   if (recursos.rodadasSemRespirar !== undefined) resources.push([t('Rodadas sem respirar', 'Rounds without air'),
     `${recursos.rodadasSemRespirar} / ${recursos.limiteSemArEmRodadas}`])
+  if (recursos.rodadasRegistradas !== undefined) resources.push([t('Tempo registrado', 'Time recorded'),
+    formatSessionTime(recursos.rodadasRegistradas, english)])
+  if (recursos.ultimoControleEncerrado) resources.push([t('Controle encerrado', 'Control ended'),
+    [recursos.ultimoControleEncerrado.alvo, recursos.ultimoControleEncerrado.atitude].join(' · ')])
+  if (recursos.jornadasDeViagemDesdeDescanso !== undefined) resources.push([t('Jornadas de viagem desde o Descanso', 'Travel Shifts since Rest'),
+    recursos.jornadasDeViagemDesdeDescanso])
   if (recursos.dadosDeRegeneracao) resources.push([t('Regeneração', 'Regeneration'),
     (recursos.efeitosDeRegeneracao?.map(({ notacao }) => notacao) ?? recursos.dadosDeRegeneracao.map((die) => `Cd${die}`)).join(' · ')])
   if (recursos.dadosDeEstudo) resources.push([t('Dados de Estudo', 'Studied dice'), `${recursos.dadosDeEstudo.total}d6`])

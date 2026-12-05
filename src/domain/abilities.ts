@@ -38,7 +38,7 @@ export const classCastingSkills: ReadonlySet<Skill> = new Set(
 )
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
 
-export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignoreStats = false) {
+export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignoreStats = false, guaranteedStartingSpell = false) {
   const { mode } = slot
   if (mode === 'hunter' || mode === 'fighter') {
     const allowed: readonly string[] = perkSlotTrainings[mode]
@@ -55,7 +55,7 @@ export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignor
     if (rule.kind === 'training' && !rule.any.some((id) => facts.trained.has(id as Skill))) {
       missing.push(`Treino em ${rule.any.map(skillName).join(' ou ')}.`)
     }
-    if (rule.kind === 'spell' && !(rule.any.length ? rule.any.some((id) => facts.known.has(id)) : facts.known.size)) {
+    if (rule.kind === 'spell' && !(rule.any.length ? rule.any.some((id) => facts.known.has(id)) : facts.known.size || guaranteedStartingSpell)) {
       missing.push(rule.any.length ? `Feitiço: ${rule.any.map((id) => spellById.get(id)?.name ?? id).join(' ou ')}.` : 'Conhecer um feitiço.')
     }
     if (rule.kind === 'object-spell' && ![...facts.known.values()].some(({ entry }) => entry.createsObject
@@ -193,6 +193,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
 
   const ignoreStats = heroClass?.id === 'bard'
+  const guaranteedStartingSpell = spellSlots.some(({ id }) => !state.spells[id])
   const studiedPerk = (slot: PerkSlot, decision: PerkDecision) => {
     const revision = /^level-(\d+)-fighter$/.exec(slot.id)
     if (revision) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
@@ -202,7 +203,9 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
   const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []
   const reasons = (perk: Perk, slot: PerkSlot, decision?: PerkDecision) => {
-    const missing = decision && studiedPerk(slot, decision) ? [] : perkRequirements(perk, slot, facts, ignoreStats)
+    const initialSlot = !slot.id.startsWith('level-')
+    const missing = decision && studiedPerk(slot, decision) ? []
+      : perkRequirements(perk, slot, facts, ignoreStats, initialSlot && guaranteedStartingSpell)
     const count = acquired.filter((entry) => entry.entry.id === perk.id && entry.slot !== slot.id).length
     if (count >= (perk.repeat === 'unlimited' ? Infinity : perk.repeat ?? 1)) missing.push('Limite de ocorrências atingido.')
     const variant = decision?.variant

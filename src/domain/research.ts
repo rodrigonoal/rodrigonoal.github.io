@@ -6,7 +6,7 @@ import type { Decisions, Issue, PerkDecision } from './choices'
 import { roundsPer } from './condition-effects'
 import { featureKey, isPerkLocation, sameFeatureValue } from './feature-revision'
 import type { FeatureLocation, FeatureRevision, FeatureValue, ResearchMethod } from './feature-revision'
-import { applyPlayAction, initialPlay, playResources, reconcilePlay } from './play'
+import { applyPlayAction, downtimeBlock, initialPlay, playResources, reconcilePlay } from './play'
 import { initialProgress } from './progress'
 import type { LevelChoices } from './progress'
 
@@ -136,7 +136,7 @@ export function canResearch(state: Decisions, action: ResearchAction, sheet = de
   const play = state.play ?? initialPlay
   const current = playResources(play, sheet)
   if (current.dead || current.conditions.has('incapacitated')) return false
-  if (action.method === 'study') return current.breathing.safeElapsed >= roundsPer.shift
+  if (action.method === 'study') return !downtimeBlock(play, current, roundsPer.shift)
   return sheet.countPerk('esoteric-recall') > 0
     && !!play.recallUsed === action.payFatigue
     && (action.movement === 'action' || action.movement === 'move' && !!current.speed && !current.conditions.has('dazed'))

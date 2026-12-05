@@ -463,6 +463,63 @@
 .guide-reading .guide-category h2 { margin-bottom: .35rem; font-weight: 600; }
 .guide-reading .guide-topic { margin: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; }
 .guide-reading .guide-topic[open] { background: var(--paper); }
+.guide-time { width: 100%; margin-bottom: .85rem; border-collapse: collapse; text-align: start; }
+.guide-time :is(th, td) { padding: .45rem .35rem; border-bottom: 1px solid var(--rule); text-align: start; vertical-align: top; }
+.guide-time thead { color: var(--accent); }
+.guide-delivery { display: grid; gap: .9rem; margin-bottom: 1rem; }
+.guide-diagram-key { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; color: var(--muted); font-size: .9rem; }
+.guide-diagram-key > :not(:first-child) { margin-inline-start: .45rem; }
+.guide-area-key { width: .84rem; height: .84rem; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 23%, var(--paper)); }
+.guide-delivery h3 { margin: 0 0 .35rem; }
+.guide-delivery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; }
+.guide-delivery-card { min-width: 0; margin: 0; border: 1px solid var(--rule); border-radius: .4rem; overflow: hidden; }
+.guide-delivery-card figcaption { padding: .5rem .65rem .6rem; }
+.guide-delivery-card figcaption p { margin: .25rem 0 0; }
+.guide-delivery-card .guide-delivery-title { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0; }
+.guide-delivery-title span, .guide-upcast { color: var(--muted); font-size: .9rem; }
+.guide-delivery-title span { flex-shrink: 0; }
+.guide-diagram {
+  position: relative;
+  height: 5.25rem;
+  border-bottom: 1px solid var(--rule);
+  background-color: var(--panel);
+  background-image: linear-gradient(to right, var(--rule) 1px, transparent 1px), linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+  background-size: 1rem 1rem;
+  background-position: center;
+  color: var(--ink);
+}
+.guide-caster { display: inline-block; flex: none; width: .72rem; height: .72rem; border-radius: 50%; background: var(--ink); }
+.guide-diagram :is(.guide-caster, .guide-target, .guide-center, .guide-weapon, .guide-zone) {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.guide-diagram .guide-caster { left: var(--caster, 26%); }
+.guide-diagram .guide-target { left: var(--target, 73%); width: 1.1rem; height: 1.1rem; }
+.guide-diagram .guide-center { left: 67%; width: .35rem; height: .35rem; border-radius: 50%; background: var(--accent); }
+.guide-diagram .guide-rune { width: 1rem; height: 1rem; color: var(--accent); background: transparent; }
+.guide-diagram .guide-weapon { left: 50%; width: 1.45rem; height: 1.45rem; background: var(--panel); transform: translate(-50%, -50%) rotate(45deg); }
+.guide-diagram .guide-zone {
+  left: var(--zone-x, 67%);
+  width: var(--zone-width, 2.4rem);
+  height: var(--zone-height, 2.4rem);
+  border: 1px solid var(--accent);
+  border-radius: var(--zone-radius, 0);
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.guide-diagram[data-delivery='aura'] { --caster: 50%; --zone-x: 50%; --zone-width: 4.2rem; --zone-height: 4.2rem; --zone-radius: 50%; }
+.guide-diagram[data-delivery='sphere'] { --zone-radius: 50%; }
+.guide-diagram[data-delivery='cone'] { --zone-x: 50%; --zone-width: 48%; --zone-height: 3.9rem; }
+.guide-diagram[data-delivery='cone'] .guide-zone { clip-path: polygon(0 50%, 100% 0, 100% 100%); background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.guide-diagram[data-delivery='line'] { --zone-x: 50%; --zone-width: 48%; --zone-height: 1rem; }
+.guide-diagram[data-delivery='touch'] { --caster: calc(50% - .8rem); --target: calc(50% + .8rem); --zone-x: 50%; --zone-width: 1.6rem; }
+.guide-diagram:is([data-delivery='remote'], [data-delivery='imbue']) { --zone-x: 50%; --zone-width: 47%; }
+.guide-diagram:is([data-delivery='touch'], [data-delivery='remote'], [data-delivery='imbue']) .guide-zone {
+  height: 0;
+  border: 0;
+  border-top: 1px dashed var(--accent);
+}
+.guide-diagram[data-delivery='glyph'] .guide-zone { border-style: dashed; }
 .reference-grid .reference-card {
   position: relative;
   padding: .8rem 2.9rem .9rem .95rem;

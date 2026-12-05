@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { englishAlchemyItems } from '../catalog/magic-en'
 import { alchemicalItems, carriedMaterials, craftableAlchemy, formulaMaterialCost, hasMixtureEffect, mixturePotion, primaMateriaLimit } from '../domain/alchemy-play'
+import { polymorphPotion } from '../domain/polymorph-potion'
+import type { PolymorphChoice } from '../domain/polymorph-potion'
+import { PolymorphFields } from './PlayPolymorphPotion'
 import type { AlchemyCraft, Mixture, MixtureRolls } from '../domain/alchemy-play'
 import type { Character } from '../domain/character'
 import { money } from '../domain/choices'
@@ -148,7 +151,7 @@ function mixtureResult(recovery: NonNullable<ReturnType<typeof mixturePreview>>,
     recovery.antitoxin && t('Antitoxina', 'Antitoxin'),
     ...recovery.regeneration.map(regenerationNotation),
     ...recovery.appliedPotions.map(potionName),
-    ...recovery.blockedPotions.map((id) => `${potionName(id)} (${t('em recarga', 'on cooldown')})`),
+    ...recovery.blockedPotions.map((id) => `${potionName(id)} (${id === 'ice-skin' ? t('tamanho incompatível', 'incompatible size') : t('em recarga', 'on cooldown')})`),
   ].filter(Boolean)
   return [label, ...(results.length ? results : [t('Nenhuma recuperação disponível', 'No recovery available')])].join(' · ')
 }
@@ -161,6 +164,7 @@ function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: P
   const [target, setTarget] = useState('table')
   const [totals, setTotals] = useState<Record<number, string>>({})
   const [dice, setDice] = useState<Record<number, string>>({})
+  const [form, setForm] = useState<PolymorphChoice>()
   const canApplyOnSheet = mixture.items.some(hasMixtureEffect)
   const self = target === 'self' && canApplyOnSheet
   const potency = mixture.potency ?? 0
@@ -173,14 +177,16 @@ function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: P
     return { total, ...(potion.family === 'healing' && potency > 0 && { dice: Number(dice[index] || potion.rank) }) }
   }
   const rolls: MixtureRolls = [roll(0), roll(1)]
-  const recovery = self ? mixturePreview(state, sheet, mixture.id, rolls, current) : undefined
+  const recovery = self ? mixturePreview(state, sheet, mixture.id, rolls, current, form) : undefined
   return <fieldset className="play-round-effect">
     <legend>{name}</legend>
     {canApplyOnSheet && <SelectField id={`play-mixture-${mixture.id}-target`} label={t('Aplicação da mistura', 'Apply mixture')} value={target}
       options={[
         { id: 'table', name: t('Na mesa', 'At the table') },
         { id: 'self', name: t('Na minha ficha', 'On my sheet') },
-      ]} onChange={(value) => { if (value) setTarget(value) }} />}
+      ]} onChange={(value) => { if (value) setTarget(value); setForm(undefined) }} />}
+    {self && mixture.items.includes(polymorphPotion) && <PolymorphFields id={`play-mixture-${mixture.id}-form`}
+      level={sheet.level} onChange={setForm} disabled={!canUseAlchemy(current)} />}
     {self && mixture.items.map((id, index) => {
       const idPrefix = `play-mixture-${mixture.id}-${index}`
       const save = (value: string) => setTotals((prior) => ({ ...prior, [index]: value }))
@@ -205,7 +211,7 @@ function PendingMixture({ sheet, state, current, act, mixture, name, onUsed }: P
     })}
     {recovery && <p className="quiet">{mixtureResult(recovery, language, t, true)}</p>}
     <div className="play-tracker-buttons"><button className="button" type="button" disabled={!canUseAlchemy(current) || self && !recovery} onClick={() => {
-      act({ type: 'use-mixture', id: mixture.id, self: self ? rolls : undefined })
+      act({ type: 'use-mixture', id: mixture.id, self: self ? rolls : undefined, polymorph: self ? form : undefined })
       onUsed(recovery)
     }}>{t('Usar mistura', 'Use mixture')}</button></div>
   </fieldset>

@@ -9,19 +9,21 @@ export type RallyCondition = typeof rallyConditions[number]
 export type HarvestDefeat = { damage: number; count: number }
 export type GuardianAttack = Omit<RangedShot, 'criticalLuck'> & { critical?: 'luck' | 'damage' }
 
-export function guardianAttacks(sheet: Character, beast?: Beast) {
-  if (beast) return beast.actions.flatMap(({ pt, en }, index) => {
+export function guardianAttacks(sheet: Character, beast?: Beast, boulders = false) {
+  const boulder = boulders ? [{ id: 'boulder', name: 'Rochedo', original: 'Boulder', ranged: false, needsAmmo: false, ammo: [] }] : []
+  if (beast) return [...beast.actions.flatMap(({ pt, en }, index) => {
     if (!/\[(?:(?:Melee|Ranged) )?Attack(?:\s*[,|]|\])/i.test(en)) return []
     return [{ id: `beast-${index}`, name: pt.split(' [')[0], original: en.split(' [')[0], ranged: false, needsAmmo: false, ammo: [] }]
-  })
+  }), ...boulder]
   const ranged = rangedWeaponOptions(sheet)
-  return sheet.gear.attacks.map((attack) => {
+  const weapons = sheet.gear.attacks.map((attack) => {
     const rangedWeapon = ranged.find(({ attack: weapon }) => weapon.id === attack.id)
     const equipped = sheet.gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
     const copy = equipped && equipped.line.quantity > 1 ? ` (${equipped.copy})` : ''
     return { id: attack.id, name: attack.name + copy, original: (equipped?.line.item.original ?? 'Unarmed') + copy,
       ranged: !!rangedWeapon, needsAmmo: !!rangedWeapon?.ammoRequired, ammo: rangedWeapon?.ammo ?? [] }
   })
+  return [...weapons, ...boulder]
 }
 
 export function grimHarvestHealing(defeats: HarvestDefeat[]) {

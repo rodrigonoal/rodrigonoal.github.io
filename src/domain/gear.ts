@@ -8,6 +8,8 @@ import { alchemyItems } from '../catalog/magic'
 import { check, skills } from './choices'
 import type { Decisions, Grip, IssueReporter, Purchase } from './choices'
 import type { deriveAbilities } from './abilities'
+import { damageDie, damageRollText } from './attack-dice'
+import type { AttackDiceModifiers, DamageRoll } from './attack-dice'
 
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems].map((item) => [item.id, item]))
 export const itemCatalog = [...itemById.values()]
@@ -365,21 +367,13 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
 export type WeaponDie = { sides: number; bonus: number; exploding?: boolean; countdown?: boolean }
 
 function weaponDie(base: number, steps: number, bonus: number, options: Pick<WeaponDie, 'exploding' | 'countdown'> = {}): WeaponDie {
-  const sizes = [1, 4, 6, 8, 10, 12]
-  const index = Math.max(0, sizes.indexOf(base) + steps)
-  return { sides: sizes[Math.min(sizes.length - 1, index)], bonus: Math.max(0, index - sizes.length + 1) + bonus, ...options }
+  const { sides, overflow } = damageDie({ base, steps })
+  return { sides, bonus: overflow + bonus, ...options }
 }
 
 export function weaponDieText({ sides, bonus, countdown, exploding }: WeaponDie) {
   const notation = sides === 1 ? '1' : `${countdown ? 'Cd' : 'd'}${sides}${exploding ? '!' : ''}`
   return `${notation}${bonus ? ` + ${bonus}` : ''}`
-}
-
-function dice(base: number, hasDie: boolean, steps: number, bonus: number, { countdown, exploding }: {
-  countdown?: boolean; exploding?: boolean
-} = {}) {
-  if (!hasDie && !steps) return String(base + bonus)
-  return weaponDieText(weaponDie(base, steps, bonus, { countdown, exploding }))
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
@@ -396,18 +390,18 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
   const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
   const exalt = holyDiver && (profile.die || steps > 0)
-  const damage = dice(profile.damage, profile.die, steps, bonus + Number(exalt), { countdown: metal?.countdown })
+  const normal: DamageRoll = { base: profile.damage, die: profile.die, steps, bonus, bonusPerDie: Number(exalt), countdown: metal?.countdown }
   const defenseDie = active.includes('defense') ? weaponDie(profile.damage, steps, bonus, { countdown: metal?.countdown }) : undefined
-  const alternativeDamage = brawl && abilities.countPerk('dusted-knuckle')
-    ? dice(4, true, steps, (metal?.damage ?? 0) + Number(holyDiver), { countdown: metal?.countdown, exploding: true }) : null
+  const alternative: DamageRoll | undefined = brawl && abilities.countPerk('dusted-knuckle')
+    ? { ...normal, base: 4, die: true, bonus: metal?.damage, bonusPerDie: Number(holyDiver), exploding: true } : undefined
   const isBarbarian = abilities.heroClass?.id === 'barbarian'
   const murderBonus = Math.floor(abilities.level / 4)
-  const rageDamage = isBarbarian && (profile.die || steps > 0) ? dice(profile.damage, profile.die, steps + 1,
-    (metal?.damage ?? 0) + murderBonus, { countdown: metal?.countdown, exploding: murderBonus > 0 && !metal?.countdown }) : undefined
+  const rage: DamageRoll | undefined = isBarbarian && (profile.die || steps > 0)
+    ? { ...normal, steps: steps + 1, bonus: metal?.damage, bonusPerDie: murderBonus, exploding: murderBonus > 0 && !metal?.countdown } : undefined
   const rageDefenseDie = isBarbarian && defenseDie ? weaponDie(profile.damage, steps + 1, metal?.damage ?? 0,
     { countdown: metal?.countdown, exploding: murderBonus > 0 && !metal?.countdown }) : undefined
-  const rageAlternative = isBarbarian && alternativeDamage ? dice(4, true, steps + 1, (metal?.damage ?? 0) + murderBonus,
-    { countdown: metal?.countdown, exploding: !metal?.countdown }) : undefined
+  const rageAlternative: DamageRoll | undefined = isBarbarian && alternative
+    ? { ...alternative, steps: steps + 1, bonusPerDie: murderBonus, exploding: !metal?.countdown } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
   const ranged = profile.skills.includes('ranged')
@@ -419,13 +413,14 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (metal?.description) notes.push({ id: metal.id, pt: metal.description, en: metalsEn[metal.id] })
   if (holyDiver && id !== 'unarmed' && metal?.id !== 'silver') notes.push({ id: 'blessed-weapon', pt: 'Bênção · a arma conta como prateada.',
     en: 'Bless · the weapon counts as Silvered.' })
-  if (exalt || holyDiver && alternativeDamage) notes.push({ id: 'exalted-damage',
-    pt: 'Exaltação · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
+  if (exalt || holyDiver && alternative) notes.push({ id: 'exalted-damage',
+    pt: 'Exaltar · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
     en: 'Exalt · the die includes +1. Add 1 more per die against Hellspawn and Undead.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : (profile.range === 'near' ? 30 : 5) * (active.includes('long') ? 2 : 1)
   return {
-    id, name, damage, alternativeDamage, ...(isBarbarian && { rageDamage, rageAlternative }),
+    id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
+    damageRolls: { normal, alternative, rage, rageAlternative },
     ...(defenseWeapon && { defenseDie, rageDefenseDie, indestructible }),
     range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
@@ -439,13 +434,30 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   }
 }
 
-export function attackInPlay({ rageDamage, rageAlternative, defenseDie, rageDefenseDie: _rageDefenseDie, indestructible, ...attack }: ReturnType<typeof describeAttack>,
-  berserk: boolean, { incapacitated = false, deadeye = 0, ignoreRestraint = false } = {}) {
-  const damage = incapacitated && defenseDie && indestructible ? weaponDieText({ ...defenseDie, bonus: defenseDie.bonus - indestructible }) : attack.damage
-  return { ...attack, damage: (berserk ? rageDamage : undefined) ?? damage,
+export type GearAttack = ReturnType<typeof describeAttack>
+
+export function attackInPlay({ damageRolls, defenseDie, rageDefenseDie: _rageDefenseDie, indestructible, ...attack }: GearAttack,
+  berserk: boolean, { incapacitated = false, deadeye = 0, ignoreRestraint = false, dice = {} as AttackDiceModifiers } = {}) {
+  const { normal, alternative, rage, rageAlternative } = damageRolls
+  const inactiveDefenseBonus = incapacitated && defenseDie ? indestructible ?? 0 : 0
+  const roll = (berserk ? rage : undefined) ?? { ...normal, bonus: (normal.bonus ?? 0) - inactiveDefenseBonus }
+  const alternate = (berserk ? rageAlternative : undefined) ?? alternative
+  const notes = ignoreRestraint ? attack.notes.filter(({ id }) => id !== 'restrained') : [...attack.notes]
+  if (dice.extraAttackDice && damageDie(roll, dice.smaller).sides === 1) notes.push({ id: 'fixed-damage',
+    pt: 'Se usar o dano fixo, confirme o dado extra com a mesa.', en: 'If using the fixed damage, confirm the extra die with the table.' })
+  return { ...attack, damage: damageRollText(roll, dice),
     critic: attack.critic - (attack.skills.some(({ id }) => id === 'ranged') ? deadeye : 0),
-    notes: ignoreRestraint ? attack.notes.filter(({ id }) => id !== 'restrained') : attack.notes,
-    alternativeDamage: (berserk ? rageAlternative : undefined) ?? attack.alternativeDamage }
+    notes,
+    alternativeDamage: alternate ? damageRollText(alternate, dice) : null }
+}
+
+export function defenseDieInPlay(attack: GearAttack, berserk: boolean, smaller: boolean) {
+  const die = (berserk ? attack.rageDefenseDie : undefined) ?? attack.defenseDie
+  if (!die || !smaller) return die
+  const roll = (berserk ? attack.damageRolls.rage : undefined) ?? attack.damageRolls.normal
+  const original = damageDie(roll)
+  const reduced = damageDie(roll, true)
+  return { ...die, sides: reduced.sides, bonus: die.bonus - original.overflow + reduced.overflow }
 }
 
 export function baseMovement(dexterity: number | undefined) {

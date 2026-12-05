@@ -5,7 +5,6 @@ import { confirmAdvance } from '../src/domain/advance';
 import { deriveCharacter } from '../src/domain/character';
 import { initialDecisions } from '../src/domain/choices';
 import type { Decisions, PerkDecision, Skill } from '../src/domain/choices';
-import { playResources, initialPlay } from '../src/domain/play';
 import type { LevelChoices } from '../src/domain/progress';
 import { serializeSheet } from '../src/export/sheet';
 
@@ -191,7 +190,7 @@ it.each(reference.classes)('$original avança do nível 1 ao 14 com as escolhas 
 		expect(sheet).toMatchObject({ ready: true, level });
 		expect(state.progress?.xp).toBe((14 - level) * 5);
 		expect(sheet.hp).toBe((7 + Math.floor((level - 1) / 2)) * level);
-		expect(playResources(state.play ?? initialPlay, sheet).hp).toBe(6);
+		expect(state.play).toBeUndefined();
 		const row = published.find((row) => row.level === level);
 		if (row?.casting) expect([sheet.spells.length, sheet.mana, sheet.castMax]).toEqual(row.casting);
 		if (row?.alchemy) expect(sheet.formulas).toHaveLength(row.alchemy[0]);

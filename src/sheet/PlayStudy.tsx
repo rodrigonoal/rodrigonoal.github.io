@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Character } from '../domain/character'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
+import { downtimeBlock } from '../domain/play'
 import { eurekaMargin, studiedCount } from '../domain/study-play'
 import { roundsPer } from '../domain/condition-effects'
 import { QuantityField, SelectField } from './controls'
@@ -42,7 +43,7 @@ export function PlayStudy({ sheet, state, current, act, research }: {
           : t(`${quantity}d6 em ${index + 1} Jornadas`, `${quantity}d6 in ${index + 1} Shifts`),
       ] : []).join(' · ')}</p>}
       <div className="play-tracker-buttons">
-        <button className="button" type="button" disabled={!canAct || current.breathing.safeElapsed < roundsPer.shift} onClick={() => act({ type: 'next-shift', activity: 'study' })}>
+        <button className="button" type="button" disabled={!canAct || !!downtimeBlock(state, current, roundsPer.shift)} onClick={() => act({ type: 'next-shift', activity: 'study' })}>
           {t(`Concluir Jornada de Estudo · +${studyGain}d6`, `Finish a Shift of Study · +${studyGain}d6`)}</button>
         <button className="button" type="button" disabled={current.dead || count === 0} onClick={() => act({ type: 'spend-study' })}>
           {t('Gastar 1 dado de Estudo', 'Spend 1 Studied die')}</button>

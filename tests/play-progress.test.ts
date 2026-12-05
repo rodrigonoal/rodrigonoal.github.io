@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import classReference from '../src/catalog/class-reference.json'
-import { classes } from '../src/catalog/people'
+import { classes, perks } from '../src/catalog/people'
 import { confirmAdvance } from '../src/domain/advance'
 import { deriveCharacter } from '../src/domain/character'
 import { coin } from '../src/domain/choices'
@@ -118,6 +118,27 @@ it('valida o treino de Razão e libera um talento que exige o feitiço aprendido
   expect(deriveCharacter(fourth).level).toBe(4)
 })
 
+it('permite um talento inicial genérico quando ancestralidade ou classe ainda concede um feitiço', () => {
+  const initialPerks = (choices: Decisions) => {
+    const sheet = deriveCharacter(choices)
+    const slot = sheet.perkSlots.find(({ id }) => id === 'initial')!
+    return perks.filter((entry) => sheet.perkReasons(entry, slot).length === 0).map(({ id }) => id)
+  }
+  expect(initialPerks(buyer)).not.toContain('quality-assurance')
+  for (const choices of [{ ...buyer, heroClass: 'wizard' }, { ...buyer, ancestry: 'elf', elfSkill: 'arcana' as const }]) {
+    expect(initialPerks(choices)).toContain('quality-assurance')
+    expect(initialPerks(choices)).not.toContain('abjurer')
+    expect(initialPerks(choices)).not.toContain('instant-weapon')
+    expect(deriveCharacter({ ...choices, perks: { initial: { id: 'quality-assurance' } } }))
+      .toMatchObject({ ready: false })
+  }
+  const elf = { ...buyer, ancestry: 'elf', elfSkill: 'arcana' as const }
+  expect(initialPerks({ ...elf, spells: { elf: 'ward' } })).toContain('abjurer')
+  const withTalent = deriveCharacter({ ...elf, spells: { elf: 'ward' }, perks: { initial: { id: 'quality-assurance' } } })
+  expect(withTalent.countPerk('quality-assurance')).toBe(1)
+  expect(withTalent.spells.map(({ entry }) => entry.id)).toContain('ward')
+})
+
 it('reconstitui 59 avanços consecutivos respeitando limites, repetições e saldo', () => {
   let state: Decisions = { ...buyer, progress: { method: 'quick', xp: 295, milestones: 0 } }
   for (let level = 2; level <= 60; level++) {
@@ -137,5 +158,5 @@ it('reconstitui 59 avanços consecutivos respeitando limites, repetições e sal
   expect(Object.values(restored.attributes)).toEqual([7, 7, 7, 7, 7, 7])
   expect(restored.countPerk('tough')).toBeGreaterThan(1)
   expect(restored.hp).toBe((7 + restored.countPerk('tough')) * 60)
-  expect(state.play?.hp).toBe(4)
+  expect(state.play).toBeUndefined()
 })

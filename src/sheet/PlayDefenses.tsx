@@ -46,7 +46,7 @@ function RangedWeaponFields({ sheet, prefix, options, choice, onChange, deadeye 
   </>
 }
 
-export function useIncomingDefenses(sheet: Character, state: PlayState, current: ReturnType<typeof playResources>, source: string, protector: boolean) {
+export function useIncomingDefenses(sheet: Character, state: PlayState, current: ReturnType<typeof playResources>, source: string, protector: boolean, prefix = 'play') {
   const t = useT()
   const language = useLanguage()
   const [picked, setPicked] = useState('')
@@ -59,7 +59,8 @@ export function useIncomingDefenses(sheet: Character, state: PlayState, current:
   const [ironsDamage, setIronsDamage] = useState('')
   const [ironsLuck, setIronsLuck] = useState(false)
   const able = current.canAttack && !current.beast
-  const defenses = able && (source === 'attack' || source === 'spell') ? attackDefenseOptions(sheet, current.conditions.has('berserk')) : []
+  const defenses = able && (source === 'attack' || source === 'spell')
+    ? attackDefenseOptions(sheet, current.conditions.has('berserk'), current.attackDice.smaller) : []
   const attack = defenses.find(({ attack }) => attack.id === picked)?.attack ?? (defenses.length === 1 ? defenses[0].attack : undefined)
   const chosenSkill = attack?.skills.find(({ id }) => id === skill)?.id ?? (attack?.skills.length === 1 ? attack.skills[0].id : undefined)
   const ranged = able && !protector && source === 'attack' && sheet.heroClass?.id === 'gunslinger' ? rangedWeaponOptions(sheet) : []
@@ -79,7 +80,7 @@ export function useIncomingDefenses(sheet: Character, state: PlayState, current:
   const contents = <div className="play-tracker-body">
       {defenses.length > 0 && <fieldset className="play-round-effect">
         <legend>{t('Defesa com arma', 'Weapon Defense')}</legend>
-        <SelectField id="play-defense-result" label={t('Teste no lugar de Reflexos', 'Check in place of a Reflex Save')}
+        <SelectField id={`${prefix}-defense-result`} label={t('Teste no lugar de Reflexos', 'Check in place of a Reflex Save')}
           value={outcome ?? ''} blank={t('Sem usar Defesa', 'No weapon Defense')} options={[
             { id: 'passed', name: t('Sucesso', 'Success') }, { id: 'failed', name: t('Falha', 'Failure') }, { id: 'critical', name: t('Crítico', 'Critical') },
           ]} onChange={(value) => {
@@ -88,17 +89,17 @@ export function useIncomingDefenses(sheet: Character, state: PlayState, current:
             setRolls({})
           }} />
         {outcome && <>
-          <SelectField id="play-defense-weapon" label={t('Arma usada no teste', 'Weapon used for the Check')}
+          <SelectField id={`${prefix}-defense-weapon`} label={t('Arma usada no teste', 'Weapon used for the Check')}
             value={attack?.id ?? ''} options={defenses.map(({ attack }) => ({ id: attack.id, name: attackLabel(sheet, attack, language === 'en') }))}
             onChange={(value) => { setPicked(value); setSkill(undefined) }} />
-          {attack && <SelectField id="play-defense-skill" label={t('Perícia de Defesa', 'Defense Skill')}
+          {attack && <SelectField id={`${prefix}-defense-skill`} label={t('Perícia de Defesa', 'Defense Skill')}
             value={chosenSkill ?? ''} options={attack.skills.map(({ id, name, difficulty }) => ({ id, name: `${language === 'en' ? englishSkills[id] : name} · ${difficulty ?? '—'}` }))}
             onChange={(value) => setSkill(attack.skills.find(({ id }) => id === value)?.id)} />}
-          {outcome === 'critical' && <SelectField id="play-defense-critical" label={t('Benefício do crítico de Defesa', 'Defense critical benefit')}
+          {outcome === 'critical' && <SelectField id={`${prefix}-defense-critical`} label={t('Benefício do crítico de Defesa', 'Defense critical benefit')}
             value={benefit ?? ''} options={[
               { id: 'luck', name: t('Ganhar 1 Sorte', 'Gain 1 Luck') }, { id: 'stat', name: t('Somar atributo à redução', 'Add Stat to the reduction') },
             ]} onChange={(value) => setBenefit(value === 'luck' || value === 'stat' ? value : undefined)} />}
-          {outcome !== 'failed' && defenses.map(({ attack, die }) => <QuantityField key={attack.id} id={`play-defense-roll-${attack.id}`}
+          {outcome !== 'failed' && defenses.map(({ attack, die }) => <QuantityField key={attack.id} id={`${prefix}-defense-roll-${attack.id}`}
             label={`${attackLabel(sheet, attack, language === 'en')} · ${t('resultado bruto', 'raw roll')} (${weaponDieText(die)})`}
             min={1} max={die.exploding ? undefined : die.sides} value={rolls[attack.id] ?? ''}
             onChange={(value) => setRolls((previous) => ({ ...previous, [attack.id]: value }))} />)}
@@ -107,16 +108,16 @@ export function useIncomingDefenses(sheet: Character, state: PlayState, current:
       {ranged.length > 0 && <fieldset className="play-round-effect">
         <legend>{t(classFeatureTitles['shooting-irons'], 'Shooting Irons')}</legend>
         {state.gunslinger?.ironsUsed ? <p className="quiet">{t('Já usado nesta rodada.', 'Already used this round.')}</p> : <>
-          <SelectField id="play-irons-result" label={t('Tiro contra um ataque que acertaria', 'Shot against an attack that would hit')}
+          <SelectField id={`${prefix}-irons-result`} label={t('Tiro contra um ataque que acertaria', 'Shot against an attack that would hit')}
             value={ironsOutcome ?? ''} blank={t('Sem usar Tiro defensivo', 'No Shooting Irons')} options={[
               { id: 'hit', name: t('Acerto', 'Hit') }, { id: 'miss', name: t('Erro', 'Miss') },
             ]} onChange={(value) => {
               setIronsOutcome(value === 'hit' || value === 'miss' ? value : undefined)
               setIronsLuck(false)
             }} />
-          {ironsOutcome && <RangedWeaponFields sheet={sheet} prefix="play-irons" options={ranged} choice={rangedChoice}
+          {ironsOutcome && <RangedWeaponFields sheet={sheet} prefix={`${prefix}-irons`} options={ranged} choice={rangedChoice}
             onChange={setRangedChoice} deadeye={state.gunslinger?.deadeye ?? 0} />}
-          {ironsOutcome === 'hit' && <QuantityField id="play-irons-damage" label={t('Dano do tiro confirmado na mesa', 'Shot damage confirmed at the table')}
+          {ironsOutcome === 'hit' && <QuantityField id={`${prefix}-irons-damage`} label={t('Dano do tiro confirmado na mesa', 'Shot damage confirmed at the table')}
             min={0} value={ironsDamage} onChange={setIronsDamage} />}
           {ironsOutcome === 'hit' && <label className="check-field"><input type="checkbox" checked={ironsLuck}
             onChange={(event) => setIronsLuck(event.target.checked)} />{t('O crítico do tiro concedeu 1 Sorte', 'The shot’s critical granted 1 Luck')}</label>}
@@ -168,7 +169,8 @@ export function PlayGunslinger({ sheet, state, current, act }: Props) {
   const ready = current.canAttack && !current.beast
   const deadeye = state.gunslinger?.deadeye ?? 0
   const cost = gritCost(sheet.level)
-  const curable = gritConditions.filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id))
+  const curable = gritConditions.filter((id) => state.conditions.includes(id) || state.effects?.some((effect) => effect.id === id)
+    || id === 'dazed' && current.alchemicalExposures?.['levin-shell'])
   const remove = curable.find((id) => id === condition)
 
   return <details className="reference play-recovery-source" id="play-gunslinger">

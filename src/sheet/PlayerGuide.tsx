@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { LibraryBig, List, Search } from 'lucide-react'
 import { glossary } from '../catalog/glossary'
+import { deliveries } from '../catalog/magic'
 import { englishSkills, englishStats } from '../catalog/locale'
 import { playerGuide } from '../catalog/player-guide'
 import { englishPlayerGuide } from '../catalog/player-guide-en'
@@ -8,6 +9,7 @@ import { statusRules } from '../catalog/status'
 import { weaponPropertiesEn } from '../catalog/gear-en'
 import { contains, SectionJump } from './controls'
 import { LibraryHeader } from './LibraryHeader'
+import { SpellDeliveries, TimeUnits } from './GuideRuleBlocks'
 import { distanceText } from './distance'
 import { useLanguage, useT } from './language'
 
@@ -81,7 +83,10 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
           <h2>{title}</h2>
           {topics.map(({ id, title, text }) => <details className="reference guide-topic" key={`${id}-${searching}`} open={searching}>
             <summary>{title}</summary>
-            <div className="guide-text">{text.map((paragraph) => <p key={paragraph}>
+            <div className="guide-text">
+              {id === 'tempo' && <TimeUnits />}
+              {id === 'entrega' && <SpellDeliveries />}
+              {(id === 'entrega' ? text.slice(deliveries.length) : text).map((paragraph) => <p key={paragraph}>
               {distanceText(paragraph, english).split(patterns[language]).map((part, index) => index % 2 === 1 ? <strong key={index}>{part}</strong> : part)}
             </p>)}</div>
           </details>)}

@@ -23,7 +23,7 @@ export function combatOverview(sheet: SheetPayload) {
       damage: [attack.damage, attack.alternativeDamage].filter(Boolean).join(' / '),
       critical: `${attack.critic}+`,
       range: attack.rangeFeet === null ? attack.range : distance(attack.rangeFeet),
-      grip: attack.grip,
+      grip: attack.grip ?? undefined,
       check: check && `${check.name} ${check.difficulty ?? '—'}`,
       properties: attack.properties.filter(({ active }) => active).map(({ name }) => name).join(' · '),
     }
@@ -33,7 +33,7 @@ export function combatOverview(sheet: SheetPayload) {
   if (breath) {
     const save = lowestDifficulty(sheet.salvaguardas.filter(({ id }) => id === 'endure' || id === 'will'))
     const reach = distance(15)
-    rows.push({ name: breath.name, damage: '2d6!', range: english ? `${reach} cone` : `Cone de ${reach}`,
+    rows.push({ name: breath.name, damage: breath.dano, range: english ? `${reach} cone` : `Cone de ${reach}`,
       check: save && `${save.name} ${save.difficulty ?? '—'}` })
   }
 

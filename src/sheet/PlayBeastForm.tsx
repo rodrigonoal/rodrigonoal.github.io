@@ -7,6 +7,7 @@ import { BeastReference } from './BeastReference'
 import { QuantityField, SelectField } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
+import { formatSessionTime } from './session-time'
 
 export function PlayBeastForm({ level, current, act, forced = false }: {
   level: number; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void; forced?: boolean
@@ -62,29 +63,35 @@ export function PlayBeastForm({ level, current, act, forced = false }: {
     : <details className="reference play-recovery-source"><summary>{t('Metamorfose em si', 'Self Polymorph')}</summary>{fields}</details>
 }
 
-export function ActiveBeastForm({ current, state, level, act }: {
-  current: ReturnType<typeof playResources>; state: PlayState; level: number; act: (action: PlayAction) => void
+export function ActiveBeastForm({ current, state, druidLevel, act }: {
+  current: ReturnType<typeof playResources>; state: PlayState; druidLevel: number; act: (action: PlayAction) => void
 }) {
   const t = useT()
   const language = useLanguage()
   const { beast } = current
   const form = state.beastForm
   if (!beast || !form) return null
-  const bonus = Math.floor((level + 2) / 4)
-  const duration = form.duration === 'round' ? t('1 rodada', '1 Round')
+  const potion = form.duration === 'potion' ? form : undefined
+  const bonus = Math.floor((druidLevel + 2) / 4)
+  const duration = potion ? t('Poção de Metamorfose', 'Polymorph Potion') + ' · ' + formatSessionTime(potion.remaining, language === 'en')
+    : form.duration === 'round' ? t('1 rodada', '1 Round')
     : form.duration === 'focus' ? t('Concentração sem custo de Mana', 'Focus without Mana cost') : t('Contínua', 'Continual')
   return <details className="reference play-tracker-panel">
     <summary>{t('Forma de fera', 'Beast form')} · {language === 'en' ? beast.original : beast.name}</summary>
     <div className="play-tracker-body">
       <p className="quiet">{duration}</p>
       {current.gaseous ? <p className="quiet">{t('Forma Gasosa impede os Ataques da fera.', 'Gaseous Form prevents the Beast’s Attacks.')}</p>
-        : <p className="mechanics"><MechanicalText text={t(
-        `Use sua perícia de Conjuração para as ações da fera.${bonus ? ` Selvageria soma ${bonus} ao dano dos seus ataques de fera.` : ''}${level >= 6 ? ' Seus ataques de fera ignoram imunidade a dano de fontes que não sejam relíquias.' : ''}`,
-        `Use your Cast Skill for the Beast’s Actions.${bonus ? ` Savagery adds ${bonus} to damage from your Beast attacks.` : ''}${level >= 6 ? ' Your Beast attacks ignore immunity to damage from non-Relics.' : ''}`,
-      )} /></p>}
-      <BeastReference beast={beast} inPlay />
-      <div className="play-tracker-buttons"><button className="button" type="button" onClick={() => act({ type: 'end-form' })}>
-        {t('Encerrar forma de fera', 'End Beast form')}</button></div>
+        : <p className="mechanics"><MechanicalText text={[
+          potion ? t('Use os sentidos e as ações da fera. Você conserva suas próprias ações e habilidades quando a forma permite.',
+            'Use the Beast’s senses and Actions. You retain your own Actions and Abilities when your form allows it.')
+            : t('Use sua perícia de Conjuração para as ações da fera.', 'Use your Cast Skill for the Beast’s Actions.'),
+          bonus && t(`Selvageria soma ${bonus} ao dano dos seus ataques de fera.`, `Savagery adds ${bonus} to damage from your Beast attacks.`),
+          druidLevel >= 6 && t('Seus ataques de fera ignoram imunidade a dano de fontes que não sejam relíquias.',
+            'Your Beast attacks ignore immunity to damage from non-Relics.'),
+        ].filter(Boolean).join(' ')} /></p>}
+      <BeastReference beast={beast} inPlay size={current.size} dice={current.attackDice} tableProfile={current.formProfile} />
+      {!potion && <div className="play-tracker-buttons"><button className="button" type="button" onClick={() => act({ type: 'end-form' })}>
+        {t('Encerrar forma de fera', 'End Beast form')}</button></div>}
     </div>
   </details>
 }

@@ -4,6 +4,7 @@ import type { Skill } from './choices'
 import { between, natural } from './condition-effects'
 import type { TrackedCondition } from './condition-effects'
 import type { WeaponDie } from './gear'
+import { defenseDieInPlay } from './gear'
 import { carriesAmmoContainer } from './supplies'
 
 export type WeaponDefense = {
@@ -39,9 +40,9 @@ export function nextGunslingerRound(state: GunslingerPlay | undefined, elapsed: 
     ? { ...state, ironsUsed: undefined, gritUsed: undefined } : undefined
 }
 
-export function attackDefenseOptions(sheet: Character, berserk: boolean) {
+export function attackDefenseOptions(sheet: Character, berserk: boolean, smaller = false) {
   return sheet.gear.attacks.flatMap((attack) => {
-    const die = (berserk ? attack.rageDefenseDie : undefined) ?? attack.defenseDie
+    const die = defenseDieInPlay(attack, berserk, smaller)
     return die ? [{ attack, die }] : []
   })
 }
@@ -54,8 +55,8 @@ function defenseRoll(roll: number | undefined, die: WeaponDie, explosionBonus: n
   return natural(total) ? total : undefined
 }
 
-export function weaponDefenseResult(sheet: Character, action: WeaponDefense, berserk: boolean) {
-  const equipment = attackDefenseOptions(sheet, berserk)
+export function weaponDefenseResult(sheet: Character, action: WeaponDefense, berserk: boolean, smaller = false) {
+  const equipment = attackDefenseOptions(sheet, berserk, smaller)
   const chosen = equipment.find(({ attack }) => attack.id === action.weapon)
   if (!chosen?.attack.skills.some(({ id }) => id === action.skill)) return
   if (action.outcome === 'failed') return action.dice === undefined && action.benefit === undefined ? { reduction: 0, luck: false } : undefined

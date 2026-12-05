@@ -6,19 +6,13 @@ import { traitText } from '../catalog/draconic'
 import type { Character } from '../domain/character'
 import { money, skillIds } from '../domain/choices'
 import type { Skill } from '../domain/choices'
-import type { PlayAction, playResources } from '../domain/play'
-import type { SupplyMove } from '../domain/supplies'
 import { Section, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
 import { englishSource } from './PeopleSheet'
-import type { SheetProps } from './PeopleSheet'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
-import { PlaySupplies } from './PlaySupplies'
-import { PlayResourceful } from './PlayResourceful'
-import { EquippedGear } from './GearSheet'
 
 const pinKey = 'vagabond-pinned-skills'
 
@@ -107,14 +101,14 @@ export function PlayMagic({ sheet }: { sheet: Character }) {
   </>
 }
 
-export function PlayDetails({ state, sheet, change, current, act, move }: SheetProps & {
-  current: ReturnType<typeof playResources>; act: (action: PlayAction) => void; move: (entry: SupplyMove) => void
-}) {
+export function PlayDetails({ sheet }: { sheet: Character }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
   const entries = [
-    ...sheet.traits.map((entry) => ({ ...entry, name: displayName(language, entry), text: traitText(entry, sheet.draconicElement, english) })),
+    ...sheet.traits.map((entry) => {
+      return { ...entry, name: displayName(language, entry), text: traitText(entry, sheet.draconicElement, english) }
+    }),
     ...[...sheet.features, ...sheet.perks.map(({ entry }) => entry)].map((entry) =>
       ({ ...entry, name: displayName(language, entry), text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text })),
   ]
@@ -140,15 +134,6 @@ export function PlayDetails({ state, sheet, change, current, act, move }: SheetP
           ? <small>{t('Vestido', 'Worn')}</small>
           : (sheet.gear.heldFocus?.line.key === line.key || sheet.gear.equipped.some(({ line: equipped }) => equipped.key === line.key)) && <small>{t('Equipado', 'Equipped')}</small>}
       </li>)}</ul>
-      {sheet.countPerk('resourceful') > 0 && <PlayResourceful state={state} sheet={sheet} change={change} act={act} current={current} />}
-      <PlaySupplies state={state} sheet={sheet} act={act} move={move} />
-      {(sheet.gear.castingEquipment?.focusOptions.length || sheet.gear.lines.some(({ carried, item }) =>
-        carried > 0 && (item.weapon || item.armor || item.backpack || item.clothing))) &&
-        !current.beast && current.canAttack &&
-        <details className="reference play-supply-editor">
-          <summary>{t('Equipar e vestir', 'Equip and wear')}</summary>
-          <div className="play-tracker-body"><EquippedGear state={state} sheet={sheet} change={change} play /></div>
-        </details>}
     </details>
     {entries.length > 0 && <details className="reference" id="habilidades-jogo">
       <summary>{t('Traços e habilidades', 'Traits and features')}</summary><TextBlocks entries={entries} />

@@ -99,7 +99,7 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.locator('.known-spells > details')).toHaveCount(2)
   await expect(page.locator('.known-spells')).toContainText('Metamorfose')
   await expect(page.locator('.creation-progress .field-issues .error a[href^="#spell-"]')).toHaveCount(0)
-  await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Proteção')
+  await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Escudo Arcano')
   await page.getByRole('button', { name: 'Desfazer' }).press('Enter')
   await expect(page.locator('#heroClass')).toBeFocused()
   await expect(page.locator('#heroClass')).toHaveText('Mago')

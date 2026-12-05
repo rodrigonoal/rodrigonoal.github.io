@@ -65,12 +65,12 @@ export function ResourceStrip({ sheet, compact = false, current, fatigue = 0 }: 
   const values = compact ? [hp, ...common, ...mana] : [hp, ...mana, ...common]
   const castMax = current?.castMax ?? sheet.castMax
   return <div className={`resource-summary ${compact ? 'resource-summary-compact' : 'resource-summary-play'}`}>
-    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')} data-count={values.length + Number(!compact)}>
+    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')} data-count={values.length + Number(!compact && Boolean(current))}>
       {values.map(({ key, label, value, icon: Icon }) => <div key={key} className={`hero-metric metric-${key}`}>
         <dt><Icon size={17} aria-hidden="true" />{label}</dt>
         <dd aria-live={current ? 'polite' : undefined}>{value ?? '—'}</dd>
       </div>)}
-      {!compact && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga', 'Fatigue')}</dt><dd aria-live="polite">{fatigue} / 5</dd></div>}
+      {!compact && current && <div className="hero-metric metric-fatigue"><dt>{t('Fadiga', 'Fatigue')}</dt><dd aria-live="polite">{fatigue} / 5</dd></div>}
     </dl>
     {!compact && castMax !== null && <p className="mana-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
   </div>

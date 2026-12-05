@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { deliveries } from '../catalog/magic'
 import { englishDeliveries, englishSpells } from '../catalog/magic-en'
 import { spellById } from '../domain/abilities'
+import { damageRollText } from '../domain/attack-dice'
 import type { Character } from '../domain/character'
 import { paragonDamage, sorceryCastLimit, spellCastPreview, spellCheckProfiles, twinnedSpellFavored, usedAttunement } from '../domain/play'
 import type { PlayAction, PlayState, playResources } from '../domain/play'
@@ -9,7 +10,7 @@ import { imbuedWeaponLine, isDelayedDelivery, preparationDurationName } from '..
 import type { PreparationDuration } from '../domain/prepared-spells'
 import { skills } from '../domain/choices'
 import type { Skill } from '../domain/choices'
-import { initialEffectManaStep, spellCastCost, spellDeliveryDiscounts } from '../domain/spell-casting'
+import { initialEffectManaStep, sleepHitDiceLimit, spellCastCost, spellDeliveryDiscounts } from '../domain/spell-casting'
 import type { SpellCast } from '../domain/spell-casting'
 import { studiedCount } from '../domain/study-play'
 import { FilterableSelectField, integerOptions, QuantityField, SelectField } from './controls'
@@ -41,6 +42,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const [wardCount, setWardCount] = useState('1')
   const [wardSelf, setWardSelf] = useState(false)
   const [wardUnwilling, setWardUnwilling] = useState(false)
+  const [sleepHitDice, setSleepHitDice] = useState('')
   const [outcome, setOutcome] = useState('')
   const [unaffected, setUnaffected] = useState(false)
   const [attemptHarm, setAttemptHarm] = useState(false)
@@ -58,7 +60,8 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const [harvest, setHarvest] = useState(false)
   const [harvestDraft, setHarvestDraft] = useState(initialHarvestDraft)
   const [bonus, setBonus] = useState<string>()
-  const [last, setLast] = useState<{ spell: string; mana: number; refund: number; hp: number; prepared: boolean; extra?: string }>()
+  const [last, setLast] = useState<{ spell: string; mana: number; refund: number; hp: number; prepared: boolean; extra?: string;
+    sleep?: NonNullable<ReturnType<typeof spellCastPreview>>['sleep']; focus?: boolean }>()
   const wizard = sheet.heroClass?.id === 'wizard'
   const sorcerer = sheet.heroClass?.id === 'sorcerer'
   const revelator = sheet.heroClass?.id === 'revelator'
@@ -90,18 +93,20 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const spellMode = entry?.damageBase ? mode : 'effect'
   const enlarging = !!chosenDelivery?.upcast && canUpcast
   const damage = !!entry?.damageBase && canUpcast && spellMode !== 'effect' && !prepared
+  const damageDice = 1 + (damage ? quantity(damageMana) : 0)
+  const reducedSpellDamage = current.attackDice.smaller && !prepared && spellMode !== 'effect'
+    && Number.isSafeInteger(damageDice) && damageDice > 0
+    ? damageRollText({ base: 6, die: true, count: damageDice }, { smaller: true }) : undefined
   const effectStep = initialEffectManaStep(spell)
   const effect = effectStep > 0 && canUpcast && spellMode !== 'damage' && !prepared
   const line = enlarging && delivery === 'line'
   const passed = outcome === 'passed' || outcome === 'critical'
   const hasRefund = sheet.countPerk('quality-assurance') > 0
-  const noAffectedTargets = !prepared && passed && hasRefund && unaffected
+  const noAffectedTargets = !prepared && passed && unaffected && (hasRefund || spell === 'sleep')
   const succeeded = passed && !noAffectedTargets
   const twinned = !prepared && twinnedSpellFavored(state, sheet, spell)
   const canAdd = wizard && sheet.level >= 6 && !prepared && succeeded && studiedCount(state.studyDice) > 0
   const extras = sheet.spells.filter(({ entry }) => entry.id !== spell).map(({ entry }) => ({ id: entry.id, name: displayName(language, entry) }))
-  const canFocus = !prepared && succeeded && current.canFocus
-  const needsAction = (preparingFocus || canFocus && focus) && current.focusNeedsAction
   const profiles = spellCheckProfiles(sheet, spell, preparation)
   const criticalOptions = [
     { id: 'luck', name: t('Ganhar 1 Sorte', 'Gain 1 Luck') },
@@ -112,6 +117,13 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
   const profile = benefit === 'damage' && !usingAttackCheck && (profiles.length === 1 ? profiles[0] : profiles.find(({ id }) => id === criticalSkill))
   const criticalDamage = profile ? sheet.attributes[skills[profile.id].stat] : usingAttackCheck && benefit === 'damage' && attackStat ? Number(attackStat) : undefined
   const includedExtra = canAdd && extra ? extra : undefined
+  const appliesSleep = !prepared && succeeded && (spell === 'sleep' || includedExtra === 'sleep')
+  const sleepLimit = !prepared && (spell === 'sleep' || includedExtra === 'sleep')
+    ? sleepHitDiceLimit(sheet.level, spell === 'sleep' && effect ? quantity(effectMana) : 0) : undefined
+  const sleepingTotal = quantity(sleepHitDice)
+  const overSleepLimit = appliesSleep && sleepLimit !== undefined && sleepingTotal > sleepLimit
+  const canFocus = !prepared && succeeded && current.canFocus && !(overSleepLimit && spell === 'sleep' && !includedExtra)
+  const needsAction = (preparingFocus || canFocus && focus) && current.focusNeedsAction
   const appliesWard = !prepared && succeeded && (spell === 'ward' || includedExtra === 'ward')
   const canWardUnwilling = !wardSelf || quantity(wardCount) > 1
   const paragonDie = preparation && succeeded ? paragonDamage(state, sheet, preparation.id, current) : undefined
@@ -136,6 +148,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
     focus: canFocus && focus, usesAction,
     paragon: paragonDie && paragon ? true : undefined,
     harvest: canHarvest && harvest ? reportedDefeats(harvestDraft) : undefined,
+    sleepHitDice: appliesSleep ? sleepingTotal : undefined,
   }
   const pricing = { canUpcast, ...spellDeliveryDiscounts(sheet, configuration) }
   const forPrice = { ...configuration, outcome: 'passed' as const, unaffected: undefined, critical: undefined, criticalSkill: undefined, criticalAttackStat: undefined }
@@ -174,6 +187,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       setWardCount('1')
       setWardSelf(false)
       setWardUnwilling(false)
+      setSleepHitDice('')
     },
   }
   const nameOf = (id: string) => displayName(language, spellById.get(id)!)
@@ -190,6 +204,12 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
         {' · '}{displayName(language, spellById.get(last.spell)!)} · {last.mana} Mana{last.hp > 0 && ` + ${last.hp} ${t('PV', 'HP')}`}
         {last.refund > 0 && ` · ${last.refund} Mana ${t('recuperada', 'recovered')}`}
         {last.extra && ` · ${t('Efeito adicional', 'Additional effect')} · ${displayName(language, spellById.get(last.extra)!)}`}</p>}
+      {last?.sleep && <p className="mechanics" role="status"><MechanicalText text={last.sleep.affected
+        ? last.focus ? t('Sono · alvos Inconscientes enquanto durar a Concentração. Dano ou um sacudão os acorda. Com alvos involuntários, gaste 1 Mana e passe no teste de Conjuração a cada rodada.',
+          'Sleep · targets are Unconscious while Focus lasts. Damage or being shaken wakes them. With unwilling targets, spend 1 Mana and pass a Cast Check each Round.')
+          : t('Sono · alvos Inconscientes até o fim da rodada. Dano ou um sacudão os acorda.',
+            'Sleep · targets are Unconscious until the end of the Round. Damage or being shaken wakes them.')
+        : t('Sono · o total de Dados de Vida excedeu o limite.', 'Sleep · total Hit Dice exceeded the limit.')} /></p>}
       {bonus && <p className="mechanics" role="status"><strong className="mechanic-key">{t('Aura exemplar', 'Paragon’s Aura')}</strong>
         {' · '}{t(`Dado extra de dano · ${bonus}`, `Extra damage die · ${bonus}`)}</p>}
       {state.turnCasts && <div className="play-tracker-buttons"><button className="text-button" type="button" onClick={() => act({ type: 'end-combat-turn' })}>
@@ -223,6 +243,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
                 setWardCount('1')
                 setWardSelf(false)
                 setWardUnwilling(false)
+                setSleepHitDice('')
               }}>{t('Acionar', 'Trigger')}</button>
             <button type="button" className="text-button" aria-label={t(`Remover preparo · ${label}`, `Remove preparation · ${label}`)}
               onClick={() => {
@@ -317,16 +338,20 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
             { id: 'both', name: t('Dano e efeito · +1 Mana', 'Damage and effect · +1 Mana') },
           ]} onChange={(value) => { if (value === 'effect' || value === 'damage' || value === 'both') setMode(value) }} />}
         {!prepared && spellMode !== 'effect' && revelator && sheet.level >= 10 && <p className="mechanics"><MechanicalText text={t(
-          'Exaltação · +1 por dado de dano, ou +2 contra Infernais e Mortos-Vivos.',
+          'Exaltar · +1 por dado de dano, ou +2 contra Infernais e Mortos-Vivos.',
           'Exalt · +1 per damage die, or +2 against Hellspawn and Undead.',
         )} /></p>}
         {damage && <QuantityField id="play-cast-damage" label={t('Mana para dano extra', 'Mana for extra damage')}
           min={0} value={damageMana} onChange={setDamageMana} />}
+        {reducedSpellDamage && <p className="mechanics">{t('Dano direto com Diminuição', 'Direct damage with Diminution')} · <strong>{reducedSpellDamage}</strong></p>}
         {effect && entry && <>
           <p className="mechanics"><MechanicalText text={(language === 'en' ? englishSpells[entry.id]?.upcast : entry.upcast) ?? ''} /></p>
           <QuantityField id="play-cast-effect" label={t('Mana para ampliar o efeito', 'Mana to upcast effect')}
             min={0} step={effectStep} value={effectMana} onChange={setEffectMana} />
         </>}
+        {sleepLimit !== undefined && <p className="mechanics" aria-live="polite">
+          <strong className="mechanic-key">{t('Sono · Dados de Vida máximos dos alvos', 'Sleep · maximum combined target Hit Dice')} · {sleepLimit}</strong>
+        </p>}
         {sorcerer && <>
           {current.fastCastMax !== null && <label className="check-field"><input type="checkbox" checked={quicken} onChange={(e) => setQuicken(e.target.checked)} />
             {t('Conjuração rápida · abrir mão do movimento', 'Quickening · skip Move')}</label>}
@@ -362,7 +387,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
             setCriticalSkill(undefined)
             setAttackStat('')
           }} />}
-        {!prepared && passed && hasRefund && <label className="check-field"><input type="checkbox" checked={unaffected}
+        {!prepared && passed && (hasRefund || spell === 'sleep') && <label className="check-field"><input type="checkbox" checked={unaffected}
           onChange={(event) => setUnaffected(event.target.checked)} />
           {t('Nenhum alvo foi afetado', 'No targets were affected')}</label>}
         {paragonDie && <label className="check-field"><input type="checkbox" checked={paragon} onChange={(event) => setParagon(event.target.checked)} />
@@ -385,8 +410,12 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
         {benefit === 'spell' && entry && <p className="mechanics"><MechanicalText text={(language === 'en' ? englishSpells[entry.id]?.critical : entry.critical) ?? ''} /></p>}
         {canAdd && <SelectField id="play-wizard-extra" label={t('Efeito extracurricular · 1 dado de Estudo', 'Extracurricular effect · 1 Studied die')}
           value={extra} blank={t('Nenhum', 'None')} options={extras} onChange={setExtra} />}
+        {appliesSleep && <QuantityField id="play-sleep-hd" label={t('Dados de Vida somados dos alvos', 'Combined target Hit Dice')}
+          value={sleepHitDice} min={1} onChange={setSleepHitDice} />}
+        {overSleepLimit && <p className="warning">{t('Sono falha quando a soma dos Dados de Vida excede o limite.',
+          'Sleep fails when the combined Hit Dice exceed the limit.')}</p>}
         {appliesWard && <fieldset className="play-round-effect">
-          <legend>{t('Alvos de Proteção', 'Ward targets')}</legend>
+          <legend>{t('Alvos de Escudo Arcano', 'Ward targets')}</legend>
           <QuantityField id="play-ward-targets" label={t('Quantidade de alvos', 'Number of targets')} min={1}
             max={delivery === 'touch' ? 1 : delivery === 'remote' ? 1 + Math.max(0, quantity(deliveryMana))
               : delivery === 'imbue' ? Math.max(1, quantity(targets)) : undefined}
@@ -411,7 +440,8 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
       <div className="play-tracker-buttons"><button className="button" type="button" disabled={!ready} onClick={() => {
         if (!ready) return
         act(action)
-        setLast({ spell, mana: ready.mana + ready.wardFocusMana, refund: ready.refund, hp: ready.hp, prepared, extra: action.extra })
+        setLast({ spell, mana: ready.mana + ready.wardFocusMana, refund: ready.refund, hp: ready.hp, prepared, extra: action.extra,
+          sleep: ready.sleep, focus: action.focus })
         if (prepared) setDraft(emptyPreparation)
         if (ready.paragon) setBonus(ready.paragon)
         if (preparation?.delivery === 'glyph') setPreparationId(undefined)
@@ -422,6 +452,7 @@ export function PlaySpellCasting({ sheet, state, current, act }: Props) {
         setHarvest(false)
         setHarvestDraft(initialHarvestDraft)
         setExtra('')
+        setSleepHitDice('')
         setAttuned(false)
         setFocus(false)
         setUsesAction(false)

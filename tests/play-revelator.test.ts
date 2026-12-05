@@ -77,14 +77,14 @@ describe('Paladino em sessão no Alpha 4', () => {
     expect(applyPlayAction(next, sheet, strike)).toMatchObject({ mana: 7, paragonUsed: true, preparedSpells: first.preparedSpells })
   })
 
-  it('mantém Bênção e Exaltação em Graça divina com os modificadores de dano e resistência', () => {
+  it('mantém Bênção e Exaltar em Graça divina com os modificadores de dano e resistência', () => {
     const earlier = deriveCharacter({ ...advancedPlayClass('revelator', 9), purchases: hero.purchases, weapons: hero.weapons })
     const earlyAttack = earlier.gear.attacks.find(({ id }) => id === 'shortsword-1')!
     const attack = sheet.gear.attacks.find(({ id }) => id === 'shortsword-1')!
     expect(attack.damage).toBe(`${earlyAttack.damage} + 1`)
     expect(attack.notes.map(({ id }) => id)).toEqual(expect.arrayContaining(['blessed-weapon', 'exalted-damage']))
     expect(sheet.saves.every(({ modifiers }) => modifiers.some((note) => note.includes('Bênção · +d4')))).toBe(true)
-    expect(sheet.saves.find(({ id }) => id === 'will')?.modifiers).toContainEqual(expect.stringContaining('Exaltação · +1'))
+    expect(sheet.saves.find(({ id }) => id === 'will')?.modifiers).toContainEqual(expect.stringContaining('Exaltar · +1'))
     expect(earlier.saves.some(({ modifiers }) => modifiers.some((note) => note.includes('Bênção')))).toBe(false)
   })
 

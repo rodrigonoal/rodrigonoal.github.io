@@ -4,6 +4,7 @@ import { between, natural, roundsPer } from './condition-effects'
 import { isDamageKind } from './choices'
 import type { DamageKind } from './choices'
 import type { ShootingIrons, WeaponDefense } from './defense-play'
+import type { TableBeastProfile } from './polymorph-potion'
 
 export const damageSources = ['attack', 'spell', 'status', 'other'] as const
 
@@ -12,6 +13,7 @@ export type ResistanceElement = typeof resistanceElements[number]
 export type ResistanceEffects = Partial<Record<ResistanceElement, number>>
 export const isResistanceElement = (value: unknown): value is ResistanceElement => resistanceElements.some((element) => element === value)
 export const resistanceSupply = (element: ResistanceElement) => `potion-${element}-resistance`
+export const resistancePotionByItem = (id: string) => resistanceElements.find((element) => resistanceSupply(element) === id)
 
 export function isResistanceEffects(value: unknown): value is ResistanceEffects {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -19,7 +21,7 @@ export function isResistanceEffects(value: unknown): value is ResistanceEffects 
 }
 
 export function elapseResistance(effects: ResistanceEffects | undefined, elapsed: number) {
-  if (!effects) return effects
+  if (!effects || !elapsed) return effects
   const remaining: ResistanceEffects = {}
   for (const element of resistanceElements) {
     const time = (effects[element] ?? 0) - elapsed
@@ -36,14 +38,15 @@ export type IncomingDamage = {
   moxieRoll?: number
 }
 
-type DamageDefense = { armor: number; beast?: Beast; berserk: boolean; resistance?: ResistanceEffects; weapon?: number; irons?: number; gaseous?: boolean }
+type DamageDefense = { armor: number; beast?: Beast; berserk: boolean; resistance?: ResistanceEffects; weapon?: number; irons?: number; gaseous?: boolean; formProfile?: TableBeastProfile }
 type Reduction = { id: 'armor' | 'rage' | 'rip-and-tear' | 'tempest' | 'mithridatism' | 'potion' | 'draconic' | 'defense' | 'shooting-irons'; amount: number }
 
-export function damageAffinity(hit: Pick<IncomingDamage, 'kind' | 'relic' | 'affinity'> & Partial<Pick<IncomingDamage, 'source'>>, beast?: Beast, gaseous = false) {
-  const weak = hit.affinity === 'weak' || beast?.stats.Weak === 'Fire' && hit.kind === 'fire'
+export function damageAffinity(hit: Pick<IncomingDamage, 'kind' | 'relic' | 'affinity'> & Partial<Pick<IncomingDamage, 'source'>>,
+  beast?: Beast, gaseous = false, profile?: TableBeastProfile) {
+  const weak = hit.affinity === 'weak' || !!profile?.weak?.includes(hit.kind) || beast?.stats.Weak === 'Fire' && hit.kind === 'fire'
   const immune = !weak && (hit.affinity === 'immune' || beast?.stats.Immune === 'Cold' && hit.kind === 'cold'
     || beast?.stats.Immune === 'Blunt from non-Relics' && hit.kind === 'blunt' && !hit.relic
-    || gaseous && hit.source === 'attack' && !hit.relic)
+    || profile?.immune?.includes(hit.kind) || gaseous && hit.source === 'attack' && !hit.relic)
   return { weak, immune }
 }
 
@@ -51,7 +54,7 @@ export function calculateDamage(hit: IncomingDamage, sheet: Character, defense: 
   if (!damageSources.includes(hit.source) || !isDamageKind(hit.kind) || !natural(hit.total) || !natural(hit.dice)
     || hit.affinity !== undefined && hit.affinity !== 'weak' && hit.affinity !== 'immune'
     || hit.ignoresArmor !== undefined && !natural(hit.ignoresArmor)) return
-  const { weak, immune } = damageAffinity(hit, defense.beast, defense.gaseous)
+  const { weak, immune } = damageAffinity(hit, defense.beast, defense.gaseous, defense.formProfile)
   if (weak ? !between(hit.weakDie, 1, Number.MAX_SAFE_INTEGER - hit.total) : hit.weakDie !== undefined) return
   const extra = hit.weakDie ?? 0
   const dice = hit.dice + Number(weak)

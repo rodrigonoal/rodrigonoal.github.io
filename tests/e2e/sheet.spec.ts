@@ -715,7 +715,7 @@ test('sorteio de classe completa a base de dano e evita repetir o feitiço', asy
 	const field = slot.getByRole('combobox', { name: 'Feitiço de classe 2' });
 	const roll = slot.getByRole('button', { name: 'Sortear feitiço' });
 	await expect(
-		field.getByRole('option', { name: 'Proteção', exact: true }),
+		field.getByRole('option', { name: 'Escudo Arcano', exact: true }),
 	).toHaveCount(0);
 	await roll.click();
 	await expect(field.locator('option:checked')).toContainText('Dano:');

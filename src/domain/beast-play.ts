@@ -1,5 +1,6 @@
 import { beasts, maxBeastHitDice } from '../catalog/beasts'
 import type { Beast } from '../catalog/beasts'
+import { roundsPer } from './condition-effects'
 
 export const formDurations = ['round', 'focus', 'continual'] as const
 export type FormDuration = typeof formDurations[number]
@@ -19,6 +20,7 @@ export const beastForms = beasts.flatMap((beast): Beast[] => {
 })
 
 const byId = new Map(beastForms.map((beast) => [beast.id, beast]))
+export const beastById = (id: string) => byId.get(id)
 
 export function isFormDuration(value: unknown): value is FormDuration {
   return formDurations.some((duration) => duration === value)
@@ -35,7 +37,7 @@ export function eligibleBeast(id: string, level: number) {
   return beast && beast.hd <= maxBeastHitDice(level) ? beast : undefined
 }
 
-export function beastMovement(beast: typeof beasts[number]) {
+export function beastMovement(beast: Beast) {
   return Number.parseInt(beast.stats.Speed, 10)
 }
 
@@ -45,6 +47,12 @@ export function beastFlySpeed(beast: Beast | undefined) {
   return fly ? Number(fly[1]) : /\bFly\b/.test(speed ?? '') && beast ? beastMovement(beast) : 0
 }
 
-export function beastArmor(beast: typeof beasts[number]) {
+export function beastArmor(beast: Beast) {
   return Number.parseInt(beast.stats.Armor, 10)
 }
+
+const breathRounds: Readonly<Record<string, number>> = {
+  'alligator-crocodile': roundsPer.hour, 'alligator-crocodile-giant': roundsPer.hour,
+  'whale-blue': 2 * roundsPer.hour, 'whale-killer': 2 * roundsPer.hour,
+}
+export const beastBreathLimit = (beast?: Beast) => beast ? breathRounds[beast.id] ?? 0 : 0

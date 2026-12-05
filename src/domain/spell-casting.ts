@@ -36,6 +36,7 @@ export type SpellCast = {
   attuned?: boolean
   paragon?: true
   harvest?: HarvestDefeat[]
+  sleepHitDice?: number
   focus?: boolean
   usesAction?: boolean
   sorcery?: SorceryPayment
@@ -55,6 +56,10 @@ export function spellManaRefund(hasPerk: boolean, paid: number, failed: boolean)
 export function initialEffectManaStep(spell: string) {
   if (spell === 'ward' || !spellById.get(spell)?.upcast) return 0
   return spell === 'enchant' ? 3 : 1
+}
+
+export function sleepHitDiceLimit(level: number, effectMana = 0) {
+  return natural(level) && natural(effectMana) && natural(level + 1 + effectMana) ? level + 1 + effectMana : undefined
 }
 
 export function spellDeliveryDiscounts(sheet: Character, action: Pick<SpellCast, 'spell' | 'delivery' | 'phase' | 'preparation'>) {

@@ -6,6 +6,12 @@ import { SelectField } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 
+export function focusedSpellName(language: ReturnType<typeof useLanguage>, spell: ReturnType<typeof playResources>['focuses'][number]) {
+  if (!spell.additionalEffect) return displayName(language, spell)
+  return spell.primaryInactive ? displayName(language, spell.additionalEffect)
+    : `${displayName(language, spell)} + ${displayName(language, spell.additionalEffect)}`
+}
+
 export function PlayFocus({ sheet, current, act }: {
   sheet: Character; current: ReturnType<typeof playResources>; act: (action: PlayAction) => void
 }) {
@@ -16,7 +22,7 @@ export function PlayFocus({ sheet, current, act }: {
   const [outcome, setOutcome] = useState('')
   const { focuses, preparedFocuses, focusUsed, focusLimit, focusNeedsAction, canFocus } = current
   const focusIds = focuses.map(({ id }) => id)
-  const selfPolymorph = !!current.beast && focusIds.includes('polymorph')
+  const selfPolymorph = current.selfPolymorph && focusIds.includes('polymorph')
   const singleFocus = focusLimit === 1
   const selectingCurrent = singleFocus && !preparedFocuses.length
   const enabled = canFocus && (!focusNeedsAction || usesAction)
@@ -35,9 +41,9 @@ export function PlayFocus({ sheet, current, act }: {
       <p className="quiet">{t(`Feitiços em Concentração · ${focusUsed} / ${focusLimit}`, `Focused spells · ${focusUsed} / ${focusLimit}`)}</p>
       {focuses.length > 0 && <ul className="play-status-list">
         {focuses.map((spell) => <li className="play-focus-effect" key={spell.id}>
-          <strong>{displayName(language, spell)}{spell.additionalEffect && ` + ${displayName(language, spell.additionalEffect)}`}</strong>
+          <strong>{focusedSpellName(language, spell)}</strong>
           <button className="text-button play-focus-release" type="button"
-            aria-label={t(`Encerrar Concentração · ${displayName(language, spell)}`, `End Focus · ${displayName(language, spell)}`)}
+            aria-label={t(`Encerrar Concentração · ${focusedSpellName(language, spell)}`, `End Focus · ${focusedSpellName(language, spell)}`)}
             onClick={() => act({ type: 'release-focus', spell: spell.id })}>
             {t('Encerrar', 'End')}
           </button>
@@ -73,7 +79,7 @@ export function PlayFocus({ sheet, current, act }: {
           'Record maintenance when the rule calls for it. Against unwilling targets, spend 1 Mana and pass a Cast Check each round and the first time in the round an unwilling being becomes a target. Focus ends if you cannot pay.',
         )} /></p>
         {maintainable.length > 1 && <SelectField id="play-maintenance-spell" label={t('Feitiço a manter', 'Spell to maintain')}
-          value={chosen?.id ?? ''} options={maintainable.map((spell) => ({ id: spell.id, name: displayName(language, spell) }))}
+          value={chosen?.id ?? ''} options={maintainable.map((spell) => ({ id: spell.id, name: focusedSpellName(language, spell) }))}
           onChange={setMaintenanceSpell} />}
         <SelectField id="play-maintenance-outcome" label={t('Manutenção exigida', 'Maintenance required')}
           value={outcome} options={[

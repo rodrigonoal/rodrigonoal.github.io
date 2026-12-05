@@ -175,7 +175,9 @@ describe('Proteção na sessão', () => {
     expect(unaided.mana).toBe(8)
     expect(playResources(unaided, sheet).armor).toBe(sheet.gear.armorRating + 1)
     expect(applyPlayAction(unaided, sheet, { ...round, effects: [] }).wards?.entries).toEqual([])
-    expect(applyPlayAction(protectedState, sheet, { type: 'next-shift' }).focuses).toBeUndefined()
+    expect(applyPlayAction(protectedState, sheet, { type: 'next-shift' })).toBe(protectedState)
+    const released = applyPlayAction(protectedState, sheet, { type: 'release-focus', spell: 'ward' })
+    expect(applyPlayAction(released, sheet, { type: 'next-shift' }).wards?.entries).toEqual([])
   })
 
   it('paga a tentativa com alvo involuntário e só mantém a Concentração se passar', () => {

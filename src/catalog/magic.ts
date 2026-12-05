@@ -47,7 +47,7 @@ function spell(
 	const id = original.toLowerCase();
 	const title = editorialTitle(spellTitles, id, name);
 	const former = formerSpellTitles[id];
-	if (former) title.aliases = [...(title.aliases ?? []), former];
+	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
 	return {
 		id,
 		...title,

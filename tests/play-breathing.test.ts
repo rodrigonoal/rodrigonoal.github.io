@@ -45,13 +45,14 @@ describe('Respiração durante a sessão no Alpha 4', () => {
     const exhausted = time(last, 1)
     expect(current(exhausted).conditions.has('suffocating')).toBe(true)
     expect(time(exhausted, 1, 8).play?.fatigue).toBe(1)
+    expect(time(exhausted, 1, 8).play?.breath).toBe(60)
     expect(isPlayState(JSON.parse(JSON.stringify(exhausted.play)))).toBe(true)
     const hunter: Decisions = { ...advancedPlayClass('vanguard', 2), heroClass: 'hunter',
       perks: swimmer.perks, trainings: { 0: 'brawl', 1: 'detect' } }
     expect(current(hunter).breathing.limit).toBe(60)
     expect(current({ ...hunter, perks: buyer.perks }).breathing.limit).toBe(6)
     const druid: Decisions = { ...advancedPlayClass('druid', 6), perks: swimmer.perks,
-      play: { ...initialPlay, breath: 20, beastForm: { beast: 'alligator-crocodile', duration: 'continual' } } }
+      play: { ...initialPlay, breath: 20, beastForm: { beast: 'frog-toad', duration: 'continual' } } }
     expect(current(druid).breathing.limit).toBe(60)
     const returned = act(druid, { type: 'end-form' })
     expect(returned.play?.breath).toBe(20)
@@ -136,7 +137,7 @@ describe('Respiração durante a sessão no Alpha 4', () => {
       { id: 'longbreath', rodadasRestantes: 360, efeito: 'Time without air is paused' },
     ] })
     expect(serializeMarkdown(used, true)).toContain('**Rounds without air** · 0 / 6')
-    expect(isPlayState({ ...initialPlay, breath: 61 })).toBe(false)
+    expect(isPlayState({ ...initialPlay, breath: 721 })).toBe(false)
     expect(isPlayState({ ...initialPlay, utilityPotions: { longbreath: 361 } })).toBe(false)
   })
 

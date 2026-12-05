@@ -15,14 +15,21 @@ import { beingTypes, damageKindNames, money, skills, stats } from '../domain/cho
 import type { Decisions } from '../domain/choices'
 import { initialPlay, playResources } from '../domain/play'
 import { trackedCondition } from '../domain/condition-effects'
-import { potionStatusSource } from '../domain/utility-potions'
+import { conditionSourceName } from '../domain/sleep-play'
+import { alchemicalEffectNote, isTimedExposure, timedExposureName } from '../domain/alchemical-exposure'
+import { controlledBeing, isControlPotion, mindPotionName, perceptionBenefit } from '../domain/mind-potions'
+import { polymorphPotion } from '../domain/polymorph-potion'
 import { holyDiverSaveInEnglish } from '../domain/class-play'
 import { imbuedWeaponLine } from '../domain/prepared-spells'
 import { resistanceElements } from '../domain/damage-play'
+import { boulderAttack, breathAttackDamage, breathAttackText } from '../domain/combat-play'
+import type { PlayedAttack } from '../domain/combat-play'
+import { sizeName } from '../domain/size-play'
 import { regenerationNotation, regenerationPotency, regenerationSides } from '../domain/potion-play'
 import { studiedCount } from '../domain/study-play'
 import { potionSupply } from '../domain/supplies'
 import { formatDistance } from '../sheet/distance'
+import { formatSessionTime } from '../sheet/session-time'
 import { alchemicalItems, carriedMaterials } from '../domain/alchemy-play'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
@@ -54,17 +61,20 @@ function sheetPayload(state: Decisions, english: boolean) {
     .map((condition) => english ? { id: condition.id, ...statusRules.restrained.en } : condition)
   const activeConditions = [...current.conditions].filter((id) => !conditions.some((condition) => condition.id === id))
     .map((id) => ({ id, ...statusRules[id][english ? 'en' : 'pt'] }))
-  const conditionEffects = play.effects?.map(({ id, source, duration, damage, damageType, detail }) => {
-    const time = duration?.kind === 'countdown' ? `Cd${duration.sides}`
+  const conditionEffects = play.effects?.map(({ id, source, duration, damage, damageType, detail, unconsciousCause, alchemicalSource, damagePotency }) => {
+    const time = duration?.kind === 'countdown' ? `Cd${duration.sides}${damagePotency ? '!' : ''}`
       : duration?.kind === 'rounds' ? duration.remaining === 1 ? english ? '1 round left' : '1 rodada restante'
         : english ? `${duration.remaining} rounds left` : `${duration.remaining} rodadas restantes` : undefined
     const recurring = damage === 'table' ? english ? 'Damage recorded at the table' : 'Dano registrado pela mesa'
       : damage === 'countdown' ? english ? 'Countdown die damage' : 'Dano do dado regressivo' : undefined
     const nome = statusRules[id][english ? 'en' : 'pt'].name
     const tipo = damageType ? damageKindNames[damageType][english ? 1 : 0] : undefined
-    const fonte = potionStatusSource(source, english)
-    const descricao = [fonte, time, recurring, tipo, detail].filter(Boolean).join(' · ')
+    const fonte = conditionSourceName({ source, unconsciousCause, alchemicalSource }, english)
+    const potency = damagePotency && (english ? `Potency +${damagePotency} per die` : `Potência +${damagePotency} por dado`)
+    const descricao = [fonte, time, recurring, tipo, potency, detail, alchemicalEffectNote(alchemicalSource, english)].filter(Boolean).join(' · ')
     return { id, nome, fonte, duracao: duration, dano: damage, ...(damageType && { tipoDeDano: damageType }),
+      ...(unconsciousCause && { causaDaInconsciencia: unconsciousCause }),
+      ...(alchemicalSource && { origemAlquimica: alchemicalSource }), ...(damagePotency && { potenciaPorDado: damagePotency }),
       detalhe: detail, descricao, ativa: current.conditions.has(id) }
   }) ?? []
   const { magic, alchemy } = exportMagic(sheet, english)
@@ -73,7 +83,14 @@ function sheetPayload(state: Decisions, english: boolean) {
   })
   const sourceName = (source: string) => english ? namedSource(source) : source
   const shownName = (entry: { name: string; original: string } | undefined) => english ? entry?.original : entry?.name
+  const alchemicalExposures = Object.entries(current.alchemicalExposures ?? {}).flatMap(([id, turns]) => isTimedExposure(id) ? [{
+    id, nome: shownName(alchemyById.get(id)), efeito: timedExposureName(id, english), finsDeTurnoRestantes: turns,
+    ...(id === 'levin-shell' && { ativo: current.conditions.has('dazed') }),
+  }] : [])
   const potions = current.potions
+  const { potionFocus } = current
+  const beastName = current.beast && shownName(current.beast)
+  const potionForm = beastName && play.beastForm?.duration === 'potion' ? play.beastForm : undefined
   const invulnerabilityName = potions.invulnerabilityRank && shownName(alchemyById.get(potionSupply('invulnerability', potions.invulnerabilityRank)))
   const activePotions = [
     ...(potions.armoredRounds ? [{
@@ -112,13 +129,45 @@ function sheetPayload(state: Decisions, english: boolean) {
       efeito: english ? 'Pass through tiny gaps. Immune to damage from non-Relic Attacks. Cannot Equip, Attack, or Cast.'
         : 'Atravesse frestas. Imune a dano de Ataques feitos sem Relíquias. Equipar, Atacar e Conjurar estão indisponíveis.',
     }] : []),
+    ...(potions.iceSkinRounds ? [{
+      id: 'ice-skin', nome: shownName(alchemyById.get('ice-skin')), rodadasRestantes: potions.iceSkinRounds,
+      efeito: english ? 'Protected from Bitter Cold' : 'Proteção contra Frio Intenso',
+    }] : []),
+    ...(potions.giantStrengthRounds ? [{
+      id: 'giant-strength', nome: shownName(alchemyById.get('potion-giant-strength')), rodadasRestantes: potions.giantStrengthRounds,
+      efeito: english ? 'One extra attack damage die. Boulders are Thrown Melee Weapons.' : 'Um dado extra de dano em ataques. Rochedos são armas brancas arremessáveis.',
+    }] : []),
+    ...(potions.growthRounds ? [{
+      id: 'growth', nome: shownName(alchemyById.get('potion-growth')), rodadasRestantes: potions.growthRounds,
+      efeito: english ? 'One Size category larger and one extra attack damage die.' : 'Uma categoria de Tamanho maior e um dado extra de dano em ataques.',
+    }] : []),
+    ...(potions.diminutionRounds ? [{
+      id: 'diminution', nome: shownName(alchemyById.get('potion-diminution')), rodadasRestantes: potions.diminutionRounds,
+      efeito: english ? 'Small. Reduce damage dice by one size, to a minimum of d4.' : 'Pequeno. Reduza os dados de dano em uma categoria, até o mínimo de d4.',
+    }] : []),
+    ...(potionForm ? [{
+      id: 'polymorph', nome: shownName(alchemyById.get(polymorphPotion)), rodadasRestantes: potionForm.remaining,
+      efeito: [beastName, current.formProfile?.notes].filter(Boolean).join(' · '),
+    }] : []),
+    ...potions.mindPotions.map(({ family, item, remaining }) => ({
+      id: family, nome: shownName(alchemyById.get(item)), rodadasRestantes: remaining,
+      efeito: isControlPotion(family)
+        ? potionFocus?.family === family
+          ? `${controlledBeing(potionFocus, english)} · ${english ? 'Charmed under your control' : 'Encantado sob seu controle'}`
+          : play.controlAttempts?.includes(family)
+            ? english ? 'Target already chosen' : 'Alvo já escolhido'
+            : english ? 'Choose a visible target and make a Will Save.' : 'Escolha um alvo visível e faça um teste de Vontade.'
+        : family === 'esp' && potionFocus?.family !== 'esp'
+          ? english ? 'Telepathy available with Focus' : 'Telepatia disponível com Concentração'
+          : perceptionBenefit(family, english),
+    })),
   ]
   const focus = current.focuses.map((entry) => ({ id: entry.id, nome: shownName(entry),
     ...(entry.additionalEffect && { efeitoAdicional: { id: entry.additionalEffect.id, nome: shownName(entry.additionalEffect) } }),
+    ...(entry.primaryInactive && { efeitoPrincipalInativo: true }),
   }))
   const sorcery = play.sorcery
   const lifeReturn = play.healing?.revived
-  const beastName = current.beast && shownName(current.beast)
   const twinned = heroClass?.id === 'sorcerer' && sheet.level >= 6
     ? Object.entries(play.turnCasts ?? {}).filter(([, count]) => count === 1).map(([id]) => shownName(spellById.get(id))).filter(Boolean) : []
   const classNotes = [
@@ -135,7 +184,7 @@ function sheetPayload(state: Decisions, english: boolean) {
     sorcery?.powers.length ? english ? `Overpowered · ${sorcery.powers.length} × Cd4!` : `Poder avassalador · ${sorcery.powers.length} × Cd4!` : '',
     sorcery?.doomed ? english ? 'Death delayed until the countdown ends' : 'Morte adiada até o fim da contagem' : '',
     sorcery?.vaporized ? english ? 'Body vaporized' : 'Corpo vaporizado' : '',
-    beastName ? english ? `Beast form · ${beastName}` : `Forma de fera · ${beastName}` : '',
+    beastName && !potionForm ? `${english ? 'Beast form' : 'Forma de fera'} · ${beastName}` : '',
     lifeReturn?.pending ? english ? 'Life revival pending at the start of your next Turn'
       : 'Reanimação de Reviver pendente para o início do seu próximo turno' : '',
   ].filter(Boolean)
@@ -146,11 +195,12 @@ function sheetPayload(state: Decisions, english: boolean) {
     play.medicUsed && (english ? 'Medic healing received this Shift' : 'Cura de Curandeiro recebida na Jornada'),
     play.manaPotionUsed && (english ? 'Mana Potion waits for Mana recovery from a Rest' : 'Poção de Mana aguarda reposição de Mana por Descanso'),
     play.forceUsed && (english ? 'Force of Nature used this Shift' : 'Força da natureza usada na Jornada'),
-    play.revivifyUsed && (english ? 'Revivify used today' : 'Reviver usado no dia'),
+    play.revivifyUsed && (play.revivifyRounds === undefined ? english ? 'Revivify used today' : 'Reviver usado no dia'
+      : `${english ? 'Revivify cooldown' : 'Recarga de Reviver'} · ${formatSessionTime(play.revivifyRounds, english)}`),
     play.recallUsed && (english ? 'Esoteric Recall · 1 Fatigue for another use before Rest' : 'Repertório flexível · +1 Fadiga por uso antes do Descanso'),
     play.healing?.bonusUsed && (english ? 'Overheal bonus used this Action' : 'Bônus de Cura excedente usado na ação'),
     play.healing?.overflowUsed && (english ? 'Overheal redirected this Turn' : 'Cura excedente transferida no turno'),
-    play.rallyUsed && sheet.countPerk('rally') > 0 && (english ? 'Rally used this Shift' : 'Brado inspirador usado na Jornada'),
+    play.rallyUsed && sheet.countPerk('rally') > 0 && (english ? 'Rally used this Shift' : 'Brado retumbante usado na Jornada'),
     play.sacrificeUsed && sheet.countPerk('selfless') > 0 && (english ? 'Selfless used this Turn' : 'Sacrifício usado no turno'),
   ].filter((note): note is string => typeof note === 'string')
   const talents = sheet.perks.map(({ entry, source, slot, decision }) => {
@@ -178,19 +228,46 @@ function sheetPayload(state: Decisions, english: boolean) {
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
     armas: state.weapons, foraDaCarga: state.stored, regrasDaMesa: tableRulings,
   }
+  const berserk = current.conditions.has('berserk')
+  const attacks: PlayedAttack[] = (current.gaseous ? [] : gear.attacks).map((attack) => attackInPlay(attack, berserk, {
+    incapacitated: current.conditions.has('incapacitated'), deadeye: heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined,
+    ignoreRestraint: !current.conditions.has('restrained'), dice: current.attackDice,
+  }))
+  if (current.canAttack && potions.giantStrengthRounds) attacks.push(boulderAttack(sheet, current.attackDice, berserk))
+  const currentSize = current.size && (potions.growthRounds || potions.diminutionRounds) ? sizeName(current.size, english) : undefined
+  const effectiveSize = current.sizeForGrapple && current.sizeForGrapple !== current.size
+    ? `${sizeName(current.sizeForGrapple, english)} ${english ? 'for grappling and shoving' : 'para Agarrar e Empurrar'}` : null
+  const activeTraitText = (entry: typeof sheet.traits[number]) => {
+    const text = traitText(entry, sheet.draconicElement, english)
+    return entry.id === sheet.natural?.id ? breathAttackText(text, current.attackDice) : text
+  }
   return {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
       nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: sheet.level, xp: state.progress?.xp ?? 0,
       ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size },
-      classe: { id: heroClass?.id, nome: shownName(heroClass) }, tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize, notas: state.notes,
+      classe: { id: heroClass?.id, nome: shownName(heroClass) },
+      ...(currentSize && { tamanhoAtual: currentSize }), tamanhoEfetivo: effectiveSize, notas: state.notes,
     },
     ...(state.progress && { progressao: { metodo: state.progress.method, marcos: state.progress.milestones,
       avancos: state.progress.advances, revisoesDeHabilidade: state.progress.revisions,
     } }),
     recursos: {
       pv: { atual: current.hp, maximo: current.maxHp }, armadura: current.armor, sorte: { atual: current.luck, atributo: sheet.luck },
-      ...(current.beast && play.beastForm && { formaDeFera: { id: current.beast.id, nome: beastName, duracao: play.beastForm.duration } }),
+      ...(current.beast && play.beastForm && { formaDeFera: {
+        id: current.beast.id, nome: beastName, duracao: play.beastForm.duration,
+        ...(potionForm && { rodadas: potionForm.remaining, selecao: potionForm.choice.kind,
+          ...(potionForm.choice.kind === 'rolled' && { d66: potionForm.choice.roll }),
+          ...(current.formProfile && { fichaDaMesa: current.formProfile }),
+        }),
+      } }),
+      ...(potionFocus && { concentracaoDePocao: { id: potionFocus.family, nome: mindPotionName(potionFocus.family, english),
+        ...(potionFocus.family !== 'esp' && { tipoDeAlvo: potionFocus.target, alvo: controlledBeing(potionFocus, english) }),
+      } }),
+      ...(play.lastHostile && { ultimoControleEncerrado: {
+        id: play.lastHostile.family, tipoDeAlvo: play.lastHostile.target, alvo: controlledBeing(play.lastHostile, english),
+        atitude: english ? 'Hostile' : 'Hostil',
+      } }),
       ...(lifeReturn && { ultimaReanimacao: { pv: lifeReturn.hp, fadiga: lifeReturn.fatigue, pendente: !!lifeReturn.pending } }),
       mana: sheet.mana === null ? null : { atual: current.mana, maximo: sheet.mana }, limiteDeConjuracao: current.castMax,
       ...(current.fastCastMax !== null && { limiteDeConjuracaoRapida: current.fastCastMax }),
@@ -204,12 +281,15 @@ function sheetPayload(state: Decisions, english: boolean) {
         return remaining ? [{ id, nome: elementName(id, english), rodadasRestantes: remaining, reducaoPorDado: 1, bonusDeResistencia: 2 }] : []
       }) }),
       ...(activePotions.length > 0 && { pocoesAtivas: activePotions }),
+      ...(alchemicalExposures.length > 0 && { exposicoesAlquimicas: alchemicalExposures }),
       ...(potions.waitRounds > 0 && { recargaDeInvulnerabilidade: { rodadasRestantes: potions.waitRounds } }),
       fadiga: play.fatigue, condicoes: state.play ? [...conditions, ...activeConditions] : conditions,
       ...(play.deathCause && { causaDaQueda: play.deathCause }),
       ...(conditionEffects.length > 0 && { fontesDeCondicao: conditionEffects }),
       ...(play.rounds !== undefined && { rodadasRegistradas: play.rounds }),
+      ...(play.revivifyRounds !== undefined && { recargaDeReviver: { rodadasRestantes: play.revivifyRounds } }),
       ...(play.breath !== undefined && { rodadasSemRespirar: play.breath, limiteSemArEmRodadas: current.breathing.limit }),
+      ...(play.travelShifts !== undefined && { jornadasDeViagemDesdeDescanso: play.travelShifts }),
       ...(play.regenerations?.length && { dadosDeRegeneracao: play.regenerations.map(regenerationSides) }),
       ...(play.regenerations?.some(regenerationPotency) && { efeitosDeRegeneracao: play.regenerations.map((effect) => ({
         dado: regenerationSides(effect), bonusPorDado: regenerationPotency(effect), notacao: regenerationNotation(effect),
@@ -249,14 +329,11 @@ function sheetPayload(state: Decisions, english: boolean) {
     })),
     salvaguardas: english ? current.saves.map(localizeSave) : current.saves,
     modificadoresSituacionaisDeSalvaguarda: sheet.saveConditions.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
-    combate: { ataques: (current.gaseous ? [] : gear.attacks).map((attack) => attackInPlay(attack, current.conditions.has('berserk'), {
-      incapacitated: current.conditions.has('incapacitated'), deadeye: heroClass?.id === 'gunslinger' ? play.gunslinger?.deadeye : undefined,
-      ignoreRestraint: !current.conditions.has('restrained'),
-    }))
-      .map((attack) => english ? localizeAttack(attack, gear) : { ...attack, notes: attack.notes.map(({ pt }) => pt) }),
-    ataqueNatural: !current.gaseous && sheet.natural ? { ...feature(sheet.natural), text: traitText(sheet.natural, sheet.draconicElement, english) } : undefined,
+    combate: { ataques: attacks.map((attack) => english ? localizeAttack(attack, gear) : { ...attack, notes: attack.notes.map(({ pt }) => pt) }),
+    ataqueNatural: !current.gaseous && sheet.natural ? { ...feature(sheet.natural), dano: breathAttackDamage(current.attackDice),
+      text: activeTraitText(sheet.natural) } : undefined,
     maosOcupadas: gear.hands, espacosDeArmas: gear.weaponSlots },
-    habilidades: { tracos: sheet.traits.map((entry) => ({ ...feature(entry), text: traitText(entry, sheet.draconicElement, english) })), habilidadesDeClasse: sheet.features.map(feature), talentos: talents },
+    habilidades: { tracos: sheet.traits.map((entry) => ({ ...feature(entry), text: activeTraitText(entry) })), habilidadesDeClasse: sheet.features.map(feature), talentos: talents },
     magia: magic, alquimia: alchemy,
     inventario: {
       ...(gear.lines.some(({ materialsRemaining }) => materialsRemaining !== undefined) && { materiaisNaCargaCobre: carriedMaterials(sheet) }),
@@ -353,12 +430,12 @@ function localizeSave(save: Sheet['saves'][number]) {
   }) }
 }
 
-function localizeAttack(attack: Sheet['gear']['attacks'][number], gear: Sheet['gear']) {
+function localizeAttack(attack: PlayedAttack, gear: Sheet['gear']) {
   const equipped = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
-  const name = attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
+  const name = attack.id === 'unarmed' ? 'Unarmed' : attack.id === 'boulder' ? 'Boulder' : equipped?.line.item.original ?? attack.name
   return {
     ...attack, name, range: ({ Imediato: 'Close', Próximo: 'Near', Distante: 'Far' } as Record<string, string>)[attack.range],
-    grip: attack.grip === 'Uma mão' ? 'One-handed' : 'Two-handed',
+    grip: attack.grip === null ? null : attack.grip === 'Uma mão' ? 'One-handed' : 'Two-handed',
     alternativeDamage: attack.alternativeDamage ?? undefined,
     criticEffect: attackCrit.en,
     properties: attack.properties.map((property) => ({ ...property, ...weaponPropertiesEn[property.id] })),

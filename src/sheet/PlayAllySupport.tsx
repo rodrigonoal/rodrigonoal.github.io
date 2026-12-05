@@ -36,7 +36,7 @@ export function PlayAllySupport({ sheet, state, current, act }: {
     <div className="play-tracker-body">
       <PlayGuardianAngel sheet={sheet} state={state} current={current} act={act} />
       {hasRally && <fieldset className="play-round-effect">
-        <legend>{t('Brado inspirador', 'Rally')}</legend>
+        <legend>{t('Brado retumbante', 'Rally')}</legend>
         <p className="mechanics"><MechanicalText text={t(
           'Uma vez por Jornada, use uma Ação para dar 1 Sorte a cada aliado e remover Enfeitiçado ou Amedrontado de quem estiver afetado.',
           'Once per Shift, use an Action to grant each ally 1 Luck and end Charmed or Frightened on affected allies.',
@@ -44,7 +44,7 @@ export function PlayAllySupport({ sheet, state, current, act }: {
         {state.rallyUsed ? <p role="status">{t('Brado usado nesta Jornada. Cada aliado registra o benefício na própria ficha.',
           'Rally used this Shift. Each ally records the benefit on their own sheet.')}</p>
           : <button className="button" type="button" disabled={!canAct} onClick={() => act({ type: 'rally' })}>
-            {t('Usar Brado inspirador', 'Use Rally')}</button>}
+            {t('Usar Brado retumbante', 'Use Rally')}</button>}
       </fieldset>}
       {hasSage && <fieldset className="play-round-effect">
         <legend>{t('Sábio', 'Sage')}</legend>
@@ -64,7 +64,7 @@ export function PlayAllySupport({ sheet, state, current, act }: {
         {given && <p role="status">{t(`Dado entregue · expira em ${expiry(given)}`, `Studied die given · expires in ${expiry(given)}`)}</p>}
       </fieldset>}
       <SelectField id="play-ally-effect" label={t('Efeito recebido de um aliado', 'Effect received from an ally')} value={effect}
-        options={[{ id: 'rally', name: t('Brado inspirador', 'Rally') }, { id: 'sage', name: t('Dado de Estudo de Sábio', 'Studied die from Sage') }]}
+        options={[{ id: 'rally', name: t('Brado retumbante', 'Rally') }, { id: 'sage', name: t('Dado de Estudo de Sábio', 'Studied die from Sage') }]}
         onChange={(value) => { setEffect(value); setCondition(''); setIncomingExpiry(''); setReceived(undefined) }} />
       {effect === 'rally' && <>
         {removable.length > 0 && <SelectField id="play-rally-condition" label={t('Condição removida pelo Brado', 'Status ended by Rally')}

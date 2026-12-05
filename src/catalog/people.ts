@@ -2,6 +2,7 @@ import { glossary } from './glossary';
 import {
 	classFeatureTitles,
 	editorialTitle,
+	formerPerkTitles,
 	perkTitles,
 	spellTitles,
 	traitTitles,
@@ -776,12 +777,12 @@ const perk = (
 	requires: Requirement[],
 	repeat?: Perk['repeat'],
 	choice?: Perk['choice'],
-): Perk => ({
-	...feature(page, entry, perkTitles),
-	requires,
-	...(repeat && { repeat }),
-	...(choice && { choice }),
-});
+): Perk => {
+	const title = feature(page, entry, perkTitles);
+	const former = formerPerkTitles[title.id];
+	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
+	return { ...title, requires, ...(repeat && { repeat }), ...(choice && { choice }) };
+};
 
 export const perks: Perk[] = [
 	perk(

@@ -153,7 +153,7 @@ describe('Conjuração comum no Alpha 4', () => {
     expect(isPlayState(loaded)).toBe(true)
     expect(isPlayState({ ...loaded, turnCasts: { burn: 3 } })).toBe(false)
     expect(isPlayState({ ...loaded, turnCasts: { invalid: 1 } })).toBe(false)
-    const other = applyPlayAction(loaded, sheet, { ...double, spell: 'sleep' })
+    const other = applyPlayAction(loaded, sheet, { ...double, spell: 'sleep', sleepHitDice: 1 })
     expect(twinnedSpellFavored(other, sheet, 'sleep')).toBe(true)
     expect(twinnedSpellFavored(other, sheet, 'ward')).toBe(false)
     expect(spellCastPreview(other, sheet, { ...double, sorcery: { hp: 0, quicken: true } })?.favored).toBe(true)

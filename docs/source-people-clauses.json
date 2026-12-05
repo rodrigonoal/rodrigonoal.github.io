@@ -163,7 +163,7 @@
 		"once per Round when you Move|Finesse Check|On a pass|one Being of your choice other than yourself that sees you|immediately take an extra Action"
 	],
 	"35:footloose": [
-		"ganha o talento Contra-ataque acrobático|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
+		"ganha o talento Passar a rasteira|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
 		"gain the Fallaway Reverse Perk|Reflex Save|roll two d20s and use the higher result"
 	],
 	"37:primal-mystic": [
@@ -207,7 +207,7 @@
 		"get the Assured Healer Perk|healing rolls of your Spells can also Explode on their highest value"
 	],
 	"47:arcanum": [
-		"ganha o talento Conjurador de guerra|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha o talento Mago de Batalha|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Arcana|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"47:enspell": [
@@ -231,7 +231,7 @@
 		"don't take damage from a Close Enemy's attack|immediately make one attack or Move 5' without using Speed"
 	],
 	"53:righteous": [
-		"ganha o talento Conjurador de guerra|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha o talento Mago de Batalha|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Leadership|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"53:nimbus": [
@@ -279,7 +279,7 @@
 		"gain the Bookworm Perk|spend a Studied die to learn a Spell for the Shift"
 	],
 	"64:abjurer": [
-		"mantiver Concentração em Proteção|outro ser como alvo|também recebe os benefícios do feitiço",
+		"mantiver Concentração em Escudo Arcano|outro ser como alvo|também recebe os benefícios do feitiço",
 		"while Focusing on Ward|another Being as the Target|also gain the benefits of Ward"
 	],
 	"64:advancement": [
@@ -683,7 +683,7 @@
 		"Speed increases by 5'|isn't impeded by nonmagical Difficult Terrain that isn't water or a vertical surface|don't trigger traps by walking on them|take this Perk multiple times"
 	],
 	"73:unfailing-guidance": [
-		"seus aliados ignoram Desvantagem nos testes de resistência provocados pelo alvo do seu feitiço Marcação mística",
+		"seus aliados ignoram Desvantagem nos testes de resistência provocados pelo alvo do seu feitiço Marca mística",
 		"Allies ignore Hinder on Saves caused by the Target of your Guide Spell"
 	],
 	"73:ungarmax": [

@@ -335,14 +335,15 @@ test.describe('conjurador no celular', () => {
 		await expect(page.locator('.metric-mana')).toContainText(
 			'Mana',
 		);
-		await expect(page.locator('.metric-mana dd')).toHaveText('2 / 2');
+		await expect(page.locator('.metric-mana dd')).toHaveText('2');
 		const resourceRows = await page
 			.locator('.resource-summary-play .hero-metric')
 			.evaluateAll((metrics) =>
 				metrics.map((metric) => metric.getBoundingClientRect().top),
 			);
-		expect(resourceRows[0]).toBe(resourceRows[2]);
-		expect(resourceRows[3]).toBeGreaterThan(resourceRows[2]);
+		expect(resourceRows[0]).toBe(resourceRows[1]);
+		expect(resourceRows[2]).toBeGreaterThan(resourceRows[1]);
+		expect(resourceRows[2]).toBe(resourceRows[3]);
 		await expect(
 			page.locator('.resource-summary-play .mana-limit'),
 		).toHaveText('Mana Máx. por Feitiço 2');
@@ -365,7 +366,7 @@ test.describe('conjurador no celular', () => {
 		const elvenSpell = knownSpells
 			.locator('details')
 			.filter({
-				has: page.getByText('Marcação mística', { exact: true }),
+				has: page.getByText('Marca mística', { exact: true }),
 			});
 		await expect(
 			classSpell

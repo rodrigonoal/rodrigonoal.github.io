@@ -19,7 +19,7 @@ export function PlayGuardianAngel({ sheet, state, current, act }: {
   const [critical, setCritical] = useState<GuardianAttack['critical']>()
   const [favor, setFavor] = useState<boolean>()
   if (!sheet.countPerk('guardian-angel')) return null
-  const weapons = guardianAttacks(sheet, current.beast)
+  const weapons = guardianAttacks(sheet, current.beast, current.potions.giantStrengthRounds > 0)
   const selected = weapons.find(({ id }) => id === picked) ?? (weapons.length === 1 ? weapons[0] : undefined)
   const ammunition = selected?.ammo.find(({ key }) => key === ammo)
     ?? (selected?.ammo.length === 1 ? selected.ammo[0] : undefined)

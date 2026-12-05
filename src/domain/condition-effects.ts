@@ -14,6 +14,9 @@ export const roundsWithoutAir = 6
 export const roundsPer = { round: 1, minute: 6, scene: 60, hour: 360, shift: 2160, day: 8640 } as const
 
 export type EffectDuration = { kind: 'rounds'; remaining: number } | { kind: 'countdown'; sides: CountdownDie }
+export const unconsciousCauses = ['natural-sleep', 'sleep-spell', 'until-damaged'] as const
+export type UnconsciousCause = typeof unconsciousCauses[number]
+export const isUnconsciousCause = (value: unknown): value is UnconsciousCause => unconsciousCauses.some((id) => id === value)
 export type ConditionEffect = {
   id: TrackedCondition
   source: string
@@ -21,8 +24,11 @@ export type ConditionEffect = {
   damage?: 'table' | 'countdown'
   damageType?: DamageKind
   detail?: string
+  unconsciousCause?: UnconsciousCause
+  alchemicalSource?: string
+  damagePotency?: number
 }
-export type EffectResult = { key: string; roll?: number; damage?: number; weakDie?: number }
+export type EffectResult = { key: string; roll?: number; damage?: number; weakDie?: number; rolledDamage?: number }
 
 export const timedPassiveEffect = (effect: ConditionEffect) => effect.duration?.kind === 'rounds' && effect.damage === undefined
 
@@ -44,13 +50,18 @@ export const between = (value: unknown, min: number, max: number): value is numb
 export const isCountdownDie = (value: unknown): value is CountdownDie => countdownSizes.some((size) => size === value)
 export const nextCountdown = (sides: CountdownDie, result: number): CountdownDie | undefined =>
   result === 1 ? countdownSizes[countdownSizes.indexOf(sides) - 1] : sides
-export const effectKey = ({ id, source }: Pick<ConditionEffect, 'id' | 'source'>) =>
-  `${id}/${source.normalize('NFKD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase()}`
+export const effectKey = ({ id, source, unconsciousCause, alchemicalSource }: Pick<ConditionEffect, 'id' | 'source' | 'unconsciousCause' | 'alchemicalSource'>) =>
+  [id, unconsciousCause ?? alchemicalSource, source.normalize('NFKD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase()]
+    .filter((entry) => entry !== undefined).join('/')
 
 export function isConditionEffect(value: unknown): value is ConditionEffect {
   if (!isRecord(value) || !trackedCondition(value.id) || typeof value.source !== 'string' || !value.source.trim()
     || value.detail !== undefined && typeof value.detail !== 'string') return false
-  const { id, duration, damage, damageType } = value
+  const { id, duration, damage, damageType, unconsciousCause, alchemicalSource, damagePotency } = value
+  if (unconsciousCause !== undefined && (id !== 'unconscious' || !isUnconsciousCause(unconsciousCause))) return false
+  if (alchemicalSource !== undefined && (typeof alchemicalSource !== 'string' || !/^[a-z-]+$/.test(alchemicalSource)
+    || id !== 'burning' && id !== 'sickened' && id !== 'blinded' && id !== 'restrained' || unconsciousCause !== undefined)) return false
+  if (damagePotency !== undefined && (damage !== 'countdown' || !between(damagePotency, 1, Math.floor(Number.MAX_SAFE_INTEGER / 4)))) return false
   if (damageType !== undefined && (damage !== 'countdown' || !isDamageKind(damageType))) return false
   if (duration !== undefined && (!isRecord(duration) || (
     duration.kind === 'rounds' ? !natural(duration.remaining) || duration.remaining === 0
@@ -62,6 +73,11 @@ export function isConditionEffect(value: unknown): value is ConditionEffect {
 
 export function isConditionEffectList(value: unknown): value is ConditionEffect[] {
   return Array.isArray(value) && value.every(isConditionEffect) && new Set(value.map(effectKey)).size === value.length
+}
+
+export function replaceConditionEffect(effects: ConditionEffect[] | undefined, effect: ConditionEffect) {
+  const key = effectKey(effect)
+  return [...(effects ?? []).filter((entry) => effectKey(entry) !== key), effect]
 }
 
 export function roundInputs(
@@ -84,7 +100,7 @@ export function resolveEffects(
   if (elapsed !== 1 && inputs.length > 0) return null
   const reported = new Map(results.map((result) => [result.key, result]))
   if (reported.size !== inputs.length || reported.size !== results.length) return null
-  const damage: ({ amount: number; final: true } | { amount: number; final: false; kind: DamageKind; weakDie?: number })[] = []
+  const damage: ({ amount: number; final: true } | { amount: number; final: false; kind: DamageKind; dice: number; weakDie?: number })[] = []
   for (const input of inputs) {
     const result = reported.get(input.key)
     if (!result || (input.sides ? !between(result.roll, 1, input.sides) : result.roll !== undefined)) return null
@@ -93,7 +109,18 @@ export function resolveEffects(
       || result.damage !== undefined && !natural(result.damage)) return null
     const raw = input.damage === 'countdown' && result.damage === undefined
     if (result.weakDie !== undefined && (!raw || !between(result.weakDie, 1, Number.MAX_SAFE_INTEGER))) return null
-    if (raw) damage.push({ amount: result.roll!, final: false, kind: input.damageType ?? 'other', weakDie: result.weakDie })
+    const potency = input.damagePotency ?? 0
+    const exploded = raw && potency > 0 && result.roll === input.sides
+    if (exploded ? !between(result.rolledDamage, input.sides! + 1, Number.MAX_SAFE_INTEGER) || result.rolledDamage % input.sides! === 0
+      : result.rolledDamage !== undefined) return null
+    if (raw) {
+      const rolled = result.rolledDamage ?? result.roll!
+      const dice = exploded ? Math.ceil(rolled / input.sides!) : 1
+      const amount = rolled + potency * dice
+      const weakDie = result.weakDie === undefined ? undefined : result.weakDie + potency
+      if (!natural(amount) || weakDie !== undefined && !natural(weakDie)) return null
+      damage.push({ amount, final: false, kind: input.damageType ?? 'other', dice, weakDie })
+    }
     else if (input.damage) damage.push({ amount: result.damage!, final: true })
   }
   const remaining = effects.flatMap((effect): ConditionEffect[] => {

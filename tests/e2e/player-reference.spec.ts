@@ -494,7 +494,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused();
 	await expect(guideLink).toHaveAttribute('aria-current', 'page');
 	await expect(exportButton).toHaveCount(0);
-	await expect(ruleHeadings).toHaveCount(11);
+	await expect(ruleHeadings).toHaveCount(12);
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= window.innerWidth,
@@ -540,9 +540,24 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 			exact: true,
 		}),
 	).toBeVisible();
+	await search.fill('Formas de entrega');
+	const figures = guide.locator('.guide-delivery figure');
+	await expect(figures).toHaveCount(9);
+	await expect(figures.first()).toBeVisible();
+	await expect(guide.getByRole('img', { name: 'A área circular tem o conjurador no centro.' })).toBeVisible();
+	await expect(guide.getByRole('img', { name: 'A esfera tem seu próprio centro à distância.' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
+	await search.fill('Tempo e rituais');
+	const time = guide.getByRole('table', { name: 'Unidades de tempo' });
+	await expect(time.getByRole('rowheader')).toHaveText(['Rodada', 'Cena', 'Jornada']);
+	await expect(time.getByText('6 horas · 36 Cenas')).toBeVisible();
+	await search.fill('dados de estudo');
+	await expect(guide.getByText(/resultado é 15/)).toBeVisible();
+	await search.fill('capacidade espaços carga');
+	await expect(guide.getByText(/sete flechas/)).toBeVisible();
 	await search.fill('Mana Max por Feitico');
 	await expect(
-		guide.getByText('Mana Máx. por Feitiço', { exact: true }).first(),
+		guide.getByText('Mana, limite e amplificação', { exact: true }),
 	).toBeVisible();
 	await search.fill('1d6!');
 	await expect(guide.getByText(/Em 1d6!,/)).toBeVisible();
@@ -555,7 +570,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await page.keyboard.press('Enter');
 	await expect(search).toHaveValue('');
 	await expect(search).toBeFocused();
-	await expect(ruleHeadings).toHaveCount(11);
+	await expect(ruleHeadings).toHaveCount(12);
 
 	await search.fill('Fadiga');
 	await page

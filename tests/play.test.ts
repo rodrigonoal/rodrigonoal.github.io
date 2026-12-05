@@ -247,7 +247,7 @@ describe('Recursos durante a sessão no Alpha 4', () => {
     const state = JSON.parse(serializeSheet(decisions, true))
     expect(state.recursos).toMatchObject({ pv: { atual: 3, maximo: 4 }, mana: { atual: 1, maximo: 2 }, fadiga: 1,
       condicoes: [{ id: 'sickened', name: 'Sickened' }], concentracao: { id: 'ward', nome: 'Ward' } })
-    expect(serializeMarkdown(decisions)).toContain('**Concentração** · Proteção')
+    expect(serializeMarkdown(decisions)).toContain('**Concentração** · Escudo Arcano')
   })
 
   it('mantém os invariantes em sequências longas com comandos duplicados, inválidos e condições sobrepostas', () => {

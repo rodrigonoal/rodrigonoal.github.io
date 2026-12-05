@@ -3,7 +3,7 @@ import type { TrackedCondition } from './condition-effects'
 
 export const holyDiverSaves = {
   bless: { pt: 'Bênção · +d4 na rolagem de resistência.', en: 'Bless · +d4 to the Save roll.' },
-  exalt: { pt: 'Exaltação · +1 em Vontade contra Amedrontado, ou +2 se a fonte for Infernal ou Morto-Vivo.',
+  exalt: { pt: 'Exaltar · +1 em Vontade contra Amedrontado, ou +2 se a fonte for Infernal ou Morto-Vivo.',
     en: 'Exalt · +1 to Will Saves against Frightened, or +2 if the source is a Hellspawn or Undead.' },
 }
 

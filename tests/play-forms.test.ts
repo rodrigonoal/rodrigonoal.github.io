@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { beastForms } from '../src/domain/beast-play'
 import { deriveCharacter } from '../src/domain/character'
+import { roundsPer } from '../src/domain/condition-effects'
 import { applyPlayAction, initialPlay, isPlayState, playResources, roundRequirements } from '../src/domain/play'
 import type { PlayAction, PlayState } from '../src/domain/play'
 import { serializeMarkdown, serializeSheet } from '../src/export/sheet'
@@ -117,14 +118,19 @@ describe('Metamorfose e Reviver em Jogar no Alpha 4', () => {
     expect(serializeMarkdown({ ...druidDecisions, play: revived })).toContain('Forma de fera · Jacaré ou crocodilo')
   })
 
-  it('usa Reviver apenas uma vez no dia e resolve a Fadiga com Doador de vida a partir do nível 10', () => {
+  it('recarrega Reviver um dia após o uso e resolve a Fadiga com Doador de vida a partir do nível 10', () => {
     expect(cleric.issues).toEqual([])
     expect(elderCleric.issues).toEqual([])
     const start = { ...initialPlay, hp: 1, fatigue: 3, mana: 3, luck: 4 }
     const revived = clericAct(start, lethal)
-    expect(revived).toMatchObject({ hp: 1, fatigue: 3, mana: 3, luck: 4, revivifyUsed: true })
+    expect(revived).toMatchObject({ hp: 1, fatigue: 3, mana: 3, luck: 4, revivifyUsed: true, revivifyRounds: roundsPer.day })
     expect(clericAct(clericAct(revived, { type: 'next-shift' }), lethal).hp).toBe(0)
-    expect(clericAct(clericAct(revived, { type: 'next-day' }), lethal).hp).toBe(1)
+    expect(clericAct(clericAct(revived, { type: 'next-day' }), lethal).hp).toBe(0)
+    const lastRound = clericAct(revived, { ...rollForward, elapsed: roundsPer.day - 1 })
+    expect(lastRound.revivifyRounds).toBe(1)
+    expect(clericAct(lastRound, lethal).hp).toBe(0)
+    const ready = clericAct(lastRound, { ...rollForward, round: roundsPer.day - 1 })
+    expect(clericAct(ready, lethal)).toMatchObject({ hp: 1, revivifyRounds: roundsPer.day })
     const down = clericAct({ ...start, plotArmor: true }, lethal)
     expect(down).toMatchObject({ hp: 0, plotArmorPending: true })
     expect(clericAct(down, { type: 'accept-death' })).toMatchObject({ hp: 1, revivifyUsed: true })
