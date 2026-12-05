@@ -309,6 +309,9 @@ test.describe('conjurador no celular', () => {
 		page,
 	}) => {
 		await build(page, 'Érica da Conceição', 'elf', 'magus');
+		await page.evaluate(async () => {
+			await document.fonts.ready;
+		});
 		await page.evaluate(() => window.scrollTo(0, 0));
 		const top = await page
 			.locator('.stat-cell')

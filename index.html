@@ -2,9 +2,22 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#172f29" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2eee5" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      :root { background: #f2eee5; color-scheme: light; }
+      :root[data-color-mode='dark'] { background: #191714; color-scheme: dark; }
+    </style>
+    <script>
+      (() => {
+        let preference
+        try { preference = localStorage.getItem('vagabond-color-mode') } catch {}
+        const mode = preference === 'dark' ? 'dark' : 'light'
+        document.documentElement.dataset.colorMode = mode
+        document.querySelector('meta[name="theme-color"]').content = mode === 'dark' ? '#191714' : '#f2eee5'
+      })()
+    </script>
     <title>Vagabond · Ficha De Personagem</title>
   </head>
   <body>

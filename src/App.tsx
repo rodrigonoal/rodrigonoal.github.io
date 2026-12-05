@@ -8,7 +8,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, Info, LibraryBig } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Info, LibraryBig, Moon, Sun } from 'lucide-react'
 import { deriveCharacter } from './domain/character'
 import { advanceLevel } from './domain/advance'
 import { initialProgress, recordProgress } from './domain/progress'
@@ -45,6 +45,7 @@ import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from './sheet/distance'
 import { readDraft, writeDraft } from './sheet/draft'
+import { useSheetColorMode } from './sheet/theme'
 import './sheet/play-sheet.css'
 
 function currentPage() {
@@ -358,6 +359,7 @@ function translateModifier(text: string) {
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
+  const { mode: colorMode, toggleMode } = useSheetColorMode()
   const [page, setPage] = useState(currentPage)
   const previousView = useRef(page)
   const guide = page === 'guia'
@@ -484,6 +486,10 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
+          <button type="button" className="theme-toggle" aria-label={t('Tema escuro', 'Dark mode')} aria-pressed={colorMode === 'dark'}
+            title={colorMode === 'dark' ? t('Usar tema claro', 'Use light theme') : t('Usar tema escuro', 'Use dark theme')} onClick={toggleMode}>
+            {colorMode === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          </button>
           {editing && <ExportActions ready={sheet.ready} onExport={async (format) => {
             setDownloadError(undefined)
             try { await downloadSheet(state, english, format) } catch { setDownloadError(format) }

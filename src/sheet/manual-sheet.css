@@ -71,11 +71,11 @@
   display: grid;
   gap: .45rem;
   padding-bottom: .6rem;
-  background: var(--paper);
+  background: var(--elevation);
 }
 .inventory-shop-filters { display: flex; flex-wrap: wrap; gap: .35rem; }
 .inventory-shop-filters button { min-height: 2.5rem; padding-inline: .43rem; font-size: .88rem; }
-.inventory-shop-filters button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.inventory-shop-filters button[aria-pressed='true'] { background: var(--selection); color: var(--ink); border-color: var(--accent); }
 .inventory-shop-balance { margin: 0; color: var(--muted); font-size: .9rem; }
 .inventory-shop-balance strong { color: var(--ink); }
 .inventory-shop-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -100,13 +100,17 @@
   background: transparent;
   overflow-wrap: anywhere;
 }
-.inventory-shop-item:is(:hover, [aria-expanded='true']) { background: var(--recess); }
+.inventory-shop-item:hover { background: var(--hover); }
+.inventory-shop-item[aria-expanded='true'] { background: var(--selection); }
 .inventory-shop-item small { color: var(--muted); line-height: 1.18; }
 .inventory-shop-purchase { display: flex; align-items: center; gap: .55rem; font-weight: 650; }
 .inventory-shop-buy { min-height: 2.75rem; padding-inline: .55rem; }
-.inventory-shop-buy:disabled { color: var(--muted); }
+.inventory-shop-buy:disabled { color: var(--disabledInk); background: var(--disabledSurface); border-style: dashed; }
 .inventory-shop-options { display: grid; gap: .55rem; padding: .25rem .35rem .75rem; }
-.inventory-shop-feedback { flex: 1; min-width: 0; margin: 0 .4rem; overflow-wrap: anywhere; }
+.inventory-shop-feedback { display: flex; align-items: flex-start; gap: .4rem; flex: 1; min-width: 0; margin: 0 .4rem; overflow-wrap: anywhere; font-weight: 650; }
+.inventory-shop-feedback svg { flex: none; margin-top: .2em; }
+.inventory-shop-feedback[data-tone='error'] { color: var(--error); }
+.inventory-shop-feedback[data-tone='success'] { color: var(--success); }
 
 @media (max-width: 28rem) {
   .inventory-shop-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

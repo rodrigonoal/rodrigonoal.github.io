@@ -13,6 +13,7 @@ body { margin: 0; min-width: 20rem; line-height: 1.55; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select, summary { cursor: pointer; }
 input, select, textarea { width: 100%; min-width: 0; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 button:disabled, select:disabled { cursor: not-allowed; }
 a { color: inherit; text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -45,17 +46,14 @@ section, [id] { scroll-margin-top: 6rem; }
 .language-switch { display: inline-flex; gap: .1rem; padding: .21rem; border: 1px solid var(--border); border-radius: .35rem; }
 .language-switch button { background: transparent; color: var(--coverInk); border: 0; border-radius: .2rem; min-width: 2.35rem; min-height: 2.125rem; font-size: .81rem; font-weight: 700; }
 .language-switch button[aria-pressed='true'] { background: var(--warm); color: var(--evergreen); }
-.button { min-height: 2.65rem; padding: .52rem .9rem; border: 1px solid var(--evergreen); border-radius: .28rem; background: var(--cover); color: var(--coverInk); font-weight: 650; }
-.button:hover:not(:disabled) { background: var(--cover); filter: brightness(1.15); }
-.button:disabled { border-color: var(--border); background: var(--panel); color: var(--muted); }
-.masthead .export-button { color: #202b25; background: var(--gold); white-space: nowrap; }
-.masthead .export-button:hover:not(:disabled) { background: var(--gold); filter: brightness(1.09); }
-.masthead .export-button:disabled { color: #e0e7dc; background: #334940; }
+.button { min-height: 2.65rem; padding: .52rem .9rem; border: 1px solid var(--action); border-radius: .28rem; background: var(--action); color: var(--actionInk); font-weight: 650; }
+.button:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 92%, var(--actionInk)); }
+.button:disabled { border-color: var(--rule); background: var(--disabledSurface); color: var(--disabledInk); }
 
 .status { display: flex; align-items: center; gap: .42rem; color: var(--muted); font-size: .87rem; font-weight: 700; }
 .status.has-errors { color: var(--error); }
 .status span { width: .56rem; height: .56rem; flex: none; background: var(--accent); border-radius: 50%; }
-.status.ready { color: var(--evergreen); }
+.status.ready { color: var(--success); }
 .status.ready span { background: var(--olive); }
 .next-choice { display: inline-block; margin-top: .35rem; color: var(--evergreen); font-size: .85rem; }
 main { min-width: 0; }
@@ -68,16 +66,18 @@ h1 { color: var(--evergreen); font: 400 clamp(2.1rem, 4.05vw, 3.65rem)/1.02 var(
 h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--evergreen); }
 .field { display: grid; gap: .35rem; align-content: start; width: 100%; font-size: .91rem; font-weight: 650; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.1rem; }
-.field > input, .field > select, .field > textarea, .quantity-stepper > :is(input, button) { border: 1px solid var(--border); border-radius: .24rem; background: var(--paper); min-height: 2.75rem; padding: .55rem .65rem; font-size: 1rem; font-weight: 400; }
+.field > input, .field > select, .field > textarea, .quantity-stepper > :is(input, button) { border: 1px solid var(--border); border-radius: .24rem; background: var(--input); min-height: 2.75rem; padding: .55rem .65rem; font-size: 1rem; font-weight: 400; }
 .field > select { appearance: none; padding-right: 1.7rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - .87rem) center, calc(100% - .56rem) center; background-size: .32rem .32rem; background-repeat: no-repeat; }
-.field > select:disabled { color: var(--muted); background-color: var(--recess); }
+.field > :is(input, select, textarea):disabled { color: var(--disabledInk); background-color: var(--disabledSurface); border-style: dashed; }
 .field textarea { resize: vertical; }
 .rollable-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
 .rollable-field > .field { min-width: 0; }
 .dice-control { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 .dice-button { display: inline-flex; gap: .3rem; align-items: center; min-height: 2.75rem; padding: .3rem .56rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); color: var(--evergreen); font-size: .9rem; font-weight: 650; }
 .dice-button svg { color: var(--accent); flex: none; }
-.dice-button:hover:not(:disabled) { background: var(--panel); }
+.dice-button:hover:not(:disabled) { background: var(--hover); }
+.dice-button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border-style: dashed; }
+.dice-button:disabled svg { color: inherit; }
 .rolled-suggestion { color: var(--muted); font-weight: 650; }
 .suggestion-controls { margin-block: .65rem; }
 .field .select-with-indicators { border-radius: .24rem; }
@@ -91,6 +91,8 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .quantity-field { max-width: 20rem; }
 .quantity-stepper { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; gap: .25rem; width: min(100%, 12rem); }
 .quantity-stepper > button { display: grid; place-items: center; padding: 0; background: var(--panel); }
+.quantity-stepper > button:hover:not(:disabled) { background: var(--hover); }
+.quantity-stepper > button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border-style: dashed; }
 .quantity-stepper > input { appearance: textfield; padding-inline: .25rem; text-align: center; }
 .quantity-stepper > input::-webkit-inner-spin-button, .quantity-stepper > input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .identity-extra { margin-top: 1rem; }
@@ -117,9 +119,10 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .tip-trigger { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.75rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); padding: .45rem .65rem; font-size: .9rem; text-align: left; cursor: help; }
 .tip-trigger .save-label { text-decoration: underline dotted var(--border); text-underline-offset: .23em; }
 .tip-trigger:is(:hover, :focus-visible, [data-active='true']) .save-label { text-decoration-color: var(--evergreen); }
-.tip-trigger:hover, .tip-trigger[data-active='true'] { background: var(--panel); }
+.tip-trigger:hover { background: var(--hover); }
+.tip-trigger[data-active='true'] { background: var(--selection); border-color: var(--accent); }
 .tip-trigger strong { margin-inline-start: auto; color: var(--evergreen); }
-.sheet-tip { position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-start: 0; inline-size: min(18rem, calc(100vw - 3.2rem)); padding: .7rem .8rem; border-radius: .3rem; background: var(--cover); color: var(--coverInk); box-shadow: 0 .25rem .75rem #172f292c; font-size: .88rem; }
+.sheet-tip { position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-start: 0; inline-size: min(18rem, calc(100vw - 3.2rem)); padding: .7rem .8rem; border: 1px solid var(--border); border-radius: .3rem; background: var(--cover); color: var(--coverInk); box-shadow: 0 .25rem .75rem var(--shadow); font-size: .88rem; }
 .sheet-tip[data-side='above'] { inset-block: auto 100%; }
 .tip-card:not(:first-child):not(:last-child) .sheet-tip { inset-inline-start: 50%; transform: translateX(-50%); }
 .tip-card:last-child .sheet-tip { inset-inline: auto 0; }
@@ -176,7 +179,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .wearing { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .casting-equipment { display: grid; gap: .45rem; margin-top: 1rem; }
 .check-field { display: flex; align-items: center; gap: .55rem; }
-.check-field input { width: 1.05rem; height: 1.05rem; accent-color: var(--evergreen); }
+.check-field input { width: 1.05rem; height: 1.05rem; accent-color: var(--action); }
 .purchase-row { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-top: .7rem; }
 .purchase-row .quantity-field { max-width: 10.5rem; }
 .purchase-row .button { flex: none; }

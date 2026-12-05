@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
-import { Store } from 'lucide-react'
+import { CircleAlert, CircleCheck, Store } from 'lucide-react'
 import { metals } from '../catalog/gear'
 import type { GearItem } from '../catalog/gear'
 import { money } from '../domain/choices'
@@ -43,7 +43,7 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
   const [expanded, setExpanded] = useState('')
   const [metal, setMetal] = useState('')
   const [quantity, setQuantity] = useState('1')
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; message: string } | null>(null)
   const { currency } = currentResources(sheet, state.tracking)
   const categoryLabels = {
     weapons: t('Armas', 'Weapons'), armor: t('Armaduras', 'Armor'), alchemy: t('Alquimia', 'Alchemy'),
@@ -62,20 +62,23 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
   }
   const setRuling = (key: string, value: string) => {
     change({ rulings: { ...state.rulings, [key]: value } })
-    setFeedback('')
+    setFeedback(null)
   }
   return <PlayDialog title={t('Loja', 'Shop')} open onClose={close} wide footer={<>
-    <p className="inventory-shop-feedback" role="status">{feedback}</p>
+    <p className="inventory-shop-feedback" role="status" data-tone={feedback?.tone}>
+      {feedback && <>{feedback.tone === 'error' ? <CircleAlert size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
+        {feedback.message}</>}
+    </p>
     <Button type="button" variant="contained" onClick={close}>{t('Concluir', 'Done')}</Button>
   </>}>
     <div className="inventory-shop-toolbar">
       <label className="field">{t('Buscar itens', 'Search items')}<input type="search" value={query} onChange={(event) => {
         setQuery(event.target.value)
-        setFeedback('')
+        setFeedback(null)
       }} /></label>
       <div className="inventory-shop-filters" role="group" aria-label={t('Categorias da loja', 'Shop categories')}>
         {Object.entries({ '': t('Todos', 'All'), ...categoryLabels }).map(([id, label]) => <button key={id}
-          type="button" aria-pressed={id === category} onClick={() => { setCategory(id); setFeedback('') }}>{label}</button>)}
+          type="button" aria-pressed={id === category} onClick={() => { setCategory(id); setFeedback(null) }}>{label}</button>)}
       </div>
       <p className="inventory-shop-balance">{t('Saldo', 'Balance')} <strong>{money(currency, english)}</strong></p>
     </div>
@@ -99,17 +102,17 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
               setExpanded(selected ? '' : item.id)
               setMetal('')
               setQuantity('1')
-              setFeedback('')
+              setFeedback(null)
             }}><strong>{name}</strong><small>{metadata}</small></button>
             <div className="inventory-shop-purchase">
               <span>{price ?? (unit === null ? t('Preço a definir', 'Price to confirm') : '—')}</span>
               <button type="button" className="inventory-shop-buy" aria-label={t(`Comprar ${name}`, `Buy ${name}`)}
                 disabled={price === null || total === null || total > currency} onClick={() => {
                   const result = planInventoryPurchase(state, sheet, purchase)
-                  if (result.error) setFeedback(errors[result.error])
+                  if (result.error) setFeedback({ tone: 'error', message: errors[result.error] })
                   else {
                     change(result.patch)
-                    setFeedback(t(`Compra registrada · ${purchase.quantity} × ${name}`, `Purchased · ${purchase.quantity} × ${name}`))
+                    setFeedback({ tone: 'success', message: t(`Compra registrada · ${purchase.quantity} × ${name}`, `Purchased · ${purchase.quantity} × ${name}`) })
                   }
                 }}>{t('Comprar', 'Buy')}</button>
             </div>

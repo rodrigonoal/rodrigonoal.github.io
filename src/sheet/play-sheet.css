@@ -121,11 +121,11 @@
   --metric-accent: var(--muted);
 }
 .play-metric[data-editable] { padding-right: 1.45rem; }
-.play-metric.metric-hp { --metric-accent: #893b35; }
-.play-metric.metric-mana { --metric-accent: #385887; }
+.play-metric.metric-hp { --metric-accent: var(--metricHp); }
+.play-metric.metric-mana { --metric-accent: var(--metricMana); }
 .play-metric.metric-luck { --metric-accent: var(--evergreen); }
 .play-metric.metric-fatigue { --metric-accent: var(--accent); }
-.play-metric.metric-study { --metric-accent: #695178; }
+.play-metric.metric-study { --metric-accent: var(--metricStudy); }
 .play-metric dt {
   display: flex;
   align-items: center;
@@ -260,7 +260,7 @@
   justify-content: space-between;
   gap: .4rem;
   padding: .6rem clamp(.8rem, 3vw, 1.35rem);
-  background: var(--panel);
+  background: var(--dialogHeader);
 }
 .play-dialog-heading h2 { margin: 0; font: 600 clamp(1.45rem, 5vw, 2rem)/1.05 var(--serif); }
 .play-dialog .MuiDialogContent-root { padding: clamp(.8rem, 3vw, 1.35rem); }

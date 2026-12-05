@@ -26,7 +26,7 @@ export function ExportActions({ ready, onExport }: { ready: boolean; onExport: (
         aria-label={t('Exportar ficha', 'Export sheet')} aria-haspopup="menu" aria-expanded={Boolean(anchor)}
         aria-describedby={!ready ? `${menuId}-requirement` : undefined}
         aria-controls={anchor ? menuId : undefined} onClick={(event) => { if (!exporting) setAnchor(event.currentTarget) }}>
-        {t('Exportar', 'Export')}
+        <span className="export-label">{t('Exportar', 'Export')}</span>
       </Button>
     </span>
     {!ready && <span id={`${menuId}-requirement`} className="sr-only">{requirement}</span>}
