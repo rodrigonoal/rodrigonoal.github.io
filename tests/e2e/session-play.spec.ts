@@ -5,6 +5,7 @@ import { downloadCharacter } from './export'
 
 const layouts = [
   { width: 320, height: 800, touch: true },
+  { width: 1024, height: 800, touch: false },
   { width: 1440, height: 900, touch: false },
 ]
 
@@ -35,31 +36,53 @@ for (const { width, height, touch } of layouts) {
       await expect(sheet.locator('#magia-jogo').getByText('Metamorfose', { exact: true })).toBeVisible()
       await expect(sheet.getByRole('heading', { name: 'Inventário', exact: true })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-      const positions = await sheet.locator('#recursos-jogo, #resistencias-jogo, #combate, #habilidades-jogo, #pericias-jogo, #magia-jogo, #atributos-jogo, #inventario-jogo').evaluateAll(
-        (sections) => sections.map((section) => section.getBoundingClientRect().toJSON()),
-      )
-      const [resources, saves, attacks, traits, skills, spells, attributes, inventory] = positions
-      if (touch) {
-        expect(positions.map(({ x }) => x)).toEqual(Array(8).fill(resources.x))
-        expect(positions.map(({ top }) => top)).toEqual(positions.map(({ top }) => top).sort((a, b) => a - b))
-      } else {
-        expect(resources.top).toBe(saves.top)
-        expect(attacks.top).toBe(traits.top)
-        expect(skills.top).toBe(spells.top)
-        expect(attributes.top).toBe(inventory.top)
-        expect(resources.right).toBeLessThan(saves.left)
-        expect(skills.left).toBe(resources.left)
-        expect(spells.right).toBe(saves.right)
-        expect(skills.top).toBeGreaterThan(Math.max(attacks.bottom, traits.bottom))
-      }
+      const position = (id: string) => sheet.locator(`#${id}`).evaluate((node) => {
+        const { top, bottom, left, right, height } = node.getBoundingClientRect()
+        return { top: top + window.scrollY, bottom: bottom + window.scrollY, left, right, height }
+      })
       const skillsList = sheet.locator('.play-skill-list')
-      await expect(skillsList).toBeHidden()
-      await sheet.getByText('Todas as perícias', { exact: true }).click()
+      const stats = sheet.locator('#atributos-jogo')
+      if (touch) {
+        const positions = await Promise.all(['recursos-jogo', 'resistencias-jogo', 'combate', 'habilidades-jogo',
+          'pericias-jogo', 'magia-jogo', 'atributos-jogo', 'inventario-jogo'].map(position))
+        expect(positions.map(({ left }) => left)).toEqual(Array(8).fill(positions[0].left))
+        expect(positions.map(({ top }) => top)).toEqual(positions.map(({ top }) => top).sort((a, b) => a - b))
+        await expect(skillsList).toBeHidden()
+        await sheet.getByText('Todas as perícias', { exact: true }).click()
+        await expect(stats.locator('dl')).toBeHidden()
+        await stats.locator('summary').click()
+      } else {
+        const wide = width >= 1440
+        const board = sheet.locator('.play-board')
+        await expect(board).toHaveAttribute('data-layout', wide ? 'wide' : 'compact')
+        await expect(board.locator('.play-column')).toHaveCount(wide ? 3 : 2)
+        await expect(skillsList).toBeVisible()
+        await expect(sheet.getByText('Todas as perícias', { exact: true })).toHaveCount(0)
+        const [resources, saves, attacks, skills, spells, inventory, traits] = await Promise.all(['recursos-jogo',
+          'resistencias-jogo', 'combate', 'pericias-jogo', 'magia-jogo', 'inventario-jogo', 'habilidades-jogo'].map(position))
+        expect(resources.top).toBe(saves.top)
+        expect(attacks.left).toBe(resources.left)
+        expect(skills.left).toBe(saves.left)
+        expect((await position('atributos-jogo')).left).toBe(saves.left)
+        expect(resources.right).toBeLessThan(saves.left)
+        expect(inventory.left).toBe(attacks.left)
+        expect(inventory.top).toBeGreaterThan(attacks.bottom)
+        await expect(board.locator('.play-column > #combate + #inventario-jogo:last-child')).toBeVisible()
+        expect(spells.left).toBe(traits.left)
+        if (wide) expect(spells.left).toBeGreaterThan(saves.right)
+        else expect(spells.left).toBe(saves.left)
+        await sheet.locator('#equipamento-jogo > summary').click()
+        const expandedInventory = await position('inventario-jogo')
+        expect(expandedInventory.height).toBeGreaterThan(inventory.height)
+        expect(await position('habilidades-jogo')).toEqual(traits)
+        expect(await position('pericias-jogo')).toEqual(skills)
+        expect(await position('combate')).toEqual(attacks)
+        await skillsList.locator('summary').first().click()
+        expect(await position('inventario-jogo')).toEqual(expandedInventory)
+        await expect(sheet.locator('#inventario-jogo .inventory-overview-load')).toContainText('espaços')
+      }
       await expect(skillsList.getByRole('listitem')).toHaveCount(14)
       await expect(sheet.locator('.character-monogram')).toHaveCount(0)
-      const stats = sheet.locator('#atributos-jogo')
-      await expect(stats.locator('dl')).toBeHidden()
-      await stats.locator('summary').click()
       await expect(stats.locator('dl')).toBeVisible()
       await expect(stats.getByText('Carisma', { exact: true })).toBeVisible()
       await expect(skillsList.getByText('CAR', { exact: true }).first()).toBeVisible()

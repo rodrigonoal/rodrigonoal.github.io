@@ -1,0 +1,134 @@
+.character-sheet:has(.play-board[data-layout='wide']) {
+  width: min(104rem, calc(100% - 3rem));
+}
+
+.play-board:not([data-layout='mobile']) {
+  grid-template-areas: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.play-board[data-layout='wide'] {
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.08fr) minmax(0, 1.05fr);
+}
+.play-board:not([data-layout='mobile']) > .play-column {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+}
+.character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play h1 {
+  font-size: clamp(2.1rem, 3.2vw, 2.85rem);
+}
+@media (min-width: 64rem) {
+  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play .character-heading-details {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    grid-template-areas: 'name progress' 'identity progress';
+    column-gap: .85rem;
+    align-items: center;
+    justify-content: start;
+  }
+  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play h1 { grid-area: name; }
+  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-identity-line { grid-area: identity; }
+  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-progress { grid-area: progress; margin: 0; }
+}
+
+.character-sheet .play-board:not([data-layout='mobile']) .sheet-section { padding: .75rem; }
+.character-sheet .play-board:not([data-layout='mobile']) .section-heading {
+  margin-bottom: .48rem;
+  padding-bottom: .35rem;
+}
+.character-sheet .play-board:not([data-layout='mobile']) :is(.section-heading h2, .play-attributes > summary h2) {
+  font-size: 1.65rem;
+}
+.play-board:not([data-layout='mobile']) :is(.play-calculator-button, .play-condition-add, .inventory-shop-trigger) {
+  min-height: 2rem;
+  padding: .2rem .48rem;
+}
+.play-board:not([data-layout='mobile']) .play-metrics { gap: .38rem; }
+.play-board:not([data-layout='mobile']) .play-metric { padding-block: .38rem; }
+.play-board:not([data-layout='mobile']) .play-metric dt { gap: .25rem; }
+.play-board:not([data-layout='mobile']) .play-metric dt svg { width: .87rem; }
+.play-board:not([data-layout='mobile']) .play-condition-list > li { min-height: 2.15rem; }
+.play-board:not([data-layout='mobile']) .play-condition-list button { min-height: 2rem; min-width: 2rem; }
+.play-board:not([data-layout='mobile']) .play-condition-label { padding-block: .15rem; }
+
+.play-board:not([data-layout='mobile']) .play-saves .save-grid { margin-top: 0; }
+.play-board:not([data-layout='mobile']) .play-saves .tip-trigger { min-height: 2.75rem; padding: .32rem .48rem; }
+.play-board:not([data-layout='mobile']) .movement-heading { margin-top: .55rem; }
+.play-board:not([data-layout='mobile']) .speed-grid > div { padding: .28rem .42rem; }
+.play-board:not([data-layout='mobile']) .speed-grid dd { display: block; line-height: 1.2; }
+.play-board:not([data-layout='mobile']) .speed-grid strong { display: block; font-size: 1.17rem; margin-block: .08rem; }
+.play-board:not([data-layout='mobile']) .speed-grid small { font-size: .79rem; }
+.play-board:not([data-layout='mobile']) .speed-grid small + small::before { content: ' · '; }
+
+.play-board:not([data-layout='mobile']) .play-attacks { gap: .32rem; }
+.play-board:not([data-layout='mobile']) .play-attacks li { padding: .42rem .52rem; gap: .26rem .55rem; }
+.play-board:not([data-layout='mobile']) .play-attack-profile h3 { font-size: 1.28rem; }
+.play-board:not([data-layout='mobile']) .play-attack-tags { gap: .06rem .5rem; font-size: .85rem; }
+.character-sheet .play-board:not([data-layout='mobile']) .play-attributes { padding: 0; }
+.play-board:not([data-layout='mobile']) .play-attributes > summary { padding: .53rem 1.9rem .53rem .75rem; }
+.play-board:not([data-layout='mobile']) .play-attributes > dl.play-stats { gap: .35rem; padding-top: .45rem; margin: 0 .75rem .65rem; }
+.play-board:not([data-layout='mobile']) .play-stats > div { padding: .2rem .38rem; border-inline-start: 1px solid var(--rule); }
+.play-board:not([data-layout='mobile']) .play-stats dt { font-size: .87rem; }
+.play-board:not([data-layout='mobile']) .play-stats dd { line-height: 1.2; }
+
+.play-skill-table { container-type: inline-size; }
+.play-board .play-skill-table .play-skill-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 .55rem; }
+@container (min-width: 24rem) {
+  .play-board .play-skill-table .play-skill-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-skill-table .play-skill-list > li:has(details[open]) { grid-column: 1 / -1; }
+}
+.play-skill-table .play-skill-list > li {
+  grid-template-columns: 1.65rem minmax(0, 1fr) 1.65rem;
+  column-gap: .24rem;
+  align-items: start;
+  padding-inline-end: .24rem;
+}
+.play-skill-table .play-skill-list > li:last-child { border-bottom: 1px solid var(--rule); }
+.play-skill-table .play-skill-list > li[data-pinned='true'] { background: var(--recess); }
+.play-skill-table .play-skill-list summary {
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 2rem;
+  padding-block: .24rem;
+  gap: .08rem .31rem;
+  font-size: .93rem;
+  line-height: 1.2;
+}
+.play-skill-table .play-skill-list summary > strong { text-decoration: none; }
+.play-skill-table .play-skill-list summary:hover > strong { text-decoration: underline; }
+.play-skill-table .play-skill-list .skill-pin { width: 1.65rem; min-width: 1.65rem; min-height: 2rem; padding: .2rem 0; }
+.play-skill-table .skill-pin svg { width: .88rem; }
+.play-skill-table .skill-difficulty { font-size: 1.1rem; line-height: 1.25; }
+.play-skill-table .play-skill-trained::before {
+  content: '';
+  display: inline-block;
+  width: .35rem;
+  height: .35rem;
+  margin-block-end: .13rem;
+  border-radius: 50%;
+  background: var(--olive);
+}
+.play-skill-table .unavailable-reason { margin: 0 0 .26rem; }
+
+.play-board:not([data-layout='mobile']) .text-blocks { gap: .23rem; }
+.play-board:not([data-layout='mobile']) :is(.text-blocks > details, .manual-panel, .manual-entry-details) > summary {
+  min-height: 2.15rem;
+  padding: .35rem 1.5rem .35rem .5rem;
+  gap: .18rem .45rem;
+}
+.play-board:not([data-layout='mobile']) .text-blocks > details > summary > small { text-align: end; }
+.play-board:not([data-layout='mobile']) .play-cast-limit { margin-bottom: .36rem; font-size: .85rem; }
+
+.inventory-overview { display: grid; gap: .33rem; margin-bottom: .49rem; }
+.inventory-overview-load { display: flex; align-items: center; gap: .55rem; font-size: .87rem; }
+.inventory-overview-load meter { flex: 1; min-width: 0; height: .7rem; }
+.inventory-overview-load meter::-webkit-meter-bar { background: var(--recess); border: 1px solid var(--rule); }
+.inventory-overview-load meter::-webkit-meter-optimum-value { background: var(--olive); }
+.inventory-overview-load meter::-moz-meter-bar { background: var(--olive); }
+.inventory-overview-load meter[data-overloaded]::-webkit-meter-optimum-value { background: var(--warning); }
+.inventory-overview-load meter[data-overloaded]::-moz-meter-bar { background: var(--warning); }
+.inventory-overview-kit { display: flex; align-items: baseline; gap: .4rem; font-size: .86rem; }
+.inventory-overview-kit dt { font-weight: 650; color: var(--muted); }
+.inventory-overview-kit dd { overflow-wrap: anywhere; }

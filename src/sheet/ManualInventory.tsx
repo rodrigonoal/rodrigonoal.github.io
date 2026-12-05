@@ -34,10 +34,13 @@ function InventoryNumber({ label, value, max = Number.MAX_SAFE_INTEGER, change }
   </div>
 }
 
-export function ManualInventory({ state, sheet, change }: SheetProps) {
+export function ManualInventory({ state, sheet, change, desktop }: SheetProps & { desktop: boolean }) {
   const t = useT()
   const language = useLanguage()
   const { gear } = sheet
+  const load = `${gear.occupied ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
+  const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack,
+    ...gear.equipped.map(({ line }) => line), gear.heldFocus?.line].flatMap((line) => line ? [line] : []))]
   const [feedback, setFeedback] = useState('')
   const errorText = {
     invalid: t('Confira o item e as quantidades.', 'Check the item and quantities.'),
@@ -55,8 +58,20 @@ export function ManualInventory({ state, sheet, change }: SheetProps) {
   }
   const applyCatalog = (entry: InventoryChange) => apply(planInventoryChange(state, sheet, entry))
   return <Section id="inventario-jogo" title={t('Inventário', 'Inventory')} lead={<InventoryShop state={state} sheet={sheet} change={change} />}>
+    {desktop && <div className="inventory-overview">
+      <div className="inventory-overview-load">
+        <strong>{load}</strong>
+        {gear.occupied !== null && gear.capacity !== null && gear.capacity > 0 && <meter aria-hidden="true"
+          value={gear.occupied} max={gear.capacity} data-overloaded={gear.occupied > gear.capacity || undefined} />}
+      </div>
+      <dl className="inventory-overview-kit">
+        <dt>{t('Equipado', 'Equipped')}</dt>
+        <dd>{equipped.length ? equipped.map(({ item, metal }) => [displayName(language, item),
+          metal && displayName(language, metal)].filter(Boolean).join(' · ')).join(', ') : '—'}</dd>
+      </dl>
+    </div>}
     <details className="reference manual-panel" id="equipamento-jogo">
-      <summary><span>{t('Equipamento', 'Equipment')}</span><small>{gear.occupied ?? '—'}/{gear.capacity ?? '—'} {t('espaços', 'slots')}</small></summary>
+      <summary><span>{t('Equipamento', 'Equipment')}</span>{!desktop && <small>{load}</small>}</summary>
       <div className="manual-body">
         <EquippedGear state={state} sheet={sheet} change={change} play />
         {gear.occupied !== null && gear.capacity !== null && gear.occupied > gear.capacity && <p className="warning" role="status">

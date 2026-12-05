@@ -43,24 +43,20 @@ export function usePinnedSkills() {
   return [pins, savePins] as const
 }
 
-export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: readonly Skill[]; savePins: (next: readonly Skill[]) => void }) {
+export function PlaySkills({ sheet, pins, savePins, desktop }: {
+  sheet: Character; pins: readonly Skill[]; savePins: (next: readonly Skill[]) => void; desktop: boolean
+}) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
   const nameOf = (skill: Character['skillList'][number]) => english ? englishSkills[skill.id] : skill.name
-  const sortedSkills = [...sheet.skillList].sort((a, b) => Number(b.trained) - Number(a.trained))
+  const pinRank = (id: Skill) => pins.includes(id) ? pins.indexOf(id) : pins.length
+  const sortedSkills = [...sheet.skillList].sort((a, b) =>
+    (desktop ? pinRank(a.id) - pinRank(b.id) : 0) || Number(b.trained) - Number(a.trained))
   const togglePin = (id: Skill) => {
     savePins(pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id].slice(0, 3))
   }
-  return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
-    {pins.length > 0 && <dl className="pinned-skills" aria-label={t('Perícias fixadas', 'Pinned skills')}>
-      {pins.map((id) => {
-        const skill = sheet.skillList.find((entry) => entry.id === id)
-        return skill && <div key={id}><dt><Star size={15} aria-hidden="true" fill="currentColor" />{nameOf(skill)}</dt><dd>{skill.difficulty ?? '—'}</dd></div>
-      })}
-    </dl>}
-    <details className="reference play-skill-toggle">
-      <summary>{t('Todas as perícias', 'All skills')}</summary>
+  const list = <>
       {pins.length >= 3 && <p className="unavailable-reason" id="skill-pin-status">
         {t('Desafixe uma perícia para fixar outra.', 'Unpin a skill to pin another.')}
       </p>}
@@ -68,7 +64,7 @@ export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: 
         const name = nameOf(skill)
         const pinned = pins.includes(skill.id)
         const label = pinned ? t(`Desafixar ${name}`, `Unpin ${name}`) : t(`Fixar ${name}`, `Pin ${name}`)
-        return <li key={skill.id}>
+        return <li key={skill.id} data-pinned={desktop && pinned ? true : undefined}>
           <HelperText text={label}><button type="button" className="icon-action skill-pin" aria-label={label} aria-pressed={pinned}
             aria-describedby={!pinned && pins.length >= 3 ? 'skill-pin-status' : undefined}
             disabled={!pinned && pins.length >= 3} onClick={() => togglePin(skill.id)}>
@@ -76,7 +72,9 @@ export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: 
           </button></HelperText>
           <details>
             <summary><strong>{name}</strong><small>{statAbbreviations[language][skill.stat]}</small>
-              {skill.trained && <small className="play-skill-trained">{t('Treinada', 'Trained')}</small>}</summary>
+              {skill.trained && <small className="play-skill-trained"><span className={desktop ? 'sr-only' : undefined}>
+                {t('Treinada', 'Trained')}
+              </span></small>}</summary>
             <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
             {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
             {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
@@ -86,7 +84,17 @@ export function PlaySkills({ sheet, pins, savePins }: { sheet: Character; pins: 
           <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
         </li>
       })}</ul>
-    </details>
+  </>
+  return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
+    {!desktop && pins.length > 0 && <dl className="pinned-skills" aria-label={t('Perícias fixadas', 'Pinned skills')}>
+      {pins.map((id) => {
+        const skill = sheet.skillList.find((entry) => entry.id === id)
+        return skill && <div key={id}><dt><Star size={15} aria-hidden="true" fill="currentColor" />{nameOf(skill)}</dt><dd>{skill.difficulty ?? '—'}</dd></div>
+      })}
+    </dl>}
+    {desktop ? <div className="play-skill-table">{list}</div> : <details className="reference play-skill-toggle">
+      <summary>{t('Todas as perícias', 'All skills')}</summary>{list}
+    </details>}
   </Section>
 }
 
@@ -177,10 +185,10 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   </Section>
 }
 
-export function PlayAttributes({ sheet }: { sheet: Character }) {
+export function PlayAttributes({ sheet, desktop }: { sheet: Character; desktop: boolean }) {
   const english = useLanguage() === 'en'
   const t = useT()
-  return <details id="atributos-jogo" className="sheet-section reference play-attributes">
+  return <details id="atributos-jogo" className="sheet-section reference play-attributes" open={desktop}>
     <summary><h2>{t('Atributos', 'Stats')}</h2></summary>
     <dl className="play-stats">{sheet.stats.map(({ id, name, value }) =>
       <div key={id}><dt>{english ? englishStats[id] : name}</dt><dd>{value ?? '—'}</dd></div>)}</dl>

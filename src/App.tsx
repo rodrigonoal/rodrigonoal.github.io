@@ -1,5 +1,5 @@
 import { traitTitles } from './catalog/editorial-names'
-import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
@@ -18,7 +18,7 @@ import { statusRules } from './catalog/status'
 import { currentResources, modifierTotal } from './domain/sheet-tracking'
 import type { SheetTracking } from './domain/sheet-tracking'
 import { trackedStatistics } from './domain/tracked-statistics'
-import type { Decisions, Issue } from './domain/choices'
+import type { Decisions, Issue, Skill } from './domain/choices'
 import { BackupSizeError, canBackUpCharacter } from './export/backup'
 import type { ImportedCharacter } from './export/backup'
 import { downloadSheet } from './export/sheet'
@@ -51,6 +51,7 @@ import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from './sheet/distance'
 import { loadDraft, writeDraft } from './sheet/draft'
 import './sheet/play-sheet.css'
+import './sheet/desktop-play.css'
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
@@ -307,6 +308,46 @@ function translateModifier(text: string) {
   return `Skirmisher reduces the armor penalty by up to ${text.match(/\d+/)?.[0] ?? 1}.`
 }
 
+const playColumns = {
+  wide: [
+    ['resources', 'attacks', 'inventory'],
+    ['saves', 'skills', 'attributes'],
+    ['spells', 'formulas', 'traits'],
+  ],
+  compact: [
+    ['resources', 'attacks', 'inventory'],
+    ['saves', 'skills', 'spells', 'formulas', 'attributes', 'traits'],
+  ],
+  mobile: [
+    ['resources', 'saves', 'attacks', 'traits', 'skills', 'spells', 'attributes', 'inventory', 'formulas'],
+  ],
+} as const
+
+function PlayBoard({ state, sheet, change, hasMagic, pins, savePins, openCalculator }: SheetProps & {
+  hasMagic: boolean; pins: readonly Skill[]; savePins: (next: readonly Skill[]) => void; openCalculator: () => void
+}) {
+  const desktop = useMediaQuery('(min-width: 48rem) and (hover: hover)')
+  const wide = useMediaQuery('(min-width: 90rem)')
+  const layout = desktop ? wide ? 'wide' : 'compact' : 'mobile'
+  const props = { state, sheet, change }
+  const sections = {
+    resources: <div className="play-resource-stack"><PlayResources {...props} /><PlayConditions {...props} /></div>,
+    saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>,
+    attacks: <Combat sheet={sheet} play />,
+    traits: <PlayTraits sheet={sheet} />,
+    skills: <PlaySkills sheet={sheet} pins={pins} savePins={savePins} desktop={desktop} />,
+    spells: hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />,
+    attributes: <PlayAttributes sheet={sheet} desktop={desktop} />,
+    inventory: <ManualInventory {...props} desktop={desktop} />,
+    formulas: <PlayAlchemy sheet={sheet} />,
+  }
+  return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
+    {playColumns[layout].map((column) => <div className="play-column" key={column[0]}>
+      {column.map((section) => <Fragment key={section}>{sections[section]}</Fragment>)}
+    </div>)}
+  </div>
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
   const [page, setPage] = useState(currentPage)
@@ -526,20 +567,7 @@ export default function App() {
             <Combat {...props} />
           </div>
         </div> : editing && <>
-          <div className="play-board" data-magic={hasMagic}>
-            <div className="play-resource-stack">
-              <PlayResources {...props} />
-              <PlayConditions {...props} />
-            </div>
-            <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>
-            <Combat sheet={sheet} play />
-            <PlayTraits sheet={sheet} />
-            <PlaySkills sheet={sheet} pins={pins} savePins={savePins} />
-            {hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />}
-            <PlayAttributes sheet={sheet} />
-            <ManualInventory {...props} />
-            <PlayAlchemy sheet={sheet} />
-          </div>
+          <PlayBoard {...props} hasMagic={hasMagic} pins={pins} savePins={savePins} openCalculator={openCalculator} />
           {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
             open={calculatorOpen} onClose={() => setCalculatorOpen(false)} wide keepMounted>
             <SpellDeliveryCalculator sheet={sheet} currentMana={current.mana} maximumMana={current.maxMana}

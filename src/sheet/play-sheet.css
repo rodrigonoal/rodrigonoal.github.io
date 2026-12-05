@@ -55,16 +55,17 @@
   gap: clamp(.65rem, 1.4vw, 1rem);
   margin-bottom: .9rem;
 }
-.play-board > * { min-width: 0; }
+.play-column > * { min-width: 0; }
+.play-board[data-layout='mobile'] .play-column { display: contents; }
 .play-resource-stack { grid-area: resources; display: grid; gap: .45rem; }
-.play-board > .play-saves { grid-area: saves; }
-.play-board > #combate { grid-area: attacks; }
-.play-board > #habilidades-jogo { grid-area: traits; }
-.play-board > #pericias-jogo { grid-area: skills; }
-.play-board > #magia-jogo { grid-area: spells; }
-.play-board > #atributos-jogo { grid-area: attributes; }
-.play-board > #inventario-jogo { grid-area: inventory; }
-.play-board > #alquimia-jogo, .play-board[data-magic='false'] > #pericias-jogo { grid-column: 1 / -1; }
+.play-column > .play-saves { grid-area: saves; }
+.play-column > #combate { grid-area: attacks; }
+.play-column > #habilidades-jogo { grid-area: traits; }
+.play-column > #pericias-jogo { grid-area: skills; }
+.play-column > #magia-jogo { grid-area: spells; }
+.play-column > #atributos-jogo { grid-area: attributes; }
+.play-column > #inventario-jogo { grid-area: inventory; }
+.play-column > #alquimia-jogo, .play-board[data-magic='false'] .play-column > #pericias-jogo { grid-column: 1 / -1; }
 .character-sheet .play-board .sheet-section {
   margin: 0;
   padding: clamp(.65rem, 2vw, 1rem);

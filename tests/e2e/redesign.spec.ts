@@ -105,12 +105,9 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 			.getByRole('heading'),
 	).toHaveText(['Adaga', 'Desarmado']);
 	const skills = page.locator('.play-skill-list');
-	const allSkills = page.getByText('Todas as perícias', { exact: true });
-	await expect(skills).toBeHidden();
-	await allSkills.click();
 	await expect(skills).toBeVisible();
 	await expect(skills.getByRole('listitem')).toHaveCount(14);
-	const pinnedNames = page.locator('.pinned-skills dt');
+	const pinnedNames = skills.locator('li[data-pinned] summary strong');
     await expect(pinnedNames).toHaveCount(0);
     for (const skill of ['Finesse', 'Furtividade', 'Detecção']) {
         await skills.getByRole('button', { name: 'Fixar ' + skill, exact: true }).click();
@@ -124,14 +121,10 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await skills
 		.getByRole('button', { name: 'Fixar Medicina', exact: true })
 		.click();
-	await allSkills.click();
-	await expect(skills).toBeHidden();
 	await expect(pinnedNames).toHaveText(['Finesse', 'Furtividade', 'Medicina']);
-	const widths = await page.locator('#recursos-jogo, #resistencias-jogo, #pericias-jogo').evaluateAll(
-		(sections) => sections.map((section) => section.getBoundingClientRect().toJSON()),
-	);
-	expect(widths[2].left).toBe(widths[0].left);
-	expect(widths[2].right).toBe(widths[1].right);
+	await expect(page.locator('.play-board')).toHaveAttribute('data-layout', 'compact');
+	await expect(page.locator('#magia-jogo')).toHaveCount(0);
+	await expect(page.locator('#inventario-jogo .inventory-overview-kit')).toContainText('Adaga');
 	const enteredPlay = JSON.parse(await exportSheet(page));
 	const created = JSON.parse(before);
 	expect(enteredPlay).toEqual({ ...created, estado: { ...created.estado, tracking: { hp: 5, luck: 4 } } });
@@ -165,8 +158,6 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 		'Furtividade',
 		'Medicina',
 	]);
-	await expect(skills).toBeHidden();
-	await allSkills.click();
 	await expect(skills).toBeVisible();
 	await page.getByRole('button', { name: 'Desafixar Finesse' }).click();
 	await expect(
@@ -183,12 +174,11 @@ test('mantém as perícias explicitamente fixadas ao alterar a classe', async ({
     const play = page.getByRole('button', { name: 'Jogar', exact: true });
     const create = page.getByRole('button', { name: 'Criar', exact: true });
     await play.click();
-    await page.getByText('Todas as perícias', { exact: true }).click();
     await page.getByRole('button', { name: 'Fixar Finesse', exact: true }).click();
     await create.click();
     await chooseCatalog(page, 'heroClass', 'merchant');
     await play.click();
-    await expect(page.locator('.pinned-skills dt')).toHaveText(['Finesse']);
+    await expect(page.locator('.play-skill-list li[data-pinned] summary strong')).toHaveText(['Finesse']);
 });
 
 test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
