@@ -76,7 +76,7 @@
 		"one of your Stats by 1|no higher than 7"
 	],
 	"24:darksight": [
-		"ganha o talento Visão no escuro",
+		"ganha o talento Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"24:sturdy": [
@@ -118,7 +118,7 @@
 		"Acid, Cold, Fire, or Shock|half damage from the chosen type|rounded down"
 	],
 	"26:darksight": [
-		"ganha o talento Visão no escuro",
+		"ganha o talento Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"26:nimble": [
@@ -459,7 +459,7 @@
 		"create an Undead with Raise|choose to raise them up as a Boomer|Medium Undead has 3 HD, 13 HP, Speed 20 feet, Morale 12, Darksight, and Armor 0|immune to poison, Berserk, Charmed, Confused, Fatigued, Frightened, Sickened, and Suffocating|Action with a Near Aura and a Reflex Save|7 (2d6) damage|pass an Endure Save or become Sickened (Cd4 damage)|dies when it explodes|cannot Move or Target over lines of salt or in Sunlight|Incapacitated and Burning (d8)|HP cannot drop below 1 except from a Crit, damage it is Weak to, or in Sunlight|weakness to silvered weapons and control while Focusing"
 	],
 	"69:infravision": [
-		"ganha Visão no escuro|enxergar na escuridão",
+		"enxergar na escuridão",
 		"gain Darksight|see in darkness"
 	],
 	"69:inspiring-presence": [

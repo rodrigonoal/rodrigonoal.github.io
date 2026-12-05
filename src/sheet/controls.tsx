@@ -8,6 +8,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { Issue } from '../domain/choices'
 import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { HelperText } from './HelperText'
 
 export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode }
 export const integerOptions = (min: number, max: number): Option[] => Array.from({ length: max - min + 1 }, (_, index) => {
@@ -89,11 +90,12 @@ export function RandomSelectField({ randomLabel, randomChoices, ...field }: Comp
   const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => id !== field.value)
   return <div className="rollable-field">
     <SelectField {...field} />
-    <button type="button" className="dice-button" aria-label={randomLabel} disabled={field.disabled || !choices.length}
-      title={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined} onClick={() => {
+    <HelperText text={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined}><span>
+    <button type="button" className="dice-button" aria-label={randomLabel} disabled={field.disabled || !choices.length} onClick={() => {
       const choice = choices[Math.floor(Math.random() * choices.length)]
       field.onChange(choice)
     }}><Dices aria-hidden="true" size={17} /><span className="dice-label">{randomLabel}</span></button>
+    </span></HelperText>
   </div>
 }
 
@@ -120,33 +122,42 @@ export function FilterableSelectField({ searchLabel, options, ...field }: Compon
   </div>
 }
 
-export function QuantityField({ id, label, value, min, max, step = 1, onChange }: {
+export function QuantityField({ id, label, value, min, max, step = 1, onChange, onStep }: {
   id?: string; label: string; value: string | number; min: number; max?: number; step?: number; onChange: (value: string) => void
+  onStep?: (value: number) => void
 }) {
   const t = useT()
   const generatedId = useId()
   const inputId = id ?? generatedId
+  const stepper = useRef<HTMLDivElement>(null)
   const amount = Number(value)
   const hasAmount = value !== '' && Number.isSafeInteger(amount)
   const steps = (amount - min) / step
   const next = !hasAmount || amount < min ? min : step === 1 ? amount + 1 : min + (Math.floor(steps) + 1) * step
   const previous = step === 1 ? amount - 1 : min + (Math.ceil(steps) - 1) * step
+  const maximum = max ?? Number.MAX_SAFE_INTEGER
+  const adjust = (value: number, button: HTMLButtonElement, atLimit: boolean) => {
+    // Keep keyboard focus inside the modal when the focused button becomes disabled.
+    if (atLimit && button === document.activeElement) stepper.current?.focus()
+    if (onStep) onStep(value)
+    else onChange(String(value))
+  }
   return <div className="field quantity-field">
     <label htmlFor={inputId}>{label}</label>
-    <div className="quantity-stepper">
+    <div className="quantity-stepper" ref={stepper} tabIndex={-1}>
       <button type="button" aria-label={`${t('Diminuir', 'Decrease')} · ${label}`} disabled={!hasAmount || amount <= min}
-        onClick={() => onChange(String(previous))}><Minus size={17} aria-hidden="true" /></button>
+        onClick={(event) => adjust(previous, event.currentTarget, previous <= min)}><Minus size={17} aria-hidden="true" /></button>
       <input id={inputId} type="number" inputMode="numeric" min={min} max={max} step={step} value={value}
         onChange={(event) => onChange(event.target.value)} />
-      <button type="button" aria-label={`${t('Aumentar', 'Increase')} · ${label}`} disabled={next > (max ?? Number.MAX_SAFE_INTEGER)}
-        onClick={() => onChange(String(next))}><Plus size={17} aria-hidden="true" /></button>
+      <button type="button" aria-label={`${t('Aumentar', 'Increase')} · ${label}`} disabled={next > maximum}
+        onClick={(event) => adjust(next, event.currentTarget, next + step > maximum)}><Plus size={17} aria-hidden="true" /></button>
     </div>
   </div>
 }
 
-export function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
+export function Section({ id, title, icon, lead, children }: { id: string; title: string; icon?: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}>
-    <div className="section-heading"><h2 id={`${id}-heading`}>{titleCase(title)}</h2>{lead && <span className="quiet">{lead}</span>}</div>
+    <div className="section-heading"><h2 id={`${id}-heading`}>{icon}{titleCase(title)}</h2>{lead && <span className="quiet">{lead}</span>}</div>
     {children}
   </Paper>
 }
@@ -200,11 +211,14 @@ export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
   return true
 }
 
-export function TextBlocks({ entries, defaultOpen = false }: { entries: { id?: string; name: string; text: string; source?: string }[]; defaultOpen?: boolean }) {
+export function TextBlocks({ entries, defaultOpen = false }: { entries: {
+  id?: string; name: string; text: string; source?: string; related?: ReactNode
+}[]; defaultOpen?: boolean }) {
   const id = useId()
   return <div className="text-blocks">{entries.map((entry, index) =>
     <details key={`${entry.id ?? entry.name}-${index}`} open={defaultOpen || undefined}>
       <summary><strong>{titleCase(entry.name)}</strong>{entry.source && <small>{entry.source}</small>}</summary>
       <p className="mechanics" id={`${id}-${index}`}><MechanicalText text={entry.text} /></p>
+      {entry.related}
     </details>)}</div>
 }

@@ -8,7 +8,22 @@
 }
 .spell-calculator-fields:empty { display: none; }
 .spell-calculator-fields > .field { min-width: 0; }
-.spell-calculator-pool { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.spell-calculator-pool { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+.spell-mana-edit {
+  min-height: 2.75rem;
+  padding: .3rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .25rem;
+  background: var(--recess);
+  color: var(--ink);
+  font-weight: 650;
+}
+.spell-mana-edit:hover { border-color: var(--accent); }
+.calculator-spell-description { margin: 0; border: 1px solid var(--rule); border-radius: .35rem; background: var(--paper); }
+.calculator-spell-description > summary { background: var(--recess); border-radius: .35rem; }
+.calculator-spell-description[open] > summary { border-bottom: 1px solid var(--rule); border-end-start-radius: 0; border-end-end-radius: 0; }
+.calculator-spell-description > .spell-text { display: grid; gap: .65rem; padding: .8rem; }
+.calculator-spell-description .spell-facts { margin: 0; }
 .spell-calculator-cost {
   display: grid;
   gap: .4rem;

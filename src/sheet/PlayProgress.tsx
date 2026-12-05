@@ -38,7 +38,7 @@ export function PlayProgress({ state, sheet, onXp, onAdvance }: ProgressProps) {
       aria-label={t(`Editar XP · ${xp} XP`, `Edit XP · ${xp} XP`)} onClick={() => setDialog('xp')}>
       {xp} XP<PencilLine size={13} aria-hidden="true" />
     </button>
-    {dialog === 'xp' && <XpEditor xp={xp} close={close} save={(value) => { onXp(value); close() }} />}
+    {dialog === 'xp' && <XpEditor xp={xp} close={close} save={onXp} />}
     {dialog === 'level' && <AdvanceEditor state={state} sheet={sheet} close={close} save={(choices) => {
       const next = sheet.level + 1
       onAdvance(next, choices)
@@ -56,9 +56,17 @@ function XpEditor({ xp, close, save }: { xp: number; close: () => void; save: (v
   return <PlayDialog title={t('Editar XP', 'Edit XP')} open onClose={close}>
     <form className="play-resource-form" noValidate onSubmit={(event) => {
       event.preventDefault()
-      if (valid && value !== xp) save(value)
+      if (valid && value !== xp) {
+        save(value)
+        close()
+      }
     }}>
-      <QuantityField label={t('XP atual', 'Current XP')} min={0} value={text} onChange={setText} />
+      <QuantityField label={t('XP atual', 'Current XP')} min={0} value={text} onChange={setText}
+        onStep={(next) => {
+          if (!Number.isSafeInteger(next) || next < 0) return
+          setText(String(next))
+          if (next !== xp) save(next)
+        }} />
       <Button type="submit" variant="contained" disabled={!valid || value === xp}>{t('Salvar', 'Save')}</Button>
     </form>
   </PlayDialog>

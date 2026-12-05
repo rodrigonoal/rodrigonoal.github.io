@@ -1,6 +1,5 @@
 import { traitTitles } from './catalog/editorial-names'
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
@@ -20,9 +19,13 @@ import { currentResources, modifierTotal } from './domain/sheet-tracking'
 import type { SheetTracking } from './domain/sheet-tracking'
 import { trackedStatistics } from './domain/tracked-statistics'
 import type { Decisions, Issue } from './domain/choices'
+import { BackupSizeError, canBackUpCharacter } from './export/backup'
+import type { ImportedCharacter } from './export/backup'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
+import { HelperText } from './sheet/HelperText'
+import { ImportBackup } from './sheet/ImportBackup'
 import { FieldIssues, focusIssue, Section } from './sheet/controls'
 import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
@@ -34,17 +37,19 @@ import { holyDiverSaveInEnglish, holyDiverSaves } from './domain/class-modifiers
 import { elementName } from './catalog/draconic'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
-import { catalogForPage, referenceLabels, referencePages, RulesReference } from './sheet/RulesReference'
+import { catalogForPage, referenceLabels, referencePages } from './sheet/reference-routes'
+import { RulesReference } from './sheet/RulesReference'
 import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits, usePinnedSkills } from './sheet/PlayDetails'
 import { PlayDialog } from './sheet/PlayDialog'
 import { PlayResources } from './sheet/PlayResources'
+import { PlayConditions } from './sheet/PlayConditions'
 import { PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from './sheet/distance'
-import { readDraft, writeDraft } from './sheet/draft'
+import { loadDraft, writeDraft } from './sheet/draft'
 import './sheet/play-sheet.css'
 
 function currentPage() {
@@ -60,12 +65,13 @@ type Editor = {
   removed: { pt: string; en: string }[]
   undo?: Decisions
 }
-type Edit = { patch: Partial<Decisions> } | { xp: number }
+type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
   | { advance: { level: number; choices: LevelChoices } } | 'undo' | 'reset'
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
   if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [] } : editor
+  if ('import' in action) return { state: action.import, removed: [] }
   if ('xp' in action) {
     const current = editor.state.progress ?? initialProgress
     const progress = recordProgress(current, { type: 'xp', total: action.xp })
@@ -114,11 +120,6 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     if (state.ancestry !== 'draken' && state.resistance) {
       state.resistance = ''
       mention(traitTitles['draconic-resilience'], 'Draconic Resilience')
-    }
-    if (state.rulings.ancestryGrant) {
-      state.rulings = { ...state.rulings }
-      delete state.rulings.ancestryGrant
-      mention('decisão sobre concessão ancestral', 'ancestry grant ruling')
     }
   }
   const scopeChanged = state.ancestry !== previous.ancestry || state.heroClass !== previous.heroClass || patch.spells !== undefined || patch.perks !== undefined || patch.rulings !== undefined
@@ -243,17 +244,16 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
     { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene'), squares: sheet.crawl === null ? undefined : formatSquares(sheet.crawl, english) },
     { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
   ]
-  const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.senses.length > 0 || sheet.effectiveSize || sheet.modes.length > 1 || sheet.immunities.length > 0
+  const hasResourceNotes = sheet.saveConditions.length > 0 || sheet.effectiveSize || sheet.modes.length > 1 || sheet.immunities.length > 0
   const resourceNotes = <>
     {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
     {sheet.immunities.length > 0 && <p>{t('Imunidades', 'Immunities')} · {sheet.immunities.map((id) => statusRules[id][language].name).join(', ')}</p>}
-    {sheet.senses.length > 0 && <p>{t('Visão no escuro permite enxergar na escuridão.', 'Darksight lets you see in darkness.')}</p>}
     {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>}
     {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
   </>
   return <Section id={play ? 'resistencias-jogo' : 'recursos'}
     title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
-    {play && <SaveTooltips saves={saves} />}
+    {play && <SaveCards saves={saves} />}
     {play && sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="mechanics">
       {t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)} {t(holyDiverSaves.exalt.pt, holyDiverSaves.exalt.en)}</p>}
     <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
@@ -262,12 +262,12 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
         <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
       </div>)}
     </dl>
-    {sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
+    {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
     {play && hasResourceNotes && <details className="play-movement">
       <summary>{t('Traços e modificadores', 'Traits and modifiers')}</summary>
       <div className="secondary-facts">{resourceNotes}</div>
     </details>}
-    {!play && <SaveTooltips saves={sheet.saves} />}
+    {!play && <SaveCards saves={sheet.saves} />}
     <div className="text-blocks secondary-facts">
       {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
       {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
@@ -276,73 +276,24 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
   </Section>
 }
 
-function SaveTooltips({ saves }: { saves: SheetProps['sheet']['saves'] }) {
+function SaveCards({ saves }: { saves: SheetProps['sheet']['saves'] }) {
   const t = useT()
-  return <TooltipGroup className="save-grid" items={saves.map(({ id, name, difficulty, penalty, text, modifiers }) => {
+  const descriptionId = useId()
+  return <div className="save-grid">{saves.map(({ id, name, difficulty, penalty, text, modifiers }) => {
     const englishName = { endure: 'Endure', reflex: 'Reflex', will: 'Will' }[id] ?? name
-    return {
-      id,
-      content: <><span className="save-label">{t(name, englishName)}</span><strong>{difficulty ?? '—'}</strong></>,
-      help: <>
-        <p>{t(text, id === 'endure' ? 'Withstand poisons, extreme temperatures and other physical harm.' : id === 'reflex' ? 'Evade attacks, explosions and sudden traps.' : 'Resist charms, terror and mental control.')}</p>
-        {penalty > 0 && <p>{t('Penalidade da armadura', 'Armor penalty')} +{penalty}</p>}
-        {modifiers.map((modifier) => <p key={modifier}>{t(modifier, translateModifier(modifier))}</p>)}
-      </>,
-    }
-  })} />
-}
-
-function TooltipGroup({ className, items }: { className: string; items: { id: string; content: ReactNode; help: ReactNode }[] }) {
-  const grid = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState<{ id: string; trigger: 'hover' | 'focus' | 'press' } | null>(null)
-  const activeId = active?.id
-
-  useLayoutEffect(() => {
-    if (!activeId) return
-    const tip = document.getElementById(`resource-tip-${activeId}`)
-    const button = tip?.previousElementSibling
-    if (!tip || !button) return
-    const positionTip = () => {
-      const bounds = button.getBoundingClientRect()
-      const below = window.innerHeight - bounds.bottom
-      const above = bounds.top - (document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0)
-      tip.dataset.side = tip.offsetHeight > below && above > below ? 'above' : 'below'
-    }
-    positionTip()
-    window.addEventListener('resize', positionTip)
-    return () => window.removeEventListener('resize', positionTip)
-  }, [activeId])
-
-  useEffect(() => {
-    if (!activeId) return
-    const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActive(null)
-    }
-    const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !grid.current?.contains(event.target)) setActive(null)
-    }
-    document.addEventListener('keydown', dismissOnEscape)
-    document.addEventListener('pointerdown', dismissOutside)
-    return () => {
-      document.removeEventListener('keydown', dismissOnEscape)
-      document.removeEventListener('pointerdown', dismissOutside)
-    }
-  }, [activeId])
-
-  return <div ref={grid} className={className}>{items.map(({ id, content, help }) => {
-    const helpId = `resource-tip-${id}`
-    return <div className="tip-card" key={id}
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') setActive((current) => current?.id === id ? current : { id, trigger: 'hover' })
-      }}
-      onPointerLeave={() => setActive((current) => current?.id === id && current.trigger === 'hover' ? null : current)}>
-      <button type="button" className="tip-trigger" aria-describedby={helpId} data-active={active?.id === id}
-        onFocus={() => setActive({ id, trigger: 'focus' })}
-        onBlur={() => setActive((current) => current?.id === id ? null : current)}
-        onClick={() => setActive((current) => current?.id === id && current.trigger === 'press' ? null : { id, trigger: 'press' })}>
-        {content}
-      </button>
-      <div id={helpId} className="sheet-tip" role="tooltip" hidden={active?.id !== id}>{help}</div>
+    const help = <>
+      <p>{t(text, id === 'endure' ? 'Withstand poisons, extreme temperatures and other physical harm.' : id === 'reflex' ? 'Evade attacks, explosions and sudden traps.' : 'Resist charms, terror and mental control.')}</p>
+      {penalty > 0 && <p>{t('Penalidade da armadura', 'Armor penalty')} +{penalty}</p>}
+      {modifiers.map((modifier) => <p key={modifier}>{t(modifier, translateModifier(modifier))}</p>)}
+    </>
+    const helpId = `${descriptionId}-${id}`
+    return <div key={id}>
+      <HelperText toggle text={help}>
+        <button type="button" className="tip-trigger" aria-describedby={helpId}>
+          <span>{t(name, englishName)}</span><strong>{difficulty ?? '—'}</strong>
+        </button>
+      </HelperText>
+      <div id={helpId} hidden>{help}</div>
     </div>
   })}</div>
 }
@@ -369,25 +320,32 @@ export default function App() {
   const guideName = t('Guia Do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
   const title = guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha De Personagem', 'Character Sheet')
-  const [editor, dispatch] = useReducer(editCharacter, null, () => ({ state: readDraft(), removed: [] }))
+  const [loaded] = useState(loadDraft)
+  const [draftIssue, setDraftIssue] = useState(loaded.issue)
+  const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
+  const [editor, dispatch] = useReducer(editCharacter, { state: loaded.state, removed: [] })
   const { state, removed, undo } = editor
   const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
   const [pins, savePins] = usePinnedSkills()
   const [saved, setSaved] = useState(true)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState(false)
-  const [downloadError, setDownloadError] = useState<SheetFormat>()
+  const [downloadError, setDownloadError] = useState<SheetFormat | 'size'>()
+  const [importNotice, setImportNotice] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const sheet = useMemo(() => deriveCharacter(state), [state])
+  const backupReady = canBackUpCharacter(sheet, state)
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
     ? deriveCharacter({ ...state, progress: state.progress && { ...state.progress, advances: undefined } }) : sheet, [mode, sheet, state])
   const lastDraft = useRef(state)
   useEffect(() => {
     if (lastDraft.current === state) return
     lastDraft.current = state
-    setSaved(writeDraft(state))
-  }, [state])
+    const saved = !preserveDraft && writeDraft(state)
+    setSaved(saved)
+    if (saved) setDraftIssue(undefined)
+  }, [preserveDraft, state])
   useEffect(() => {
     const navigate = () => {
       const next = currentPage()
@@ -424,6 +382,17 @@ export default function App() {
   }
   const hasMagic = sheet.spells.length > 0 || (sheet.heroClass?.id === 'wizard' && sheet.level >= 10)
   const openCalculator = () => setCalculatorOpen(true)
+  const importCharacter = ({ state: imported }: ImportedCharacter) => {
+    if (!writeDraft(imported)) return false
+    lastDraft.current = imported
+    dispatch({ import: imported })
+    setMode(imported.tracking ? 'play' : 'create')
+    setSaved(true)
+    setDraftIssue(undefined)
+    setDownloadError(undefined)
+    setImportNotice(true)
+    return true
+  }
   const resetCharacter = () => {
     if (!writeDraft(initialDecisions)) {
       setResetError(true)
@@ -433,8 +402,10 @@ export default function App() {
     dispatch('reset')
     savePins([])
     setSaved(true)
+    setDraftIssue(undefined)
     setMode('create')
     setDownloadError(undefined)
+    setImportNotice(false)
     setResetOpen(false)
   }
   const selectClass = (id: string) => {
@@ -460,7 +431,6 @@ export default function App() {
   ].filter(Boolean).join(' · ')
   const pendingLink = (issue: Issue) => {
     if (issue.severity === 'pending') {
-      if (issue.field === 'ancestryGrant') return t('Resolva o treino de ancestralidade.', 'Resolve the ancestry training.')
       if (statIds.some((id) => id === issue.field)) return t('Distribua os atributos.', 'Assign the stat values.')
       if (issue.field.startsWith('spell-') && issue.field !== 'spell-overlap') return t('Escolha os feitiços restantes.', 'Finish choosing spells.')
       if (issue.area === 'alquimia') return t('Escolha as fórmulas restantes.', 'Finish choosing formulas.')
@@ -484,9 +454,10 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {editing && <ExportActions ready={sheet.ready} onExport={async (format) => {
+          {editing && <ImportBackup replace={state !== initialDecisions || preserveDraft} onImport={importCharacter} />}
+          {editing && <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
             setDownloadError(undefined)
-            try { await downloadSheet(state, english, format) } catch { setDownloadError(format) }
+            try { await downloadSheet(state, english, format) } catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
           }} />}
         </div>
       </div>
@@ -498,7 +469,7 @@ export default function App() {
         <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode}
           progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
             onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
-          onReset={state === initialDecisions ? undefined : () => {
+          onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
         }} />
@@ -513,15 +484,27 @@ export default function App() {
           </details>}
         </div>}
         {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
-          {t('Conclua a ficha em Criar para exportar.', 'Complete the sheet in Create to export it.')}
+          {backupReady ? t('Você pode salvar uma cópia JSON agora. Ajuste a carga para exportar PDF ou Markdown.',
+            'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')
+            : t('Conclua a ficha em Criar para exportar.', 'Complete the sheet in Create to export it.')}
         </p>}
+        {importNotice && <Alert severity="success" role="status" onClose={() => setImportNotice(false)} sx={{ mb: 2 }}>
+          {t('Ficha importada e salva neste navegador.', 'Character imported and saved in this browser.')}
+        </Alert>}
         {removed.length > 0 && <Alert severity="info" role="status" sx={{ mb: 2 }} action={
           <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
         }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
-        {!saved && state !== initialDecisions && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
+        {draftIssue && <Alert severity="warning" sx={{ mb: 2 }}>
+          {preserveDraft ? t('Há um rascunho incompatível ou ilegível neste navegador. Ele será preservado até você confirmar uma importação ou usar Resetar ficha.',
+            'This browser has an incompatible or unreadable draft. It will be kept until you confirm an import or use Reset sheet.')
+            : t('O armazenamento local está indisponível neste navegador.', 'Local storage is unavailable in this browser.')}
+        </Alert>}
+        {!saved && state !== initialDecisions && !draftIssue && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
         {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError === 'pdf'
           ? t('Não foi possível gerar o PDF. Tente novamente.', 'Could not generate the PDF. Try again.')
-          : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
+          : downloadError === 'size' ? t('A cópia passa de 1 MB. Reduza as anotações ou remova registros dispensáveis.',
+            'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
+            : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
         {mode === 'create' ? <div className="editor-grid">
           <div className="editor-first"><Identity {...props} selectClass={selectClass} /><Attributes {...props} /></div>
           <aside className="editor-aside" aria-label={t('Resumo da criação', 'Creation summary')}>
@@ -544,7 +527,10 @@ export default function App() {
           </div>
         </div> : editing && <>
           <div className="play-board" data-magic={hasMagic}>
-            <PlayResources {...props} />
+            <div className="play-resource-stack">
+              <PlayResources {...props} />
+              <PlayConditions {...props} />
+            </div>
             <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>
             <Combat sheet={sheet} play />
             <PlayTraits sheet={sheet} />
@@ -558,7 +544,8 @@ export default function App() {
             open={calculatorOpen} onClose={() => setCalculatorOpen(false)} wide keepMounted>
             <SpellDeliveryCalculator sheet={sheet} currentMana={current.mana} maximumMana={current.maxMana}
               currentHp={current.hp} castMaxModifier={modifierTotal(state.tracking, 'cast-max')}
-              conditionIds={state.tracking?.conditions?.map(({ id }) => id)} />
+              conditionIds={state.tracking?.conditions?.map(({ id }) => id)}
+              onManaChange={calculatorOpen ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />
           </PlayDialog>}
         </>}
     </main>

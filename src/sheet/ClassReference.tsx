@@ -6,7 +6,8 @@ import { coin, money, skills, stats } from '../domain/choices'
 import type { Skill, Stat } from '../domain/choices'
 import { classGrowth } from '../domain/progress'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
-import { ClassIndicators } from './ClassIndicators'
+import { Complexity } from './ClassIndicators'
+import { classHelp } from '../catalog/people-help'
 import { MechanicalText } from './MechanicalText'
 
 const actions: Record<string, string> = {
@@ -73,7 +74,7 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
     : entry.formulae ? [t('Fórmulas', 'Formulas'), t('Valor máximo', 'Max value')]
     : entry.id === 'rogue' ? [t('Ataque furtivo', 'Sneak Attack')] : []
   return <article className="reference-entry">
-    <ClassIndicators entry={entry} />
+    <Complexity value={classHelp[entry.id].complexity} />
     <p>{description}</p>
     <dl className="reference-facts">
       {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}

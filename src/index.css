@@ -24,11 +24,8 @@ section, [id] { scroll-margin-top: 6rem; }
 .quiet { color: var(--muted); }
 .warning { color: var(--error); }
 .mechanics { white-space: pre-line; }
-.mechanic-help { display: inline; padding: 0; border: 0; background: transparent; color: var(--evergreen); font: inherit; font-weight: 720; text-decoration: underline dotted; text-underline-offset: .18em; }
+.mechanic-help { display: inline; padding: 0; border: 0; background: transparent; color: var(--evergreen); font: inherit; font-weight: 720; }
 .mechanic-key { color: var(--accent); font-weight: 720; }
-.mechanic-popover { width: min(28rem, calc(100vw - 2rem)); max-height: 65vh; padding: .8rem 1rem; }
-.mechanic-popover-title { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.mechanic-popover p + p { margin-top: .55rem; }
 .skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 20; padding: .6rem 1rem; background: var(--paper); clip-path: inset(50%); }
 .skip-link:focus { clip-path: none; }
 
@@ -101,7 +98,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .identity-facts dd { font-weight: 650; }
 .class-training { margin-top: .8rem; font-size: .94rem; }
 .choice-description { margin-top: .55rem; padding: .5rem .65rem; background: var(--panel); border-left: 2px solid var(--olive); font-size: .9rem; }
-.class-difficulty { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .2rem .45rem; color: var(--muted); font-size: .79rem; }
+.class-difficulty { display: inline-flex; align-items: center; }
 .complexity-scale { display: inline-flex; gap: .22rem; }
 .complexity-scale span { width: .56rem; height: .56rem; border-radius: 50%; border: 1px solid var(--border); }
 .complexity-scale [data-filled='true'] { background: var(--olive); border-color: var(--olive); }
@@ -116,18 +113,10 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .resource-grid dd { color: var(--evergreen); font: 400 1.52rem/1.2 var(--serif); }
 .movement-heading { margin-top: .85rem; font-size: 1.05rem; }
 .save-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: .9rem; }
-.tip-card { position: relative; min-width: 0; }
-.tip-trigger { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.75rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); padding: .45rem .65rem; font-size: .9rem; text-align: left; cursor: help; }
-.tip-trigger .save-label { text-decoration: underline dotted var(--border); text-underline-offset: .23em; }
-.tip-trigger:is(:hover, :focus-visible, [data-active='true']) .save-label { text-decoration-color: var(--evergreen); }
+.tip-trigger { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.75rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); padding: .45rem .65rem; font-size: .9rem; text-align: left; }
 .tip-trigger:hover { background: var(--hover); }
 .tip-trigger[data-active='true'] { background: var(--selection); border-color: var(--accent); }
 .tip-trigger strong { margin-inline-start: auto; color: var(--evergreen); }
-.sheet-tip { position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-start: 0; inline-size: min(18rem, calc(100vw - 3.2rem)); padding: .7rem .8rem; border: 1px solid var(--border); border-radius: .3rem; background: var(--cover); color: var(--coverInk); box-shadow: 0 .25rem .75rem var(--shadow); font-size: .88rem; }
-.sheet-tip[data-side='above'] { inset-block: auto 100%; }
-.tip-card:not(:first-child):not(:last-child) .sheet-tip { inset-inline-start: 50%; transform: translateX(-50%); }
-.tip-card:last-child .sheet-tip { inset-inline: auto 0; }
-.sheet-tip p + p { margin-top: .35rem; }
 .secondary-facts p { margin-top: .45rem; }
 
 .choice-list, .text-blocks { display: grid; gap: .45rem; margin-top: .8rem; min-width: 0; }
@@ -243,7 +232,6 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
   .section-heading { margin-bottom: .76rem; }
   .identity-extra, .wearing { grid-template-columns: 1fr; }
   .save-grid { grid-template-columns: 1fr; }
-  .save-grid .tip-card:nth-child(n) .sheet-tip { inset-inline: 0; inline-size: auto; transform: none; }
   .picker > summary, .text-blocks > details > summary { align-items: start; }
 }
 

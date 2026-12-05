@@ -1246,7 +1246,7 @@ export const perks: Perk[] = [
 			'infravision',
 			'Infravisão',
 			'Infravision',
-			'Você ganha Visão no escuro e consegue enxergar na escuridão.',
+			'Você consegue enxergar na escuridão.',
 		],
 		[stat('awareness', 4), training('detect')],
 	),

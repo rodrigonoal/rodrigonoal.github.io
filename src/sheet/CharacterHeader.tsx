@@ -28,7 +28,7 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
       <h1 id="hero-title" className={mode === 'create' ? 'sr-only' : undefined}>{title}</h1>
       {mode === 'create' && <div className="character-name">
         <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
-        <input id={nameId} value={state.name} placeholder={t('Novo personagem', 'New character')}
+        <input id={nameId} value={state.name} maxLength={120} placeholder={t('Novo personagem', 'New character')}
           onChange={(event) => change({ name: event.target.value })} />
         <PencilLine size={17} aria-hidden="true" />
       </div>}

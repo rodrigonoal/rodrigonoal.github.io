@@ -258,14 +258,6 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     }
   }
 
-  for (const entry of acquired.filter(({ slot }) => slot.startsWith('ancestry-'))) {
-    const missing = perkRequirements(entry.entry, { id: entry.slot, label: entry.source, mode: 'normal' }, facts, true)
-    if (missing.length && !state.rulings.ancestryGrant) {
-      issue('treinos', 'ancestryGrant', `${entry.entry.name} foi concedido pela ancestralidade. ${missing.join(' ')} Complete o treino ou registre a decisão da mesa sobre essa concessão.`)
-    } else if (missing.length && state.rulings.ancestryGrant !== 'grant-without-training') {
-      issue('treinos', 'ancestryGrant', `${entry.entry.name}: ${missing.join(' ')}`, 'error')
-    }
-  }
   for (let index = 0; index < (trainingCount() ?? 0); index++) {
     const id = state.trainings[index]
     if (!trainedSlots.has(index)) issue('treinos', `train-${index}`, id ? `${skillName(id)} já vem de outra escolha ou concessão.` : 'Escolha mais uma perícia para treinar.', id ? 'error' : 'pending')

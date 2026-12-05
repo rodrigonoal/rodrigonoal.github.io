@@ -13,7 +13,7 @@ import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
 import { alchemyKindName, FormulaText, FormulaTitle } from './FormulaText'
-import { referencePages } from './RulesReference'
+import { referencePages } from './reference-routes'
 
 const overlapOptions = [
   { id: 'class-replacement', pt: `Preservar a ${traitTitles['naturally-attuned']} no feitiço obrigatório e substituir a concessão da classe.`, en: 'Keep Naturally Attuned on the mandatory spell and replace the class grant.' },

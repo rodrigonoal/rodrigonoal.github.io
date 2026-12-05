@@ -115,7 +115,7 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Ice Knife | Gelo Afiado | 69 |
 | Impersonator | Imitador De Vozes | 69 |
 | Infesting Burst | Cadáver Explosivo | 69 |
-| Infravision | Visão No Escuro | 69 |
+| Infravision | Visão Noturna | 69 |
 | Inspiring Presence | Presença Inspiradora | 69 |
 | Instant Weapon | Arma Instantânea | 69 |
 | Interceptor | Interceptador | 69 |
@@ -228,13 +228,13 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Draken | Draconato | Breath Attack | Sopro Do Dragão | 25 |
 |  |  | Scale | Escamas | 25 |
 |  |  | Draconic Resilience | Resistência Dracônica | 25 |
-| Dwarf | Anão | Darksight | Visão No Escuro | 24 |
+| Dwarf | Anão | Darksight | Noturno | 24 |
 |  |  | Sturdy | Resiliência Anã | 24 |
-|  |  | Tough | Robusto | 24 |
+|  |  | Tough | Duro Como Rocha | 24 |
 | Elf | Elfo | Ascendancy | Aptidão Élfica | 24 |
 |  |  | Elven Eyes | Visão Aguçada | 24 |
 |  |  | Naturally Attuned | Afinidade Mágica | 24 |
-| Goblin | Goblin | Darksight | Visão No Escuro | 26 |
+| Goblin | Goblin | Darksight | Noturno | 26 |
 |  |  | Nimble | Ágil | 26 |
 |  |  | Scavenger | Catador | 26 |
 | Halfling | Hobbit | Fearless | Destemido | 25 |
@@ -242,13 +242,13 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 |  |  | Tricksy | Sortudo | 25 |
 | Human | Humano | Aptitude | Aptidão | 23 |
 |  |  | Strong Potential | Alto Potencial | 23 |
-| Orc | Orc | Darksight | Visão No Escuro | 26 |
+| Orc | Orc | Darksight | Noturno | 26 |
 |  |  | Beefy | Força Bruta | 26 |
 |  |  | Hulking | Imponente | 26 |
 
 ## Decisões editoriais
 
-- **Visão no escuro** nomeia o traço, o talento concedido e o sentido. **Robusto** nomeia o traço anão e o talento que ele concede. Cada concessão usa o ID original do talento. **Ágil** é o mesmo traço para Goblin e Hobbit.
+- **Noturno** concede o talento **Visão Noturna**. **Duro Como Rocha** concede **Robusto**. Cada concessão usa o ID original do talento. **Ágil** é o mesmo traço para Goblin e Hobbit.
 - **Aderir**, **Proteção** e **Descarga elétrica** distinguem os feitiços do modo de movimento Aderência, do item Escudo e do tipo de dano Choque.
 - **Criar ou destruir água** e **Suspender magia** descrevem os efeitos básicos dos feitiços. Em Suspender magia, a dissipação completa é um benefício de crítico para efeitos que não sejam Poderes de Relíquia.
 - **Caçador de conjuradores** tem como gatilho causar dano a um ser que mantém Concentração. **Voo de objetos** está ligado ao feitiço Levitar. **Ritualista** está disponível a personagens com o treinamento exigido, mesmo sem feitiços conhecidos.

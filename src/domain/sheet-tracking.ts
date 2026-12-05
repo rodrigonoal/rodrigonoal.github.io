@@ -51,7 +51,7 @@ const idString = (value: unknown): value is string => typeof value === 'string' 
 const conditionId = (value: unknown): value is SheetConditionId =>
   sheetConditionIds.some((id) => id === value)
 const saturate = (value: number) => Math.max(Number.MIN_SAFE_INTEGER, Math.min(Number.MAX_SAFE_INTEGER, value))
-const notes = (value: unknown) => typeof value === 'string' && value.length <= 1_000
+const notes = (value: unknown) => typeof value === 'string' && value.length <= 16_000
 const gearKey = /^[a-z][a-z0-9-]*(?:@[a-z][a-z0-9-]*)?(?::\d+)?$/
 const nonnegativeFields = ['hp', 'mana', 'luck', 'fatigue', 'currency'] as const
 

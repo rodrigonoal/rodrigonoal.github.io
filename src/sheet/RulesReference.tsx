@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
+import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Search, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
@@ -14,8 +14,7 @@ import { ancestries, classes, perks } from '../catalog/people'
 import type { Perk } from '../catalog/people'
 import { classHelp, describeAncestry, describeClass } from '../catalog/people-help'
 import { characterName } from '../catalog/character-names'
-import { maxBeastHitDice } from '../catalog/beasts'
-import { creatureProfiles, eligibleCreature } from '../catalog/creature-profiles'
+import { creatureProfiles } from '../catalog/creature-profiles'
 import { titleCase } from '../catalog/editorial-names'
 import { creatureActions } from '../catalog/creature-actions'
 import { englishPeopleText } from '../catalog/people-en'
@@ -23,6 +22,7 @@ import { effectsOfSpell, spellEffects } from '../catalog/spell-effects'
 import { money, skillIds, skills, statIds, stats } from '../domain/choices'
 import type { CharacterGender } from '../domain/choices'
 import { spellById } from '../domain/abilities'
+import { bestiaryLimits, eligibleBestiaryCreature } from '../domain/player-creatures'
 import { supportedLevel } from '../domain/progress'
 import { contains, SelectField } from './controls'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
@@ -44,30 +44,10 @@ import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
-
-export const referencePages = {
-  ancestries: 'referencia-ancestralidades',
-  classes: 'referencia-classes',
-  perks: 'referencia-talentos',
-  alchemy: 'referencia-alquimia',
-  spells: 'referencia',
-  bestiary: 'referencia-bestiario',
-} as const
-
-export type ReferenceCatalog = keyof typeof referencePages
-const referenceCatalogs = Object.keys(referencePages) as ReferenceCatalog[]
-
-export const referenceLabels: Record<ReferenceCatalog, readonly [string, string]> = {
-  spells: ['Feitiços', 'Spells'], perks: ['Talentos', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
-  classes: ['Classes', 'Classes'], ancestries: ['Ancestralidades', 'Ancestries'],
-  bestiary: ['Bestiário', 'Bestiary'],
-}
-
-export function catalogForPage(page: string) {
-  if (['referencia-feras', 'referencia-lacaios', 'referencia-invocacoes'].includes(page)) return 'bestiary'
-  if (['referencia-equipamentos', 'referencia-reliquias', 'referencia-regras'].includes(page)) return 'spells'
-  return referenceCatalogs.find((catalog) => referencePages[catalog] === page)
-}
+import { PlayDialog } from './PlayDialog'
+import ReferenceLookup from './ReferenceLookup'
+import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
+import type { ReferenceCatalog } from './reference-routes'
 
 const referenceIcons = {
   spells: Sparkles, perks: Star, alchemy: FlaskConical, classes: Swords, bestiary: PawPrint, ancestries: Users,
@@ -87,12 +67,6 @@ const defaultAlchemyFilters = { kind: '', maxPrice: '' }
 const alchemyKinds = Object.keys(alchemyItemUse) as AlchemyKind[]
 const alchemyPriceLimits = [5_000, 10_000, 50_000]
 const requiredSpellIds = new Set(perks.flatMap(({ requires }) => requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : [])))
-const bestiaryLimits: Record<BestiaryUse, number> = {
-  druid: maxBeastHitDice(supportedLevel),
-  summon: supportedLevel,
-  companion: supportedLevel,
-  familiar: 1,
-}
 
 const creatureRuleSearch = new Map(creatureProfiles.map(({ id, beast }) => {
   const rules = creatureActions[id]
@@ -125,7 +99,6 @@ function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
   const english = useLanguage() === 'en'
   const markerId = useId()
   const metadataId = useId()
-  const descriptions = markers.map(({ label }) => label)
   const action = {
     spells: t('Ler feitiço', 'Read spell'),
     perks: t('Ler talento', 'Read perk'),
@@ -144,7 +117,6 @@ function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
     <button className="reference-card-action" type="button" aria-haspopup="dialog"
       aria-label={`${action} ${title}`}
       aria-describedby={[markers.length && markerId, metadata && metadataId].filter(Boolean).join(' ') || undefined}
-      title={descriptions.join(' · ') || action}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>
   </Card>
 }
@@ -157,16 +129,29 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [spellFilters, setSpellFilters] = useState(defaultSpellFilters)
   const [perkFilters, setPerkFilters] = useState(defaultPerkFilters)
   const [alchemyFilters, setAlchemyFilters] = useState(defaultAlchemyFilters)
-  const [creatureUse, setCreatureUse] = useState<BestiaryUse>('druid')
+  const [creatureUse, setCreatureUse] = useState<BestiaryUse>(() => bestiaryUseForPage(window.location.hash.slice(1)) ?? 'druid')
   const [hitDice, setHitDice] = useState('')
   const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
+  const [lookupOpen, setLookupOpen] = useState(false)
   const detailTitle = useId()
   const filtersId = useId()
   const creatureUseHelp = useId()
   const fullScreen = useMediaQuery('(max-width: 42rem)')
   useEffect(() => { setDetail(undefined) }, [catalog, language])
   useEffect(() => { setShowFilters(false) }, [catalog])
+  useEffect(() => {
+    const selectLinkedUse = () => {
+      setLookupOpen(false)
+      const use = bestiaryUseForPage(window.location.hash.slice(1))
+      if (!use) return
+      setCreatureUse(use)
+      setHitDice('')
+      setQueries((current) => ({ ...current, bestiary: '' }))
+    }
+    window.addEventListener('hashchange', selectLinkedUse)
+    return () => window.removeEventListener('hashchange', selectLinkedUse)
+  }, [])
   const searchLabel = {
     spells: t('Buscar feitiços', 'Search spells'),
     perks: t('Buscar talentos', 'Search perks'),
@@ -226,9 +211,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry.id, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
-  const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) =>
-    eligibleCreature(entry, creatureUse, bestiaryLimits[creatureUse])
-    && (creatureUse !== 'summon' || !/\bHumanlike\b/u.test(entry.type))) : []
+  const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) => eligibleBestiaryCreature(entry, creatureUse)) : []
   const bestiaryHelp = {
     druid: t(`Feras de até ${bestiaryLimits.druid} DV para um Druida de nível ${supportedLevel} com Selvageria.`,
       `Beasts up to ${bestiaryLimits.druid} HD for a level ${supportedLevel} Druid with Savagery.`),
@@ -274,7 +257,14 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           </Button>
         })}
       </nav>
+      <Button className="reference-lookup-trigger" type="button" aria-haspopup="dialog"
+        startIcon={<Search size={16} aria-hidden="true" />} onClick={() => setLookupOpen(true)}>
+        {t('Buscar em todas as referências', 'Search all references')}
+      </Button>
     </LibraryHeader>
+    <PlayDialog title={t('Buscar nas referências', 'Search references')} open={lookupOpen} onClose={() => setLookupOpen(false)} wide>
+      {lookupOpen && <ReferenceLookup gender={gender} />}
+    </PlayDialog>
     {(searchLabel || filterValues) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
       {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
         <label className="field" htmlFor="reference-query">

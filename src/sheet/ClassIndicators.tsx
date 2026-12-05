@@ -4,6 +4,7 @@ import { classHelp } from '../catalog/people-help'
 import { useT } from './language'
 import { RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
+import { HelperText } from './HelperText'
 
 const Dagger = createLucideIcon('Dagger', [
   ['path', { d: 'm9 12 6-7 6-2-2 6-7 6', key: 'blade' }],
@@ -27,12 +28,11 @@ export function useClassMarkers() {
 export function Complexity({ value }: { value: number }) {
   const t = useT()
   const label = t(`Dificuldade de jogar · ${value} de 5`, `Class difficulty · ${value} of 5`)
-  return <span className="class-difficulty" role="img" aria-label={label}>
+  return <HelperText text={t('Dificuldade de jogar', 'Class difficulty')} toggle><span className="class-difficulty" role="img" aria-label={label} tabIndex={0}>
     <span className="complexity-scale" aria-hidden="true">
       {[1, 2, 3, 4, 5].map((step) => <span key={step} data-filled={step <= value} />)}
     </span>
-    <span aria-hidden="true">{label}</span>
-  </span>
+  </span></HelperText>
 }
 
 export function ClassIndicators({ entry }: { entry: HeroClass }) {

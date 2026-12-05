@@ -71,17 +71,6 @@ export const coreRules = [
 	},
 ];
 
-export const ancestryGrantRulings = [
-	{
-		id: 'keep-requirement',
-		name: 'A concessão dispensa apenas o requisito de atributo. Eu vou cumprir o treino.',
-	},
-	{
-		id: 'grant-without-training',
-		name: 'A mesa confirmou que o traço concede o talento mesmo sem o treino.',
-	},
-];
-
 const formulaById = new Map(alchemyItems.map((item) => [item.id, item]));
 const craftLimits = [
 	{ maximum: 6, copper: 100_000 },
@@ -336,8 +325,6 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const traits = ancestry?.features ?? [];
 	const features = classFeaturesAt(heroClass, level);
 	const rulings = [...gear.rulingNotes];
-	if (state.rulings.ancestryGrant === 'grant-without-training')
-		rulings.push(ancestryGrantRulings[1].name);
 	const conditions = gear.restrained
 		? [{ id: 'restrained', name: 'Contido', text: restrainedText }]
 		: [];

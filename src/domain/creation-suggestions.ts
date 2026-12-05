@@ -1,5 +1,4 @@
 import type { HeroClass } from '../catalog/people'
-import { perkById } from './abilities'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
 import { skillIds, skills, statIds } from './choices'
@@ -56,8 +55,6 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
   const draft = { ...state, trainings: { ...state.trainings } }
-  const required = state.rulings.ancestryGrant === 'grant-without-training' ? []
-    : sheet.ancestry?.perks?.flatMap((perk) => perkById.get(perk)?.requires.flatMap((rule) => rule.kind === 'training' ? [rule.any] : []) ?? []) ?? []
 
   while (true) {
     const ancestrySlot = (state.ancestry === 'human' || state.ancestry === 'elf') && !draft.ancestryTraining
@@ -68,12 +65,9 @@ export function suggestTrainings(state: Decisions, sheet: Character, random: () 
     const available = skillIds.filter((skill) => !existing.has(skill))
     if (!available.length) break
 
-    const requiredTraining = required.find((group) => !group.some((skill) => current.trainings.has(skill as Skill))
-      && group.some((skill) => available.includes(skill as Skill)))
-    const eligible = requiredTraining ? available.filter((skill) => requiredTraining.includes(skill)) : available
     const score = (skill: Skill) => current.attributes[skills[skill].stat] ?? -Infinity
-    const highest = Math.max(...eligible.map(score))
-    const tied = eligible.filter((skill) => score(skill) === highest)
+    const highest = Math.max(...available.map(score))
+    const tied = available.filter((skill) => score(skill) === highest)
     const skill = tied[tied.length === 1 ? 0 : Math.floor(random() * tied.length)]
     if (ancestrySlot) draft.ancestryTraining = skill
     else if (reasonSlot !== undefined) draft.trainings[reasonSlot] = skill

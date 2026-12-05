@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 
 async function openPlaySheet(page: Page, choices = buyer) {
@@ -156,4 +157,38 @@ test('consulta Metamorfose na ficha e confirma o inventário sem consulta de rel
   await expect(inventory.getByText('Consultar uma relíquia', { exact: true })).toHaveCount(0)
   await expect(inventory.getByRole('combobox', { name: 'Relíquia', exact: true })).toHaveCount(0)
   await expect(page).toHaveURL(/#ficha$|\/$/)
+})
+
+test('busca vários catálogos pelo nome em qualquer idioma e respeita os limites do Bestiário', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/#referencia')
+  const lookup = page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })
+  await lookup.click()
+  const dialog = page.getByRole('dialog', { name: 'Buscar Nas Referências' })
+  const query = dialog.getByRole('searchbox', { name: 'Nome ou regra' })
+  await query.fill('bag of holding')
+  await dialog.getByRole('button', { name: /Bolsa De Capacidade/ }).click()
+  await expect(dialog.getByRole('heading', { name: 'Bolsa De Capacidade' })).toBeVisible()
+  await expect(dialog).toContainText('5 espaços')
+  await dialog.getByRole('button', { name: 'Voltar à busca' }).click()
+  await expect(query).toBeFocused()
+  await query.fill('adagas')
+  await dialog.getByRole('button', { name: 'Adaga Equipamento', exact: true }).click()
+  await expect(dialog).toContainText('Dano d4')
+  await dialog.getByRole('button', { name: 'Voltar à busca' }).click()
+  await query.fill('thunderfoot')
+  await expect(dialog.getByRole('status')).toHaveText('Nenhum resultado encontrado.')
+  await page.keyboard.press('Escape')
+  await expect(lookup).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('abre a categoria Familiar diretamente pelo talento da ficha', async ({ page }) => {
+  const wizard = advancedPlayClass('wizard', 4)
+  await openPlaySheet(page, { ...wizard, perks: { initial: { id: 'familiar' } } })
+  const familiar = page.locator('#habilidades-jogo').getByText('Familiar', { exact: true })
+  await familiar.click()
+  await page.getByRole('link', { name: 'Ver criaturas elegíveis' }).click()
+  await expect(page.getByRole('combobox', { name: 'Consultar' })).toHaveValue('familiar')
+  await expect(page.getByRole('heading', { name: 'Pseudodragão', exact: true })).toBeVisible()
 })

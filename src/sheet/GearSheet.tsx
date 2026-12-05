@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import Tooltip from '@mui/material/Tooltip'
+import { HelperText } from './HelperText'
 import { titleCase } from '../catalog/editorial-names'
 import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties } from '../catalog/gear'
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
@@ -376,10 +376,9 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
 }
 
 function AttackProperty({ name, hint }: { name: string; hint: ReactNode }) {
-  return <Tooltip describeChild arrow enterTouchDelay={350} title={hint}
-    slotProps={{ tooltip: { className: 'attack-property-tooltip' }, arrow: { className: 'attack-property-arrow' } }}>
+  return <HelperText text={hint} toggle>
     <button type="button" className="attack-property">{name}</button>
-  </Tooltip>
+  </HelperText>
 }
 
 function AttackChecks({ attack, compact = false }: { attack: Pick<GearAttack, 'skills' | 'properties'>; compact?: boolean }) {

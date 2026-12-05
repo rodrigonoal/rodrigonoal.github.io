@@ -35,7 +35,6 @@ export function PlayResources({ sheet, state, change }: SheetProps) {
       ? { counters: { ...tracking?.counters, study: value } }
       : { [id]: value }
     change({ tracking: { ...tracking, ...updated } })
-    close()
   }
 
   return <Section id="recursos-jogo" title={t('Recursos', 'Resources')}>
@@ -60,7 +59,7 @@ export function PlayResources({ sheet, state, change }: SheetProps) {
   </Section>
 }
 
-function ResourceEditor({ title, initial, limit, onClose, onSave }: {
+export function ResourceEditor({ title, initial, limit, onClose, onSave }: {
   title: string; initial: number; limit?: number; onClose: () => void; onSave: (value: number) => void
 }) {
   const t = useT()
@@ -68,14 +67,22 @@ function ResourceEditor({ title, initial, limit, onClose, onSave }: {
   const amount = Number(value)
   // An existing pool above its usual limit can be spent down without losing the excess in a single edit.
   const maximum = limit ?? Number.MAX_SAFE_INTEGER
-  const canSave = value !== '' && Number.isSafeInteger(amount) && amount >= 0
-    && amount <= Math.max(initial, maximum) && amount !== initial
+  const valid = (next: number) => Number.isSafeInteger(next) && next >= 0 && next <= Math.max(initial, maximum)
+  const canSave = value !== '' && valid(amount) && amount !== initial
   return <PlayDialog title={title} open onClose={onClose}>
     <form className="play-resource-form" noValidate onSubmit={(event) => {
       event.preventDefault()
-      if (canSave) onSave(amount)
+      if (canSave) {
+        onSave(amount)
+        onClose()
+      }
     }}>
-      <QuantityField label={t('Valor', 'Amount')} min={0} max={maximum} value={value} onChange={setValue} />
+      <QuantityField label={t('Valor', 'Amount')} min={0} max={maximum} value={value} onChange={setValue}
+        onStep={(next) => {
+          if (!valid(next)) return
+          setValue(String(next))
+          if (next !== initial) onSave(next)
+        }} />
       {limit !== undefined && <p className="quiet">{t('Limite', 'Limit')} · {limit}</p>}
       <Button type="submit" variant="contained" disabled={!canSave}>{t('Salvar', 'Save')}</Button>
     </form>

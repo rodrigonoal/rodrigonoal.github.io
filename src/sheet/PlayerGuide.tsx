@@ -14,6 +14,7 @@ import { BookPages } from './BookPages'
 import { BaseSpeeds, CombatRanges, SpellDeliveries, TimeUnits } from './GuideRuleBlocks'
 import { distanceText } from './distance'
 import { useLanguage, useT } from './language'
+import { HelperText } from './HelperText'
 
 const reservedTerms = new Set([
   ...Object.values(glossary.stats), ...Object.values(glossary.saves), ...Object.values(glossary.skills), ...Object.values(glossary.resources),
@@ -77,10 +78,10 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
                   placeholder={t('Ex.: crítico, Fadiga', 'E.g. critical, Fatigue')} />
               </span>
             </label>
-            {query && <button className="icon-action guide-clear-search" type="button" aria-label={clearLabel} title={clearLabel}
+            {query && <HelperText text={clearLabel}><button className="icon-action guide-clear-search" type="button" aria-label={clearLabel}
               onClick={() => { setQuery(''); search.current?.focus() }}>
               <X size={18} aria-hidden="true" />
-            </button>}
+            </button></HelperText>}
           </div>
           {results.length > 0 && <SectionJump label={t('Ir para categoria', 'Jump to category')}
             links={results.map(({ id, title }) => [`guia-${id}`, title])} />}

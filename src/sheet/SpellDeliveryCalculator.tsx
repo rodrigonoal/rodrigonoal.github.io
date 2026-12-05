@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { deliveries, spells } from '../catalog/magic'
 import { englishDeliveries } from '../catalog/magic-en'
 import { perkTitles, spellTitles, traitTitles } from '../catalog/editorial-names'
@@ -8,17 +8,23 @@ import type { CastingResources, DeliveryId, SpellMode } from '../domain/spell-ca
 import { QuantityField, SelectField } from './controls'
 import { formatDistance } from './distance'
 import { displayName, useLanguage, useT } from './language'
+import { ResourceEditor } from './PlayResources'
+import { SpellText } from './SpellText'
+import { DeliveryDiagram } from './DeliveryDiagram'
 import './spell-calculator.css'
 
-type Props = CastingResources & { sheet: Character }
+type Props = CastingResources & { sheet: Character; onManaChange?: (mana: number) => void }
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
 
-export function SpellDeliveryCalculator({ sheet, ...resources }: Props) {
+export function SpellDeliveryCalculator({ sheet, onManaChange, ...resources }: Props) {
   const t = useT()
   const language = useLanguage()
   const [spellId, setSpell] = useState('')
   const [delivery, setDelivery] = useState<DeliveryId>()
   const [showUnknown, setShowUnknown] = useState(false)
+  const [editingMana, setEditingMana] = useState(false)
+  const canEditMana = onManaChange !== undefined && resources.currentMana != null
+  useEffect(() => { if (!canEditMana) setEditingMana(false) }, [canEditMana])
   const archwizard = sheet.heroClass?.id === 'wizard' && sheet.level >= 10
   const selected = spellForCalculator(sheet, spellId)
   const known = sheet.spells.map(({ entry }) => entry)
@@ -34,7 +40,11 @@ export function SpellDeliveryCalculator({ sheet, ...resources }: Props) {
   const maxMana = resources.maximumMana ?? sheet.mana ?? 0
 
   return <div className="spell-calculator" id="spell-calculator">
-      <p className="spell-calculator-pool">{t('Mana disponível', 'Available Mana')} <strong>{resources.currentMana ?? maxMana} / {maxMana}</strong></p>
+      <div className="spell-calculator-pool">
+        <span>{t('Mana disponível', 'Available Mana')} <strong>{resources.currentMana ?? maxMana} / {maxMana}</strong></span>
+        {canEditMana && <button type="button" className="spell-mana-edit"
+          aria-haspopup="dialog" onClick={() => setEditingMana(true)}>{t('Ajustar Mana', 'Adjust Mana')}</button>}
+      </div>
       {archwizard && <label className="check-field">
         <input type="checkbox" checked={showUnknown} onChange={(event) => {
           setShowUnknown(event.target.checked)
@@ -50,6 +60,16 @@ export function SpellDeliveryCalculator({ sheet, ...resources }: Props) {
           onChange={(id) => setDelivery(deliveryIds.find((entry) => entry === id))} />
       </div>
       {selected && delivery && <DeliveryEstimate key={`${spellId}/${delivery}`} sheet={sheet} spellId={spellId} delivery={delivery} resources={resources} />}
+      {selected && delivery && <details className="reference calculator-spell-description">
+        <summary>{t('Diagrama da entrega base', 'Base delivery diagram')}</summary>
+        <DeliveryDiagram delivery={delivery} />
+      </details>}
+      {selected && <details className="reference calculator-spell-description">
+        <summary>{t('Descrição do feitiço', 'Spell description')}</summary>
+        <SpellText entry={selected.entry} />
+      </details>}
+      {editingMana && onManaChange && resources.currentMana != null && <ResourceEditor title="Mana" initial={resources.currentMana} limit={maxMana}
+        onClose={() => setEditingMana(false)} onSave={onManaChange} />}
   </div>
 }
 

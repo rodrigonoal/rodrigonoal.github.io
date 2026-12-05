@@ -1,6 +1,7 @@
 import { Droplet, Flame, Hammer, Skull, Snowflake, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { DamageBase } from '../catalog/magic'
+import { HelperText } from './HelperText'
 
 export const damageTypes = {
   Ácido: { name: 'Acid', icon: Droplet, tone: 'acid' },
@@ -17,8 +18,8 @@ export function RuleMarkers({ markers, id }: { markers: RuleMarker[]; id?: strin
   if (!markers.length) return null
   return <span className="rule-markers" id={id}>
     {markers.map(({ icon: Icon, tone, label, amount }) =>
-      <span key={label} className={`reference-marker reference-marker-${tone}`} role="img" aria-label={label} title={label}>
+      <HelperText key={label} text={label}><span className={`reference-marker reference-marker-${tone}`} role="img" aria-label={label}>
         <Icon size={16} aria-hidden="true" />{amount && <span aria-hidden="true">{amount}</span>}
-      </span>)}
+      </span></HelperText>)}
   </span>
 }

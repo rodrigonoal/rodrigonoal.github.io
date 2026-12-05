@@ -1,16 +1,13 @@
-import { useId, useState } from 'react'
-import Button from '@mui/material/Button'
-import Popover from '@mui/material/Popover'
 import { weaponProperties } from '../catalog/gear'
 import { weaponPropertiesEn } from '../catalog/gear-en'
 import { glossary } from '../catalog/glossary'
-import { titleCase } from '../catalog/editorial-names'
 import { playerGuide } from '../catalog/player-guide'
 import { englishPlayerGuide } from '../catalog/player-guide-en'
 import { statusRules } from '../catalog/status'
-import { useLanguage, useT } from './language'
+import { useLanguage } from './language'
 import { distanceText } from './distance'
 import { BookPages } from './BookPages'
+import { HelperText } from './HelperText'
 
 const byId = (catalog: typeof playerGuide) => new Map(catalog.flatMap(({ topics }) => topics).map((topic) => [topic.id, topic]))
 const topics = { pt: byId(playerGuide), en: byId(englishPlayerGuide) }
@@ -38,32 +35,18 @@ const mechanics = String.raw`(?:Ação|Action|Movimento|Move|Rodada|Round|Jornad
 const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${reserved.join('|')}|${numbers}|${mechanics})(?![\\p{L}\\p{N}])`, 'giu')
 
 export function MechanicalText({ text }: { text: string }) {
-  const t = useT()
   const language = useLanguage()
-  const id = useId()
-  const [active, setActive] = useState<{ word: string; anchor: HTMLButtonElement; index: number }>()
-  const selected = active && help.get(active.word.toLocaleLowerCase('pt-BR'))
-  const topic = selected ? topics[language].get(selected) : undefined
 
   return <>
     {distanceText(text, language === 'en').split(pattern).map((part, index) => {
       if (index % 2 === 0) return part
-      return help.has(part.toLocaleLowerCase('pt-BR'))
-        ? <button type="button" className="mechanic-help" key={index} aria-haspopup="dialog"
-          aria-expanded={active?.index === index} aria-controls={active?.index === index ? id : undefined}
-          onClick={(event) => setActive({ word: part, anchor: event.currentTarget, index })}>{part}</button>
+      const topic = topics[language].get(help.get(part.toLocaleLowerCase('pt-BR')) ?? '')
+      return topic
+        ? <HelperText key={index} toggle text={<>
+          {topic.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
+          <BookPages pages={topic.pages} />
+        </>}><button type="button" className="mechanic-help">{part}</button></HelperText>
         : <strong className="mechanic-key" key={index}>{part}</strong>
     })}
-    {active && <Popover open anchorEl={active.anchor} onClose={() => setActive(undefined)}
-      slotProps={{ paper: { className: 'mechanic-popover', role: 'dialog', id, 'aria-label': active.word } }}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'left' }}>
-      <div className="mechanic-popover-title">
-        <h3>{titleCase(topic?.title ?? active.word)}</h3>
-        <Button size="small" onClick={() => setActive(undefined)} autoFocus>{t('Fechar', 'Close')}</Button>
-      </div>
-      {topic?.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
-      {topic && <BookPages pages={topic.pages} />}
-    </Popover>}
   </>
 }

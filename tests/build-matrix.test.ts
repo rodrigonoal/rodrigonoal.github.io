@@ -6,6 +6,7 @@ import { deriveCharacter } from '../src/domain/character';
 import { initialDecisions } from '../src/domain/choices';
 import type { Decisions, PerkDecision, Skill } from '../src/domain/choices';
 import type { LevelChoices } from '../src/domain/progress';
+import { readCharacterBackup } from '../src/export/backup';
 import { serializeSheet } from '../src/export/sheet';
 
 // p. 20: printed arrays, kept independent of the engine catalog.
@@ -173,6 +174,9 @@ it.each(pairs)('$label avança do nível 1 ao 10 com escolhas válidas', ({ ance
 	const expectedStats = { ...initial.attributes };
 	let tough = initial.countPerk('tough');
 	expect(initial.issues).toEqual([]);
+	expect(readCharacterBackup(serializeSheet(state, index % 2 === 0))).toMatchObject({
+		backup: { state, character: { level: 1 } },
+	});
 	for (let level = 2; level <= 10; level++) {
 		const preview = deriveCharacter(state, {});
 		const options = preview.previewChoices!;
@@ -205,6 +209,11 @@ it.each(pairs)('$label avança do nível 1 ao 10 com escolhas válidas', ({ ance
 		expect(sheet.attributes).toEqual(expectedStats);
 		expect(sheet.hp).toBe((expectedStats.might! + tough) * level);
 		expect(state.tracking?.hp).toBe(initial.hp);
+		if ([4, 7, 10].includes(level)) {
+			const backup = readCharacterBackup(serializeSheet(state, (index + level) % 2 === 0));
+			expect(backup).toMatchObject({ backup: { character: { level, hp: sheet.hp, mana: sheet.mana } } });
+			if ('backup' in backup) expect(JSON.parse(JSON.stringify(backup.backup.state))).toEqual(JSON.parse(JSON.stringify(state)));
+		}
 		if (choices.training) expect(sheet.trainings.get(choices.training)).toContain(`Razão · Nível ${level}`);
 		const row = published.find((row) => row.level === level);
 		if (row?.casting) expect([sheet.spells.length, sheet.mana, sheet.castMax]).toEqual([row.casting[0] + Number(ancestry.id === 'elf'), ...row.casting.slice(1)]);

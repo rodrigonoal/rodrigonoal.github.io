@@ -2,11 +2,11 @@
 
 Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alpha 4**. A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
 
-Use **Criar** para escolher ancestralidade, classe, atributos, treinos, talentos, magia e equipamento. Abra **Jogar** para consultar recursos, resistências, ataques, feitiços e perícias. Os cartões de PV, Mana, Sorte, Fadiga e Dados de Estudo abrem o ajuste do valor atual. Ao lado do inventário, a **Loja** permite buscar itens, comprar com o saldo atual e consultar animais e transporte.
+Use **Criar** para escolher ancestralidade, classe, atributos, treinos, talentos, magia e equipamento. Abra **Jogar** para consultar recursos, resistências, ataques, feitiços e perícias. Nos ajustes de recursos e XP, **−** e **+** salvam o novo valor na hora e mantêm o editor aberto para outros ajustes. Você também pode digitar o valor e selecionar **Salvar**. Ao lado do inventário, a **Loja** permite buscar itens, comprar com o saldo atual e consultar animais e transporte.
 
-Abra **Referência** para consultar ancestralidades, classes, talentos, alquimia, feitiços e o Bestiário. No Bestiário, escolha um uso ou filtre as criaturas por Dados de Vida. O **Guia do Jogador** resume as regras de mesa com exemplos e páginas da fonte. Os detalhes dos equipamentos ficam no inventário da ficha.
+Abra **Referência** para consultar ancestralidades, classes, talentos, alquimia, feitiços e o Bestiário. **Buscar em todas as referências** pesquisa também equipamentos, relíquias e regras do Guia por termos em português ou inglês. No Bestiário, escolha um uso ou filtre as criaturas por Dados de Vida. O **Guia do Jogador** resume as regras de mesa com exemplos e páginas da fonte.
 
-Em **Feitiços**, abra a **Calculadora** para estimar custos com base no feitiço, na entrega, nas ampliações e nos recursos atuais. Registre o gasto no cartão **Mana** após a resolução na mesa.
+Em **Feitiços**, abra a **Calculadora** para estimar custos com base no feitiço, na entrega, nas ampliações e nos recursos atuais. Consulte a descrição do feitiço e registre manualmente o gasto em **Ajustar Mana** após a resolução na mesa.
 
 ## Executar localmente
 
@@ -17,7 +17,7 @@ npm ci
 npm start
 ```
 
-Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. Quando as escolhas passam pela validação, **Exportar** oferece PDF em formato A4, Markdown e JSON. O JSON mantém o mesmo esquema e os mesmos IDs em ambos os idiomas. O navegador salva o rascunho automaticamente e o recupera ao recarregar a página.
+Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. Quando as escolhas passam pela validação, **Exportar** oferece PDF em formato A4, Markdown e JSON. O JSON guarda as escolhas, os recursos, o inventário e a progressão pelos mesmos IDs em ambos os idiomas. Para restaurá-lo, use **Importar**, selecione o arquivo, confira o personagem e confirme. O navegador salva o rascunho automaticamente e o recupera ao recarregar a página.
 
 A ficha mostra opções e pré-requisitos para cada escolha. Em **Criar**, os botões de sorteio usam as tabelas ou as opções válidas da etapa. Após comprar itens ou escolher um pacote inicial, use **Equipar** para decidir o que vestir ou empunhar.
 

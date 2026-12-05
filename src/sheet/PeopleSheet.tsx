@@ -42,7 +42,6 @@ export function englishIssue({ area, field, severity }: Issue) {
   if (Object.hasOwn(englishStats, field)) return `Assign an available value to ${englishStats[field as Stat]}.`
   if (field === 'potential') return 'Choose a stat below 7 for Strong Potential.'
   if (field === 'ancestryTraining') return 'Choose an available ancestry training.'
-  if (field === 'ancestryGrant') return 'Meet the training requirements of the ancestry perk or record your GM’s ruling.'
   if (field.startsWith('train-')) return severity === 'error' ? 'Review this training for duplicates or an unavailable slot.' : 'Choose an additional training.'
   if (field.startsWith('perk-')) return severity === 'error' ? 'Review this perk’s prerequisites and choices.' : 'Choose a perk.'
   if (field === 'damage-base') return 'At least one class spell needs a damage base.'
@@ -200,20 +199,6 @@ export function Training({ state, sheet, change }: SheetProps) {
       delete trainings[index]
       change({ trainings })
     }}>{t('Retirar treino sem vaga', 'Remove training without a slot')} {index + 1}</button>)}
-    {(sheet.issues.some((issue) => issue.field === 'ancestryGrant') || state.rulings.ancestryGrant) && <details className="reference ancestry-ruling">
-      <summary>{t('Treino do talento ancestral', 'Training for the ancestry perk')}</summary>
-      <p className="quiet" id="ancestry-grant-help">{t(
-        'O traço de ancestralidade dispensa o requisito de atributo do talento. Pela regra padrão, o treino na perícia indicada continua obrigatório.',
-        'The ancestry trait waives the perk’s stat requirement. By default, you still need training in the listed skill.',
-      )}</p>
-      <label className="check-field"><input id="ancestryGrant" type="checkbox" aria-describedby="ancestry-grant-help"
-        checked={state.rulings.ancestryGrant === 'grant-without-training'} onChange={(event) => {
-          const rulings = { ...state.rulings }
-          if (event.target.checked) rulings.ancestryGrant = 'grant-without-training'
-          else delete rulings.ancestryGrant
-          change({ rulings })
-        }} />{t('A mesa dispensa o treino para este talento', 'The GM waives training for this perk')}</label>
-    </details>}
     <details className="reference skill-reference"><summary>{t('Perícias', 'Skills')}</summary>
       <table className="rule-table"><thead><tr><th>{t('Perícia', 'Skill')}</th><th>{t('Base', 'Base')}</th><th>{t('Efetiva', 'Effective')}</th></tr></thead>
         <tbody>{sheet.skillList.map(({ id, name, stat, base, difficulty, trained, text, sources, socialCrit }) => <tr key={id}>

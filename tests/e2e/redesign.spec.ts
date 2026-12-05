@@ -53,20 +53,7 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await expect(
 		page.locator('.character-heading img, input[type="file"]'),
 	).toHaveCount(0);
-	const grantIssue = page
-		.locator('.creation-progress')
-		.getByRole('link', { name: /resolva o treino de ancestralidade/i });
-	await expect(grantIssue).toBeVisible();
-	await grantIssue.press('Enter');
-	await expect(page.locator('#ancestryGrant')).toBeFocused();
-	const waiver = page.getByRole('checkbox', {
-		name: 'A mesa dispensa o treino para este talento',
-	});
-	await expect(waiver).not.toBeChecked();
-	await waiver.check();
-	await expect(grantIssue).toHaveCount(0);
-	await waiver.uncheck();
-	await expect(grantIssue).toBeVisible();
+	await expect(page.getByText('Treino do talento ancestral', { exact: true })).toHaveCount(0);
 
 	await page.locator('#train-0').selectOption('detect');
 	await page.locator('#train-1').selectOption('survival');
@@ -93,6 +80,9 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await expect(
 		page.getByRole('button', { name: 'Reflexos 8' }),
 	).toBeVisible();
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' }).locator('small')).toHaveText('Anão');
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Talento concedido · Anão');
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toBeVisible();
 	const dagger = page
 		.getByRole('list', { name: 'Ataques disponíveis' })
 		.getByRole('listitem')
@@ -142,7 +132,9 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	);
 	expect(widths[2].left).toBe(widths[0].left);
 	expect(widths[2].right).toBe(widths[1].right);
-	expect(await exportSheet(page)).toBe(before);
+	const enteredPlay = JSON.parse(await exportSheet(page));
+	const created = JSON.parse(before);
+	expect(enteredPlay).toEqual({ ...created, estado: { ...created.estado, tracking: { hp: 5, luck: 4 } } });
 	await page.setViewportSize({ width: 768, height: 1024 });
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth),
@@ -166,7 +158,7 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await page.reload();
 	await expect(page.locator('.character-monogram')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible();
-	expect(await exportSheet(page)).toBe(before);
+	expect(JSON.parse(await exportSheet(page))).toEqual(enteredPlay);
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 	await expect(pinnedNames).toHaveText([
 		'Finesse',

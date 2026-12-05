@@ -76,11 +76,15 @@ it('preenche somente vagas livres e usa a sorte apenas para desempatar treinos c
     expect(state.trainings).toEqual({ 0: 'arcana' });
 });
 
-it('a sugestão de treinos prioriza a concessão ancestral elegível', () => {
+it('concede Visão Noturna ao anão sem Detecção e sem atingir o requisito de atributo', () => {
     const state: Decisions = {
         ...dwarf, array: 5, base: { might: 5, dexterity: 7, awareness: 2, reason: 3, presence: 3, luck: 5 }, trainings: {},
     };
-    expect(suggestTrainings(state, deriveCharacter(state), () => 0).trainings[0]).toBe('detect');
+    const sheet = deriveCharacter(state);
+    expect(suggestTrainings(state, sheet, () => 0).trainings[0]).not.toBe('detect');
+    expect(sheet.trainings.has('detect')).toBe(false);
+    expect(sheet.perks).toContainEqual(expect.objectContaining({ entry: expect.objectContaining({ id: 'infravision' }) }));
+    expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryGrant' }));
 });
 
 it('restringe a escolha élfica às perícias de conjuração e prioriza a perícia da classe', () => {

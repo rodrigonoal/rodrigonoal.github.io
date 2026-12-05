@@ -41,6 +41,21 @@
 .language-switch button { color: var(--ink); min-width: 1.85rem; min-height: 2rem; }
 .language-switch button:hover { background: var(--hover); }
 .language-switch button[aria-pressed='true'] { background: var(--selection); color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
+.draft-import {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .3rem;
+  min-height: 2.5rem;
+  padding: .25rem .55rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: .32rem;
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1;
+}
+.draft-import:hover { background: var(--hover); border-color: var(--accent); }
 .masthead .export-button { color: var(--actionInk); background: var(--action); white-space: nowrap; }
 .masthead .export-button:hover:not(:disabled) { color: var(--actionInk); background: color-mix(in srgb, var(--action) 92%, var(--actionInk)); }
 .masthead .export-button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border: 1px dashed var(--border); }
@@ -175,6 +190,11 @@
   white-space: nowrap;
 }
 .draft-reset:hover { color: var(--ink); background: var(--paper); }
+.backup-fields { display: grid; gap: .75rem; }
+.backup-fields p, .backup-fields .backup-preview { margin: 0; }
+.backup-file { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
+.backup-file span { overflow-wrap: anywhere; min-width: 0; }
+.backup-preview dd { overflow-wrap: anywhere; }
 .draft-warning { margin-block: .6rem; }
 .export-pending { margin: 0 0 .75rem; font-size: .9rem; }
 :is(.character-sheet, .library-page) :is(button:disabled, select:disabled) {
@@ -351,6 +371,27 @@
 .reference-filters > .field { flex: 1 1 8rem; min-width: 0; }
 #referencia-bestiario .reference-filters { flex: 1 1 24rem; max-width: 32rem; }
 .reference-use-hint { margin: -.35rem 0 .85rem; font-size: .9rem; }
+.reference-lookup-trigger.MuiButton-root { color: var(--accent); margin-top: .35rem; }
+.reference-lookup { display: grid; gap: .55rem; }
+.reference-lookup > .MuiButton-root { justify-self: start; }
+.reference-lookup h3, .reference-lookup p { margin: 0; }
+.reference-lookup-results { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.reference-lookup-results button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .35rem .65rem;
+  border: 1px solid var(--rule);
+  border-radius: .25rem;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+}
+.reference-lookup-results button:hover { border-color: var(--accent); }
+.reference-lookup-results span { color: var(--muted); font-size: .82rem; }
 .reference-filter-toggle.MuiButton-root { color: var(--ink); border-color: var(--border); white-space: nowrap; }
 .reference-metadata { display: flex; gap: .45rem; margin-top: .55rem; color: var(--muted); font-size: .79rem; }
 .reference-card .reference-title-line { flex-wrap: wrap; }
@@ -443,49 +484,9 @@
 .guide-delivery-card .guide-delivery-title { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 0; }
 .guide-delivery-title span, .guide-upcast { color: var(--muted); font-size: .9rem; }
 .guide-delivery-title span { flex-shrink: 0; }
-.guide-diagram {
-  position: relative;
-  height: 5.25rem;
-  border-bottom: 1px solid var(--rule);
-  background-color: var(--panel);
-  background-image: linear-gradient(to right, var(--rule) 1px, transparent 1px), linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
-  background-size: 1rem 1rem;
-  background-position: center;
-  color: var(--ink);
-}
+.guide-diagram { display: block; width: 100%; height: auto; }
+.guide-delivery-card > .guide-diagram { border-bottom: 1px solid var(--rule); }
 .guide-caster { display: inline-block; flex: none; width: .72rem; height: .72rem; border-radius: 50%; background: var(--ink); }
-.guide-diagram :is(.guide-caster, .guide-target, .guide-center, .guide-weapon, .guide-zone) {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.guide-diagram .guide-caster { left: var(--caster, 26%); }
-.guide-diagram .guide-target { left: var(--target, 73%); width: 1.1rem; height: 1.1rem; }
-.guide-diagram .guide-center { left: 67%; width: .35rem; height: .35rem; border-radius: 50%; background: var(--accent); }
-.guide-diagram .guide-rune { width: 1rem; height: 1rem; color: var(--accent); background: transparent; }
-.guide-diagram .guide-weapon { left: 50%; width: 1.45rem; height: 1.45rem; background: var(--panel); transform: translate(-50%, -50%) rotate(45deg); }
-.guide-diagram .guide-zone {
-  left: var(--zone-x, 67%);
-  width: var(--zone-width, 2.4rem);
-  height: var(--zone-height, 2.4rem);
-  border: 1px solid var(--accent);
-  border-radius: var(--zone-radius, 0);
-  background: color-mix(in srgb, var(--accent) 23%, transparent);
-}
-.guide-diagram[data-delivery='aura'] { --caster: 50%; --zone-x: 50%; --zone-width: 4.2rem; --zone-height: 4.2rem; --zone-radius: 50%; }
-.guide-diagram[data-delivery='sphere'] { --zone-radius: 50%; }
-.guide-diagram[data-delivery='cone'] { --zone-x: 50%; --zone-width: 48%; --zone-height: 3.9rem; }
-.guide-diagram[data-delivery='cone'] .guide-zone { clip-path: polygon(0 50%, 100% 0, 100% 100%); background: color-mix(in srgb, var(--accent) 72%, var(--panel)); }
-:root[data-color-mode='dark'] .guide-diagram[data-delivery='cone'] .guide-zone { background: color-mix(in srgb, var(--accent) 58%, var(--panel)); }
-.guide-diagram[data-delivery='line'] { --zone-x: 50%; --zone-width: 48%; --zone-height: 1rem; }
-.guide-diagram[data-delivery='touch'] { --caster: calc(50% - .8rem); --target: calc(50% + .8rem); --zone-x: 50%; --zone-width: 1.6rem; }
-.guide-diagram:is([data-delivery='remote'], [data-delivery='imbue']) { --zone-x: 50%; --zone-width: 47%; }
-.guide-diagram:is([data-delivery='touch'], [data-delivery='remote'], [data-delivery='imbue']) .guide-zone {
-  height: 0;
-  border: 0;
-  border-top: 1px dashed var(--accent);
-}
-.guide-diagram[data-delivery='glyph'] .guide-zone { border-style: dashed; }
 .reference-grid .reference-card {
   position: relative;
   padding: .8rem 2.9rem .9rem .95rem;
@@ -527,6 +528,20 @@
   color: var(--accent);
 }
 .reference-card .reference-card-action:focus-visible { outline-offset: -3px; }
+.reference-card .rule-markers, .reference-card .class-difficulty { position: relative; z-index: 1; }
+.helper-text.MuiTooltip-tooltip {
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: .5rem .65rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: .25rem;
+  box-shadow: 0 .2rem .55rem var(--shadow);
+  font: .85rem/1.35 var(--sans);
+}
+.helper-text-content { display: block; }
+.helper-text-content > p { margin: 0; }
+.helper-text-content > p + p { margin-top: .25rem; }
 .reference-dialog .MuiDialog-container { justify-content: flex-end; }
 .reference-dialog .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
   width: min(34rem, 90vw);
@@ -571,12 +586,12 @@
   .masthead .header-actions { gap: .4rem; }
 }
 
-@media (width > 68rem) {
+@media (width > 74rem) {
   .masthead-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .masthead .header-actions { justify-self: end; }
 }
 
-@media (42rem < width <= 51rem) {
+@media (42rem < width <= 61rem) {
   .masthead-inner { flex-wrap: wrap; gap: .15rem .5rem; padding-block: .4rem; }
   .masthead-inner .main-nav { order: 2; width: 100%; }
   .character-sheet [id], .library-page [id] { scroll-margin-top: 7rem; }
@@ -603,8 +618,6 @@
 
 @media (max-width: 46rem) {
   .play-saves .save-grid { position: relative; }
-  .play-saves .save-grid .tip-card { position: static; }
-  .play-saves .save-grid .tip-card .sheet-tip { inset-inline: 0; inline-size: auto; transform: none; }
   .play-saves .save-grid .tip-trigger { display: grid; min-height: 3.15rem; align-content: center; }
   .play-saves .save-grid strong { font-size: 1.4rem; line-height: 1; }
 }
@@ -619,6 +632,7 @@
   .brand strong { font-size: 1.63rem; }
   .header-actions { gap: .27rem; }
   .language-switch button { min-height: 2.5rem; }
+  .draft-import { flex-direction: column; width: 2.75rem; min-height: 2.75rem; padding: 0; gap: .15rem; font-size: .69rem; }
   .masthead .export-button { min-height: 2.75rem; padding-inline: .5rem; }
   .masthead .export-button .MuiButton-startIcon { display: none; }
   .masthead .export-button .MuiButton-endIcon { margin-inline: .2rem 0; }

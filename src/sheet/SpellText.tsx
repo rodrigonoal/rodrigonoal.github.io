@@ -5,6 +5,7 @@ import { englishSpellReferences, englishSpells } from '../catalog/magic-en'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { BookPages } from './BookPages'
+import { creatureReferencePages } from './reference-routes'
 
 export function SpellText({ entry, showDamage = true }: { entry: Spell; showDamage?: boolean }) {
   const english = useLanguage() === 'en'
@@ -25,6 +26,8 @@ export function SpellText({ entry, showDamage = true }: { entry: Spell; showDama
     {entry.id === 'animate' && <p className="hint"><MechanicalText text={references.objectArmor} /></p>}
     {['adhere', 'erupt', 'goop', 'sprout', 'terraform'].includes(entry.id) && <p className="hint"><MechanicalText text={references.difficultTerrain} /></p>}
     {['bless', 'raise'].includes(entry.id) && <p className="hint"><MechanicalText text={references.silvered} /></p>}
+    {entry.id === 'polymorph' && <p><a href={`#${creatureReferencePages.druid}`}>
+      {t('Ver formas de Metamorfose', 'See Polymorph forms')}</a></p>}
     <BookPages pages={[entry.page]} />
   </div>
 }

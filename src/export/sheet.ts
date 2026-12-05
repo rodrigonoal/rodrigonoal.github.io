@@ -16,12 +16,10 @@ import type { Decisions } from '../domain/choices'
 import { holyDiverSaveInEnglish } from '../domain/class-modifiers'
 import { currentResources } from '../domain/sheet-tracking'
 import { trackedStatistics } from '../domain/tracked-statistics'
+import { BackupSizeError, canBackUpCharacter, maxBackupBytes, rulesetVersion, schemaVersion } from './backup'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
 import { trackingFacts } from './tracking'
-
-export const schemaVersion = 1
-export const rulesetVersion = 'Vagabond Core Rulebook v3 Alpha 4'
 
 export function publicEntry<T extends { page: number; original: string; aliases?: readonly string[] }>(entry: T) {
   const { page: _page, original: _original, aliases: _aliases, ...rest } = entry
@@ -36,9 +34,9 @@ const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})`
     : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 
-function sheetPayload(state: Decisions, english: boolean) {
+function sheetPayload(state: Decisions, english: boolean, backup = false) {
   const sheet = deriveCharacter(state)
-  if (!sheet.ready) throw new Error('Complete as pendências da ficha antes de exportar.')
+  if (!sheet.ready && !(backup && canBackUpCharacter(sheet, state))) throw new Error('Complete as pendências da ficha antes de exportar.')
   const { ancestry, heroClass, gear } = sheet
   const tracking = state.tracking
   const trackingReport = trackingFacts(tracking, english)
@@ -177,7 +175,9 @@ export type SheetPayload = ReturnType<typeof sheetPayload>
 export type SheetFormat = 'json' | 'md' | 'pdf'
 
 export function serializeSheet(state: Decisions, english = false) {
-  return `${JSON.stringify(sheetPayload(state, english), null, 2)}\n`
+  const contents = `${JSON.stringify({ ...sheetPayload(state, english, true), estado: state }, null, 2)}\n`
+  if (new TextEncoder().encode(contents).byteLength > maxBackupBytes) throw new BackupSizeError()
+  return contents
 }
 
 export function serializeMarkdown(state: Decisions, english = false) {
@@ -251,7 +251,6 @@ function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
 }
 
 function localizeRuling(note: string) {
-  if (note.startsWith('A mesa confirmou')) return 'The table confirmed that the ancestry trait grants the perk without training.'
   if (note.startsWith('Preço do balde')) return `Table price for a bucket: ${note.includes('cobres') ? '5 copper' : '5 silver'}.`
   if (note.startsWith('Munição do Nobre')) return `Noble pack ammunition per the table: ${note.includes('caixa') ? 'one box of bullets' : `${note.match(/\d+/)?.[0]} loose bullets`}.`
   return note.replace('espaço(s) por unidade, conforme a mesa', 'slot(s) per unit, per the table ruling')
