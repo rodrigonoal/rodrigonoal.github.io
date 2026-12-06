@@ -803,8 +803,9 @@ test.describe('mesa por toque', () => {
     await dialog.getByRole('button', { name: 'Aplicar remoção' }).tap()
     await expect(mapImage(page)).toHaveCount(0)
     await page.reload()
+    await expect(backgroundButton(page)).toBeVisible()
     await expect(mapImage(page)).toHaveCount(0)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 
   test('cria inimigo, move um marcador por toque e usa a régua e os PV', async ({ page }) => {

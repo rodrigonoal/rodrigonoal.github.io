@@ -1,4 +1,4 @@
-import { defaultGmGrid } from './gm-table'
+import { defaultGmGrid, gmMarkerIsPublic } from './gm-table'
 import type { GmClock, GmCondition, GmEncounter, GmHero, GmToken } from './gm-table'
 
 export type GmPresentationCamera = { zoom: number; centerX: number; centerY: number }
@@ -51,9 +51,8 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPre
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
   const tokens = encounter.tokens.flatMap<PublicToken>((token) => {
     const hero = token.heroId === undefined ? undefined : heroById.get(token.heroId)
-    if (token.heroId !== undefined && !hero) return []
+    if ((token.heroId !== undefined && !hero) || !gmMarkerIsPublic(token)) return []
     const publication = token.publication
-    if (!(publication?.visible ?? Boolean(hero))) return []
     const creature = token.enemyId === undefined ? undefined : creatureById.get(token.enemyId)
     const kind = hero ? 'hero' : token.kind === 'object' && !creature ? 'object' : 'marker'
     const label = settings.names && publication?.showName !== false

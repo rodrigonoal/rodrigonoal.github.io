@@ -4,7 +4,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '../catalog/status'
-import { canPlaceToken, defaultGmGrid, gmLimits, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '../domain/gm-table'
+import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '../domain/gm-table'
 import type { EncounterEdit, GmEncounter, GmGrid, GmGridStyle, GmHero, GmMapAsset, GmOverlay, GmToken, GmUnderlay } from '../domain/gm-table'
 import { gmCellAt, gmCellCenter, gmGridSize, gmHexDistance, hexRadius, hexRowStep } from '../domain/gm-grid'
 import { deliveryIncrement } from '../domain/spell-calculator'
@@ -240,7 +240,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }
   const togglePublication = (token: GmToken) => edit((current) => ({
     ...current, tokens: current.tokens.map((item) => item.id === token.id
-      ? { ...item, publication: { ...item.publication, visible: !(item.publication?.visible ?? (item.heroId !== undefined)) } } : item),
+      ? { ...item, publication: { ...item.publication, visible: !gmMarkerIsPublic(item) } } : item),
   }), true, t('Visibilidade do marcador', 'Marker visibility'))
   const duplicateMarker = (token: GmToken) => {
     if (token.heroId !== undefined || encounter.tokens.length >= gmLimits.tokens) return
@@ -258,7 +258,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const enemies = source ? [...current.enemies, { ...source, id: nextGmId(current.enemies),
         name: unique(source.name, current.enemies.map(({ name }) => name)) }] : current.enemies
       const copy = { ...token, id, name: source ? token.name : unique(token.name, current.tokens.map(({ name }) => name)),
-        enemyId: source ? enemies.at(-1)?.id : undefined, publication: { ...token.publication, visible: false } }
+        enemyId: source ? enemies.at(-1)?.id : undefined,
+        publication: { ...token.publication, visible: token.kind === 'enemy' && gmMarkerIsPublic(token) } }
       return { ...current, enemies, tokens: [...current.tokens, copy] }
     }, true, t('Duplicação de marcador', 'Marker duplication'))
     choose(id)
@@ -441,7 +442,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         bounds.top + anchor.proportion.y * bounds.height - client.y)
     }
     zoomAnchor.current = undefined
-    reportCamera()
+    camera()
   }, [zoom, availableWidth, size.width, size.height])
   useEffect(() => {
     const target = viewport.current
@@ -456,7 +457,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     target.addEventListener('wheel', wheel, { passive: false })
     return () => target.removeEventListener('wheel', wheel)
   }, [zoom])
-  useEffect(() => () => { if (cameraFrame.current !== undefined) cancelAnimationFrame(cameraFrame.current) }, [])
+  useLayoutEffect(() => () => {
+    if (cameraFrame.current !== undefined) cancelAnimationFrame(cameraFrame.current)
+    cameraFrame.current = undefined
+  }, [])
   const center = () => {
     const target = viewport.current
     if (!target?.clientWidth || !target.clientHeight) return
@@ -732,7 +736,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const label = tokenName(token)
           const stack = stacks.get(`${token.x},${token.y}`) ?? []
           const zero = entry?.hp === 0
-          const publicMarker = token.publication?.visible ?? (token.heroId !== undefined)
+          const publicMarker = gmMarkerIsPublic(token)
           const health = mapLabels.health && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
             ? { current: entry.hp, max: entry.maxHp, text: `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
           const conditions = mapLabels.conditions && entry?.conditions.map((condition) => statusRules[condition][locale].name).join(', ')
@@ -849,7 +853,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         ...(menuMarker.heroId === undefined ? [{ label: t('Duplicar marcador', 'Duplicate marker'),
           disabled: encounter.tokens.length >= gmLimits.tokens || menuMarker.enemyId !== undefined && encounter.enemies.length >= gmLimits.enemies,
           act: () => duplicateMarker(menuMarker) }] : []),
-        { label: (menuMarker.publication?.visible ?? (menuMarker.heroId !== undefined)) ? t('Ocultar dos jogadores', 'Hide from players')
+        { label: gmMarkerIsPublic(menuMarker) ? t('Ocultar dos jogadores', 'Hide from players')
           : t('Mostrar aos jogadores', 'Show to players'), act: () => togglePublication(menuMarker) },
         { label: selectedIds.has(menuMarker.id) ? t('Retirar da seleção', 'Remove from selection') : t('Acrescentar à seleção', 'Add to selection'),
           act: () => toggleMarker(menuMarker.id) },
@@ -904,7 +908,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           value={editor.draft.notes ?? ''} onChange={(event) => editDraft({ notes: event.currentTarget.value })} /></label>
         <details className="gm-marker-publication">
           <summary>{t('Apresentação aos jogadores', 'Player display')}</summary>
-          <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.visible ?? (editor.draft.heroId !== undefined)}
+          <label className="gm-map-check"><input type="checkbox" checked={gmMarkerIsPublic(editor.draft)}
             onChange={(event) => editPublication({ visible: event.currentTarget.checked })} />{t('Exibir aos jogadores', 'Show to players')}</label>
           <label className="field">{t('Nome público', 'Public name')}<input maxLength={gmLimits.name}
             value={editor.draft.publication?.name ?? ''} onChange={(event) => editPublication({ name: event.currentTarget.value })} /></label>

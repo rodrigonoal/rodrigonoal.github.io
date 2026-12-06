@@ -77,6 +77,10 @@ export type GmToken = {
   x: number
   y: number
 }
+export function gmMarkerIsPublic(token: Pick<GmToken, 'publication' | 'heroId' | 'kind'>) {
+  return token.publication?.visible ?? (token.heroId !== undefined || token.kind === 'enemy')
+}
+
 export type GmClock = { id: number; name: string; segments: number; filled: number; consequence: string; description?: string; archived?: boolean; public?: boolean }
 export type GmMapAsset = { id: string; name: string; src: string }
 export type GmUnderlay = { src: string; x: number; y: number; width: number; height: number; scale: number; assetId?: string; locked?: boolean }

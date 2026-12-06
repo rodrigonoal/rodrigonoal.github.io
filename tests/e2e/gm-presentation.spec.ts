@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { PresentationMessage } from '../../src/domain/gm-presentation'
-import { gmBackup, gmStorageKey } from '../../src/domain/gm-table'
+import { gmBackup, gmStorageKey, placeParticipant } from '../../src/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 declare global {
@@ -8,9 +8,11 @@ declare global {
 }
 
 test('exibe o mapa em outra janela, separa os dados e recupera a apresentação após recarga', async ({ context, page }) => {
-  const { table, hero } = presentationFixture()
+  const { table, hero, encounter: tomb, session, creature } = presentationFixture()
   hero.color = 'indigo'
   hero.symbol = 'leaf'
+  tomb.enemies.push({ ...creature, id: 3, name: 'Patrulheiro interno' })
+  session.encounters[0] = placeParticipant(tomb, { type: 'creature', id: 3 }, 7, 3)
   await context.addInitScript(({ stored, key }) => {
     if (location.hash === '#gm' && !localStorage.getItem(key)) localStorage.setItem(key, stored)
   }, { stored: gmBackup(table, false), key: gmStorageKey })
@@ -25,13 +27,34 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(heroMarker.locator('svg.lucide-leaf')).toBeVisible()
   await expect(display.getByRole('img', { name: 'Homem de sobretudo · Em Chamas', exact: true })).toBeVisible()
   await expect(display.getByRole('img', { name: 'Marcador 5', exact: true })).toBeVisible()
+  await expect(display.getByRole('img', { name: 'Marcador 3', exact: true })).toHaveCount(0)
+  const publicPatrol = display.getByRole('img', { name: 'Marcador 6', exact: true })
+  const patrol = page.locator('.gm-marker[data-token="6"]')
+  await expect(publicPatrol).toBeVisible()
+  await patrol.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Ocultar dos jogadores' }).click()
+  await expect(publicPatrol).toHaveCount(0)
+  await patrol.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Mostrar aos jogadores' }).click()
+  await expect(publicPatrol).toBeVisible()
+  await patrol.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Duplicar marcador' }).click()
+  await expect(display.getByRole('img', { name: 'Marcador 7', exact: true })).toBeVisible()
   const aura = display.locator('.gm-public-shape-aura')
   await expect(aura).toHaveCSS('border-top-style', 'dashed')
   expect(await aura.evaluate((element) =>
     element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))).toBeCloseTo(6)
   await expect(display.locator('.gm-public-underlay')).toHaveCount(0)
   const settings = page.locator('summary[aria-label="Apresentação"]')
+  expect((await settings.boundingBox())!.height).toBeCloseTo((await open.boundingBox())!.height)
   await settings.click()
+  const boxes = await page.locator('.gm-presentation-settings-body input').evaluateAll((inputs) =>
+    inputs.map((input) => { const { left, width } = input.getBoundingClientRect(); return { left, width } }))
+  expect(boxes.length).toBeGreaterThan(1)
+  for (const { left, width } of boxes) {
+    expect(left).toBeCloseTo(boxes[0].left)
+    expect(width).toBeLessThan(24)
+  }
   await page.getByRole('checkbox', { name: 'Imagem de fundo', exact: true }).check()
   await settings.click()
   await expect(display.locator('.gm-public-underlay')).toBeVisible()
@@ -48,7 +71,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   }, channelName)
   const getMessages = () => page.evaluate(() => JSON.stringify(window.receivedGmPresentation ?? []))
   await expect.poll(getMessages).toContain('Homem de sobretudo')
-  for (const secret of ['Vampiro ancestral', 'Emboscador secreto', 'Dreno arcano', 'Túmulo secreto', 'A área esconde uma armadilha', 'Escolha secreta da protagonista',
+  for (const secret of ['Vampiro ancestral', 'Emboscador secreto', 'Patrulheiro interno', 'Dreno arcano', 'Túmulo secreto', 'A área esconde uma armadilha', 'Escolha secreta da protagonista',
     'Surge uma criatura secreta', 'Alarme secreto', 'Armadilha oculta', '"notes"', '"enemyId"', '"morale"']) {
     expect(await getMessages()).not.toContain(secret)
     await expect(display.locator('body')).not.toContainText(secret)

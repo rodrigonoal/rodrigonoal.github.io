@@ -21,7 +21,7 @@ export function presentationFixture() {
     { ...marker, id: 1, x: 1, y: 1, heroId: hero.id, kind: 'hero' },
     { ...marker, id: 2, x: 3, y: 2, enemyId: creature.id, kind: 'enemy', name: creature.name,
       publication: { visible: true, name: 'Homem de sobretudo', showConditions: true } },
-    { ...marker, id: 3, x: 4, y: 3, enemyId: 2, kind: 'enemy', name: 'Emboscador secreto' },
+    { ...marker, id: 3, x: 4, y: 3, enemyId: 2, kind: 'enemy', name: 'Emboscador secreto', publication: { visible: false } },
     { ...marker, id: 4, x: 4, y: 2, name: 'Armadilha oculta' },
     { ...marker, id: 5, x: 5, y: 3, name: 'Chave secreta', publication: { visible: true } },
   ]
