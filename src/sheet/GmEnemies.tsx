@@ -6,12 +6,15 @@ import { titleCase } from '../catalog/editorial-names'
 import { actionType, creatureVariants, gmCreatureById, gmCreatures } from '../catalog/gm-creatures'
 import type { GmCreature } from '../catalog/gm-creatures'
 import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy } from '../domain/gm-table'
-import type { EncounterEdit, GmEncounter, GmEnemy } from '../domain/gm-table'
+import type { EncounterEdit, GmCondition, GmEncounter, GmEnemy } from '../domain/gm-table'
 import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
 import { contains } from './controls'
+import { GmCounters } from './GmCounters'
 import { MechanicalText } from './MechanicalText'
-import { GmAppearance, GmAvatar, GmConditions, GmPresence, GmResource } from './GmParticipants'
+import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
+import { GmAppearance, GmAvatar, GmConditions, GmHpAdjust, GmPresence, GmResource } from './GmParticipants'
+import { GmActedButton, GmRoster } from './GmRoster'
 import { eligibleBestiaryCreature } from '../domain/player-creatures'
 import { creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
@@ -83,9 +86,11 @@ export function GmVariantSelect({ profile, value, onChange }: { profile: GmCreat
   </label>
 }
 
-export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMorale, npc = false }: {
+export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMorale, npc = false, inspectorHost,
+  inspectorOpen, onActedChange }: {
   encounter: GmEncounter; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void; onPlace: (id: number) => void
   onMorale: () => void; npc?: boolean
+  inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -99,6 +104,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const [profileId, setProfileId] = useState('')
   const [variant, setVariant] = useState(0)
   const [shown, setShown] = useState(20)
+  const integrated = inspectorHost !== undefined
   const matches = gmCreatures.filter((entry) => contains(`${entry.name} ${entry.original} ${entry.type}`, query)
     && (!profileType || entry.type.split(/[ ()]+/).includes(profileType)) && (!hd || entry.hd === Number(hd))
     && (!profileUse || eligibleBestiaryCreature(entry, profileUse)))
@@ -115,7 +121,8 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const activeHp = optional('hp') ?? editing?.hp ?? maxHp
     const item: GmEnemy = { ...editing, id, name, maxHp, hp: Math.max(0, Math.min(activeHp, maxHp)), kind: npc ? 'npc' : 'enemy',
       armor: optional('armor'), morale: optional('morale'), attacks: String(data.get('attacks')), notes: String(data.get('notes')),
-      color: data.get('color') as GmEnemy['color'], symbol: data.get('symbol') as GmEnemy['symbol'], conditions: editing?.conditions ?? [] }
+      color: data.get('color') as GmEnemy['color'], symbol: data.get('symbol') as GmEnemy['symbol'], conditions: editing?.conditions ?? [],
+      group: String(data.get('group') ?? '').trim() || undefined }
     edit((current) => editing ? patchGmEnemy(current, id, () => item) : { ...current, enemies: [...current.enemies, item] }, true,
       editing ? t('Edição de criatura', 'Creature edit') : t('Nova criatura', 'New creature'))
     onSelect(id)
@@ -144,78 +151,129 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   }
   const full = encounter.enemies.length >= gmLimits.enemies
   const entries = encounter.enemies.filter((enemy) => (enemy.kind === 'npc') === npc)
+  const participant = entries.find(({ id }) => id === selected)
   const heading = npc ? 'gm-npcs-heading' : 'gm-enemies-heading'
+  const placement = (enemy: GmEnemy) => encounter.tokens.some(({ enemyId }) => enemyId === enemy.id)
+  const conditions = (enemy: GmEnemy) => (values: GmCondition[]) =>
+    edit((current) => patchGmEnemy(current, enemy.id, (item) => ({ ...item, conditions: values })), true, t('Estado de criatura', 'Creature condition'))
+  const resource = (enemy: GmEnemy) => <GmResource value={enemy.hp} max={enemy.maxHp}
+    change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
+  const facts = (enemy: GmEnemy, className = 'gm-enemy-stats') => {
+    const creature = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
+    return <dl className={className}>
+      {creature && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
+      <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
+      <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
+    </dl>
+  }
+  const avatar = (enemy: GmEnemy) => <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')}
+    symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />
+  const remove = (enemy: GmEnemy) => {
+    edit((current) => ({
+      ...current,
+      enemies: current.enemies.filter(({ id }) => id !== enemy.id),
+      tokens: current.tokens.filter(({ enemyId }) => enemyId !== enemy.id),
+      acted: current.acted && { ...current.acted, enemyIds: current.acted.enemyIds.filter((id) => id !== enemy.id) },
+    }), true, t('Remoção de criatura', 'Creature removal'))
+    onSelect(undefined)
+  }
+  const move = (id: number, neighbor?: number) => {
+    if (neighbor === undefined) return
+    edit((current) => {
+      const enemy = current.enemies.find((item) => item.id === id)
+      const other = current.enemies.find((item) => item.id === neighbor)
+      if (!enemy || !other) return current
+      return { ...current, enemies: current.enemies.map((item) => item.id === id ? other : item.id === neighbor ? enemy : item) }
+    }, true, t('Ordem dos participantes', 'Participant order'))
+  }
+  const enemyDetails = (enemy: GmEnemy) => {
+    const hasMarker = placement(enemy)
+    const members = entries.filter((item) => (item.group ?? '') === (enemy.group ?? ''))
+    const index = members.findIndex(({ id }) => id === enemy.id)
+    return <div key={enemy.id} className="gm-enemy-detail">
+      {integrated && <>
+        <div className="gm-inspector-identity">
+          {avatar(enemy)}
+          <div className="gm-inspector-name">
+            <h3>{enemy.name}</h3>
+            <p className="quiet">{npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy')}{enemy.group && ` · ${enemy.group}`}</p>
+          </div>
+          <GmPresence placed={hasMarker} />
+        </div>
+        <div className="gm-inspector-resources">
+          <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span>{resource(enemy)}</div>
+        </div>
+        {facts(enemy, 'gm-inspector-stats')}
+        <div className="gm-inspector-conditions"><GmConditions values={enemy.conditions} add change={conditions(enemy)} /></div>
+      </>}
+      <GmHpAdjust onChange={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true,
+        delta < 0 ? t('Dano de criatura', 'Creature damage') : t('Cura de criatura', 'Creature healing'))} />
+      <GmCreatureActions profileId={enemy.profileId} manual={enemy.attacks} />
+      {enemy.notes && <p className="gm-preline">{enemy.notes}</p>}
+      {integrated && <GmCounters counters={enemy.counters} compact onChange={(apply) => edit((current) =>
+        patchGmEnemy(current, enemy.id, (item) => ({ ...item, counters: apply(item.counters ?? []) })), true, t('Contador de criatura', 'Creature counter'))} />}
+      <div className="gm-actions-row">
+        <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
+          onClick={() => onPlace(enemy.id)}>{hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>
+        <button className="icon-action" type="button" aria-label={npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')} onClick={() => {
+          setEditing(enemy); setDialog('custom')
+        }}><PencilLine size={17} aria-hidden="true" /></button>
+      </div>
+      <details className="gm-creature-actions"><summary>{t('Duplicar criatura', 'Duplicate creature')}</summary>
+        <div className="gm-actions-row">
+          <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, false)}>{t('Copiar estado atual', 'Copy current state')}</button>
+          {enemy.profileId && <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, true)}>{t('Copiar perfil original', 'Copy original profile')}</button>}
+        </div>
+      </details>
+      {integrated ? <details className="gm-creature-actions"><summary>{t('Gerenciar participante', 'Manage participant')}</summary>
+        <div className="gm-actions-row">
+          <button type="button" className="text-button" disabled={index <= 0} onClick={() => move(enemy.id, members[index - 1]?.id)}>{t('Mover para cima', 'Move up')}</button>
+          <button type="button" className="text-button" disabled={index < 0 || index >= members.length - 1}
+            onClick={() => move(enemy.id, members[index + 1]?.id)}>{t('Mover para baixo', 'Move down')}</button>
+          <button type="button" className="text-button" onClick={() => remove(enemy)}>{npc ? t('Retirar NPC', 'Remove NPC') : t('Retirar inimigo', 'Remove enemy')}</button>
+        </div>
+      </details> : <button type="button" className="text-button" onClick={() => remove(enemy)}>{npc ? t('Retirar NPC', 'Remove NPC') : t('Retirar inimigo', 'Remove enemy')}</button>}
+    </div>
+  }
   return <section className="gm-panel" aria-labelledby={heading}>
     <div className="gm-panel-heading"><h2 id={heading}><Users size={18} aria-hidden="true" />{npc ? t('NPCs e aliados', 'NPCs and allies') : t('Inimigos', 'Enemies')}</h2>
-      <button className="gm-button" type="button" disabled={full} onClick={() => setDialog('custom')}>
-        <Plus size={15} aria-hidden="true" />{npc ? t('NPC', 'NPC') : t('Novo', 'New')}</button>
+      <button className="gm-button gm-add-participant" type="button" disabled={full} onClick={() => setDialog('custom')}
+        aria-label={npc ? 'NPC' : t('Novo', 'New')} title={npc ? t('Adicionar NPC', 'Add NPC') : t('Adicionar inimigo', 'Add enemy')}>
+        <Plus size={15} aria-hidden="true" /><span>{npc ? 'NPC' : t('Novo', 'New')}</span></button>
       {!npc && <button className="gm-button" type="button" disabled={full} onClick={() => {
         setQuery(''); setHd(''); setProfileType(''); setProfileUse(''); setProfileId(''); setShown(20); setDialog('bestiary')
       }}><BookOpen size={15} aria-hidden="true" />{t('Bestiário', 'Bestiary')}</button>}
     </div>
     {entries.length === 0 && <p className="quiet">{npc ? t('Nenhum NPC neste encontro.', 'No NPCs in this encounter.') : t('Nenhum inimigo neste encontro.', 'No enemies in this encounter.')}</p>}
-    <div className="gm-enemies-list gm-participant-list">{entries.map((enemy) => {
+    <GmRoster items={entries} selected={selected} placed={placement} render={(enemy) => {
       const active = selected === enemy.id
-      const hasMarker = encounter.tokens.some(({ enemyId }) => enemyId === enemy.id)
-      const profile = enemy.profileId && gmCreatureById.get(enemy.profileId)
-      return <article className="gm-enemy" key={enemy.id} data-participant={`creature-${enemy.id}`} data-selected={active} data-defeated={enemy.hp === 0} aria-label={enemy.name}>
-        <div className="gm-enemy-header">
-          <button type="button" className="gm-enemy-title" aria-expanded={active} onClick={() => onSelect(active ? undefined : enemy.id)}>
-            <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')} symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />{enemy.name}</button>
-          <GmPresence placed={hasMarker} />
-          <GmResource value={enemy.hp} max={enemy.maxHp} change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
-        </div>
-        <div className="gm-hp-track" aria-hidden="true"><span style={{ width: `${100 * enemy.hp / enemy.maxHp}%` }} /></div>
-        <dl className="gm-enemy-stats">
-          {profile && <div><dt>{t('DV', 'HD')}</dt><dd>{profile.hd}</dd></div>}
-          <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
-          <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
-        </dl>
-        <GmConditions values={enemy.conditions} add={active} change={(conditions) => edit((current) => patchGmEnemy(current, enemy.id,
-          (item) => ({ ...item, conditions })), true, t('Estado de criatura', 'Creature condition'))} />
-        {active && <div className="gm-enemy-detail">
-          <form className="gm-hp-form" onSubmit={(event) => {
-            event.preventDefault()
-            const form = event.currentTarget
-            const amount = Number(new FormData(form).get('amount'))
-            const submit = (event.nativeEvent as SubmitEvent).submitter
-            const sign = submit?.getAttribute('value') === 'heal' ? 1 : -1
-            edit((current) => changeEnemyHp(current, enemy.id, amount * sign), true, sign < 0 ? t('Dano de criatura', 'Creature damage') : t('Cura de criatura', 'Creature healing'))
-            form.reset()
-          }}>
-            <label className="field">{t('PV a ajustar', 'HP to adjust')}<input name="amount" type="number" defaultValue="1"
-              min="1" max={gmLimits.number} required /></label>
-            <button className="gm-button" type="submit" value="damage">{t('Dano', 'Damage')}</button>
-            <button className="gm-button" type="submit" value="heal">{t('Cura', 'Heal')}</button>
-          </form>
-          <GmCreatureActions profileId={enemy.profileId} manual={enemy.attacks} />
-          {enemy.notes && <p className="gm-preline">{enemy.notes}</p>}
-          <div className="gm-actions-row">
-            <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
-              onClick={() => onPlace(enemy.id)}>{hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>
-            <button className="icon-action" type="button" aria-label={t('Editar inimigo', 'Edit enemy')} onClick={() => {
-              setEditing(enemy); setDialog('custom')
-            }}><PencilLine size={17} aria-hidden="true" /></button>
-            <button className="text-button" type="button" onClick={() => {
-              edit((current) => ({ ...current, enemies: current.enemies.filter(({ id }) => id !== enemy.id),
-                tokens: current.tokens.filter(({ enemyId }) => enemyId !== enemy.id) }), true)
-              onSelect(undefined)
-            }}>{t('Retirar inimigo', 'Remove enemy')}</button>
+      return <article className="gm-enemy" key={enemy.id} data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
+        data-selected={active} data-defeated={enemy.hp === 0} aria-label={enemy.name}>
+        <div className="gm-roster-card-heading">
+          <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
+            aria-expanded={active && (!integrated || inspectorOpen === true)} onClick={() => onSelect(!integrated && active ? undefined : enemy.id)}>
+            {avatar(enemy)}{enemy.name}</button>
+          <div className="gm-roster-card-status">
+            <GmPresence placed={placement(enemy)} />
+            {onActedChange && <GmActedButton acted={encounter.acted?.enemyIds.includes(enemy.id) ?? false} onToggle={() => onActedChange(enemy.id)} />}
           </div>
-          <details className="gm-creature-actions"><summary>{t('Duplicar criatura', 'Duplicate creature')}</summary>
-            <div className="gm-actions-row">
-              <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, false)}>{t('Copiar estado atual', 'Copy current state')}</button>
-              {profile && <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, true)}>{t('Copiar perfil original', 'Copy original profile')}</button>}
-            </div>
-          </details>
-        </div>}
+        </div>
+        {resource(enemy)}
+        <div className="gm-hp-track" aria-hidden="true"><span style={{ width: `${100 * enemy.hp / enemy.maxHp}%` }} /></div>
+        {facts(enemy)}
+        <GmConditions values={enemy.conditions} add={!integrated && active} change={conditions(enemy)} />
+        {!integrated && active && enemyDetails(enemy)}
       </article>
-    })}</div>
+    }} />
+    {integrated && inspectorOpen && participant && participantDetails(inspectorHost, enemyDetails(participant), `creature-${participant.id}`)}
     {dialog === 'custom' && <PlayDialog title={npc ? editing ? t('Editar NPC', 'Edit NPC') : t('Novo NPC', 'New NPC')
       : editing ? t('Editar inimigo', 'Edit enemy') : t('Novo inimigo', 'New enemy')} open wide onClose={close}
       footer={<button className="button" type="submit" form={formId}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-form" id={formId} onSubmit={addCustom}>
-        <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={editing?.name} /></label>
+        <div className="gm-fields">
+          <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={editing?.name} /></label>
+          <label className="field">{t('Grupo', 'Group')}<input name="group" maxLength={gmLimits.name} defaultValue={editing?.group} /></label>
+        </div>
         <div className="gm-fields">
           <label className="field">{t('PV máximos', 'Max HP')}<input name="maxHp" required type="number" min="1"
             max={gmLimits.number} defaultValue={editing?.maxHp ?? 4} /></label>

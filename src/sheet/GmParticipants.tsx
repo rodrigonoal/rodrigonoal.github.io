@@ -1,28 +1,41 @@
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Archive, DoorOpen, Flag, Gem, Grid2X2, MapPin, Minus, Package, Plus, Shield, Skull, Star, Swords, UserRound } from 'lucide-react'
+import { Archive, Axe, Clover, Compass, DoorOpen, Feather, Flag, Flame, Gem, Grid2X2, Leaf, MapPin, MapPinOff,
+  Minus, Moon, Mountain, Package, PawPrint, Pickaxe, Plus, Shield, Skull, Sparkles, Star, Sun, Swords, UserRound } from 'lucide-react'
 import { statusRules } from '../catalog/status'
 import { characterName } from '../catalog/character-names'
 import { deriveCharacter } from '../domain/character'
-import { linkedToken, gmLimits, tokenColors, tokenSymbols } from '../domain/gm-table'
+import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '../domain/gm-table'
 import type { GmCondition, GmEncounter, GmHero, GmLink } from '../domain/gm-table'
 import { currentResources } from '../domain/sheet-tracking'
 import { maxBackupBytes, readCharacterBackup } from '../export/backup'
 import type { ImportedCharacter } from '../export/backup'
 import { loadDraft } from './draft'
 import { kilometersPerTravelUnit } from './distance'
+import { GmCounters } from './GmCounters'
+import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
+import { GmActedButton, GmRoster } from './GmRoster'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
+import './gm-marker-palette.css'
 
 export const colorNames = { green: ['Verde', 'Green'], red: ['Vermelho', 'Red'], blue: ['Azul', 'Blue'], purple: ['Roxo', 'Purple'],
-  amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'] } as const
+  amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'], teal: ['Verde-petróleo', 'Teal'], rose: ['Rosa-escuro', 'Dark rose'],
+  copper: ['Cobre', 'Copper'], olive: ['Verde-oliva', 'Olive'], gold: ['Dourado', 'Gold'], cyan: ['Azul-ciano', 'Cyan'],
+  walnut: ['Castanho', 'Walnut'], navy: ['Azul-marinho', 'Navy'], fuchsia: ['Fúcsia', 'Fuchsia'], steel: ['Cinza-aço', 'Steel gray'],
+  indigo: ['Índigo', 'Indigo'], berry: ['Vinho', 'Berry'],
+} as const satisfies Record<GmHero['color'], readonly [string, string]>
 export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escudo', 'Shield'], sword: ['Espadas', 'Swords'], skull: ['Crânio', 'Skull'],
   star: ['Estrela', 'Star'], person: ['Pessoa', 'Person'], box: ['Caixa', 'Box'], flag: ['Bandeira', 'Flag'], gem: ['Gema', 'Gem'],
-  wall: ['Parede', 'Wall'], door: ['Porta', 'Door'] } as const
+  wall: ['Parede', 'Wall'], door: ['Porta', 'Door'], compass: ['Bússola', 'Compass'], pickaxe: ['Picareta', 'Pickaxe'],
+  leaf: ['Folha', 'Leaf'], clover: ['Trevo', 'Clover'], flame: ['Chama', 'Flame'], moon: ['Lua', 'Moon'], axe: ['Machado', 'Axe'],
+  feather: ['Pena', 'Feather'], mountain: ['Montanha', 'Mountain'], paw: ['Pata', 'Paw'], sparkles: ['Faíscas', 'Sparkles'], sun: ['Sol', 'Sun'],
+} as const satisfies Record<GmHero['symbol'], readonly [string, string]>
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(([first]) => first).join('').toLocaleUpperCase()
 export const markerIcons = { initials: null, shield: Shield, sword: Swords, skull: Skull, star: Star, person: UserRound,
-  box: Package, flag: Flag, gem: Gem, wall: Grid2X2, door: DoorOpen }
+  box: Package, flag: Flag, gem: Gem, wall: Grid2X2, door: DoorOpen, compass: Compass, pickaxe: Pickaxe, leaf: Leaf,
+  clover: Clover, flame: Flame, moon: Moon, axe: Axe, feather: Feather, mountain: Mountain, paw: PawPrint, sparkles: Sparkles, sun: Sun }
 export const heroLabel = (hero: GmHero, roster: GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
 
@@ -47,8 +60,9 @@ export function GmAppearance({ entry }: { entry?: { color?: GmHero['color']; sym
 export function GmPresence({ placed }: { placed: boolean }) {
   const t = useT()
   const label = placed ? t('No mapa', 'On the map') : t('Fora do mapa', 'Off the map')
+  const Icon = placed ? MapPin : MapPinOff
   return <HelperText text={label}><span className="gm-presence" data-placed={placed} role="img" tabIndex={0} aria-label={label}>
-    <MapPin size={14} aria-hidden="true" />
+    <Icon size={14} aria-hidden="true" />
   </span></HelperText>
 }
 
@@ -63,6 +77,23 @@ export function GmResource({ value, max, change, mana = false }: { value: number
       aria-label={mana ? t('Aumentar Mana em 1', 'Increase Mana by 1') : t('Aumentar PV em 1', 'Increase HP by 1')}>
       <Plus size={15} aria-hidden="true" /></button>
   </div>
+}
+
+export function GmHpAdjust({ onChange }: { onChange: (delta: number) => void }) {
+  const t = useT()
+  return <form className="gm-hp-form" onSubmit={(event) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const amount = Number(new FormData(form).get('amount'))
+    const submit = (event.nativeEvent as SubmitEvent).submitter
+    onChange(submit?.getAttribute('value') === 'heal' ? amount : -amount)
+    form.reset()
+  }}>
+    <label className="field">{t('PV a ajustar', 'HP to adjust')}<input name="amount" type="number" defaultValue="1"
+      min="1" max={gmLimits.number} required /></label>
+    <button className="gm-button" type="submit" value="damage">{t('Dano', 'Damage')}</button>
+    <button className="gm-button" type="submit" value="heal">{t('Cura', 'Heal')}</button>
+  </form>
 }
 
 export function GmConditions({ values, change, add }: { values: GmCondition[]; change: (values: GmCondition[]) => void; add?: boolean }) {
@@ -91,7 +122,7 @@ export function GmConditions({ values, change, add }: { values: GmCondition[]; c
 type HeroDraft = Omit<GmHero, 'id'>
 const emptyHero: HeroDraft = { name: '', ancestry: '', heroClass: '', notes: '', archived: false, hp: null, maxHp: null,
   mana: null, maxMana: null, armor: null, level: null, speed: null, travelSpeed: null,
-  saves: { fortitude: null, reflex: null, will: null }, conditions: [], color: 'blue', symbol: 'initials' }
+  saves: { fortitude: null, reflex: null, will: null }, conditions: [], ...gmHeroAppearance() }
 const optionalNumber = (form: FormData, key: string) => form.get(key) === '' ? null : Number(form.get(key))
 
 function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
@@ -102,10 +133,13 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
   </label>
 }
 
-export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove }: {
+export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
+  inspectorOpen, onActedChange, onMove }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
+  inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
+  onMove?: (id: number, neighborId: number) => void
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -117,13 +151,14 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const [showArchived, setShowArchived] = useState(false)
   const [error, setError] = useState(false)
   const readId = useRef(0)
+  const integrated = inspectorHost !== undefined
   const open = (draft: HeroDraft, id?: number) => { readId.current++; setError(false); setDialog({ draft, id, revision: 0 }) }
   const close = () => { readId.current++; setDialog(undefined) }
   const fromCharacter = ({ state, character }: ImportedCharacter) => {
     const resources = currentResources(character, state.tracking)
     setError(false)
     setDialog((current) => current && ({ revision: current.revision + 1, draft: {
-      ...emptyHero, name: state.name.trim().slice(0, gmLimits.name),
+      ...emptyHero, ...gmHeroAppearance(character.heroClass?.id, character.ancestry?.id), name: state.name.trim().slice(0, gmLimits.name),
       ancestry: character.ancestry ? characterName(character.ancestry, state.gender, english) : '',
       heroClass: character.heroClass ? characterName(character.heroClass, state.gender, english) : '',
       maxHp: resources.maxHp, hp: resources.hp, armor: character.gear.armorRating, level: character.level,
@@ -166,7 +201,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       ancestry: String(form.get('ancestry')).trim(),
       heroClass: String(form.get('heroClass')).trim(), color: form.get('color') as GmHero['color'], symbol: form.get('symbol') as GmHero['symbol'],
       saves: { fortitude: optionalNumber(form, 'fortitude'), reflex: optionalNumber(form, 'reflex'), will: optionalNumber(form, 'will') },
-      notes: String(form.get('notes')) }, dialog.id)
+      notes: String(form.get('notes')), group: String(form.get('group') ?? '').trim() || undefined }, dialog.id)
     close()
   }
   const stepResource = (id: number, key: 'hp' | 'mana', maxKey: 'maxHp' | 'maxMana', delta: number) => change(id, (hero) => {
@@ -176,61 +211,123 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const next = Math.min(max, Math.max(0, value + delta))
     return next === value ? hero : { ...hero, [key]: next }
   }, key === 'mana' ? t('Mana de protagonista', 'Hero Mana') : t('PV de protagonista', 'Hero HP'))
+  const visibleHeroes = heroes.filter((hero) => !hero.archived || showArchived || encounter.heroIds.includes(hero.id))
+  const participant = heroes.find((hero) => hero.id === selected)
+  const placement = (hero: GmHero) => !!linkedToken(encounter, { type: 'hero', id: hero.id })
+  const conditions = (hero: GmHero) => (values: GmCondition[]) =>
+    change(hero.id, (item) => ({ ...item, conditions: values }), t('Estado de protagonista', 'Hero condition'))
+  const heroResources = (hero: GmHero) => <>
+    {hero.hp !== null && hero.maxHp !== null && <div className="gm-hero-resource">
+      <span>{t('PV', 'HP')}</span><GmResource value={hero.hp} max={hero.maxHp}
+        change={(delta) => stepResource(hero.id, 'hp', 'maxHp', delta)} />
+    </div>}
+    {hero.mana != null && hero.maxMana != null && hero.maxMana > 0 && <div className="gm-hero-resource gm-hero-mana">
+      <span>Mana</span><GmResource value={hero.mana} max={hero.maxMana} mana
+        change={(delta) => stepResource(hero.id, 'mana', 'maxMana', delta)} />
+    </div>}
+  </>
+  const heroDetails = (hero: GmHero) => {
+    const present = encounter.heroIds.includes(hero.id)
+    const placed = placement(hero)
+    const journeySpeed = hero.travelSpeed == null ? null : distance(hero.travelSpeed, 'km')
+    const identity = [hero.ancestry, hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
+      .filter(Boolean).join(' · ')
+    const members = visibleHeroes.filter((item) => (item.group ?? '') === (hero.group ?? ''))
+    const index = members.findIndex(({ id }) => id === hero.id)
+    const previous = index < 0 ? undefined : members[index - 1]
+    const next = index < 0 ? undefined : members[index + 1]
+    const participation = <button type="button" className="gm-button" onClick={() => toggle(hero.id)}>
+      {present ? t('Retirar do encontro', 'Remove from encounter') : t('Incluir no encontro', 'Include in encounter')}
+    </button>
+    return <div key={hero.id} className="gm-enemy-detail">
+      {integrated && <>
+        <div className="gm-inspector-identity">
+          <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />
+          <div className="gm-inspector-name">
+            <h3>{heroLabel(hero, heroes)}</h3>
+            {identity && <p className="quiet">{identity}</p>}
+          </div>
+          <GmPresence placed={placed} />
+        </div>
+        <div className="gm-inspector-resources">{heroResources(hero)}</div>
+      </>}
+      {!integrated && identity && <p className="quiet">{identity}</p>}
+      <dl className={integrated ? 'gm-inspector-stats' : 'gm-enemy-stats'}>
+        {([
+          [t('Armadura', 'Armor'), hero.armor], [t('Fortitude', 'Endure'), hero.saves.fortitude],
+          [t('Reflexos', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
+          [t('Combate', 'Combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
+          [t('Jornada', 'Travel'), journeySpeed],
+        ] as const).map(([name, value]) => value != null && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>
+      {integrated && <div className="gm-inspector-conditions"><GmConditions values={hero.conditions} add change={conditions(hero)} /></div>}
+      <div className="gm-actions-row">
+        {(!present || !integrated) && participation}
+        {present && (!placed || integrated) && <button type="button" className="gm-button" onClick={() => place({ type: 'hero', id: hero.id })}>
+          <Flag size={14} aria-hidden="true" />{placed ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>}
+      </div>
+      {integrated && hero.hp !== null && hero.maxHp !== null && <details className="gm-creature-actions">
+        <summary>{t('Dano e cura', 'Damage and healing')}</summary>
+        <GmHpAdjust onChange={(delta) => stepResource(hero.id, 'hp', 'maxHp', delta)} />
+      </details>}
+      {integrated && <GmCounters counters={hero.counters} compact onChange={(apply) =>
+        change(hero.id, (item) => ({ ...item, counters: apply(item.counters ?? []) }), t('Contador de protagonista', 'Hero counter'))} />}
+      {hero.notes && <p className="gm-preline">{hero.notes}</p>}
+      <details className="gm-creature-actions" open={!integrated || undefined}>
+        <summary>{t('Gerenciar protagonista', 'Manage hero')}</summary>
+        <div className="gm-actions-row">
+          <button type="button" className="text-button" onClick={() => open(hero, hero.id)}>{t('Editar', 'Edit')}</button>
+          <button type="button" className="text-button" onClick={() => change(hero.id, (item) => ({ ...item, archived: !item.archived }), t('Arquivo de protagonista', 'Hero archive'))}>
+            {hero.archived ? t('Reativar', 'Restore') : t('Arquivar', 'Archive')}</button>
+          {integrated && present && participation}
+          {onMove && <>
+            <button type="button" className="text-button" disabled={!previous}
+              onClick={() => { if (previous) onMove(hero.id, previous.id) }}>{t('Mover para cima', 'Move up')}</button>
+            <button type="button" className="text-button" disabled={!next}
+              onClick={() => { if (next) onMove(hero.id, next.id) }}>{t('Mover para baixo', 'Move down')}</button>
+          </>}
+          <button type="button" className="text-button" onClick={() => setConfirm(hero)}>{t('Excluir cadastro', 'Delete record')}</button>
+        </div>
+      </details>
+    </div>
+  }
   const draft = dialog?.draft
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading">
     <div className="gm-panel-heading"><h2 id="gm-heroes-heading"><UserRound size={18} aria-hidden="true" />{t('Protagonistas', 'Heroes')}</h2>
-      <button className="gm-button" type="button" disabled={heroes.length >= gmLimits.heroes} onClick={() => open(emptyHero)}>
-        <Plus size={15} aria-hidden="true" />{t('Protagonista', 'Hero')}</button>
+      <button className="gm-button gm-add-participant" type="button" disabled={heroes.length >= gmLimits.heroes} onClick={() => open(emptyHero)}
+        aria-label={t('Protagonista', 'Hero')} title={t('Adicionar protagonista', 'Add hero')}>
+        <Plus size={15} aria-hidden="true" /><span>{t('Protagonista', 'Hero')}</span></button>
     </div>
     {heroes.length === 0 && <p className="quiet">{t('Nenhum protagonista cadastrado.', 'No heroes registered.')}</p>}
-    <div className="gm-participant-list">{heroes.filter((hero) => !hero.archived || showArchived || encounter.heroIds.includes(hero.id)).map((hero) => {
+    <GmRoster items={visibleHeroes} selected={selected} placed={placement} render={(hero) => {
       const label = heroLabel(hero, heroes)
       const present = encounter.heroIds.includes(hero.id)
-      const placed = !!linkedToken(encounter, { type: 'hero', id: hero.id })
+      const placed = placement(hero)
       const active = selected === hero.id
       const { mana, maxMana } = hero
       const caster = maxMana != null && maxMana > 0 && mana != null
       const journeySpeed = hero.travelSpeed == null ? undefined : distance(hero.travelSpeed, 'km')
-      return <article className="gm-enemy" key={hero.id} aria-label={label} data-participant={`hero-${hero.id}`} data-selected={active} data-defeated={hero.hp === 0}>
-        <div className="gm-hero-header" data-caster={caster}>
-          <div className="gm-hero-name">
-            <button className="gm-enemy-title" type="button" onClick={() => select(hero.id)} aria-expanded={active}>
-              <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />{label}</button>
+      return <article className="gm-enemy" key={hero.id} aria-label={label} data-participant={`hero-${hero.id}`}
+        data-roster-id={hero.id} data-selected={active} data-defeated={hero.hp === 0}>
+        <div className="gm-roster-card-heading">
+          <button className="gm-enemy-title" type="button" onClick={() => select(hero.id)}
+            aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
+            <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />{label}</button>
+          <div className="gm-roster-card-status">
             <GmPresence placed={placed} />
+            {present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false} onToggle={() => onActedChange(hero.id)} />}
           </div>
-          {hero.hp !== null && hero.maxHp !== null && <div className="gm-hero-resource">
-            <span>{t('PV', 'HP')}</span><GmResource value={hero.hp} max={hero.maxHp} change={(delta) => stepResource(hero.id, 'hp', 'maxHp', delta)} />
-          </div>}
-          {caster && <div className="gm-hero-resource gm-hero-mana">
-            <span>Mana</span><GmResource value={mana} max={maxMana} mana change={(delta) => stepResource(hero.id, 'mana', 'maxMana', delta)} />
-          </div>}
+        </div>
+        <div className="gm-hero-resources" data-caster={caster}>
+          {heroResources(hero)}
           {travelMap && journeySpeed && <p className="gm-hero-travel">{t('Velocidade de Jornada', 'Travel speed')} <strong>{journeySpeed}</strong></p>}
         </div>
-        <GmConditions values={hero.conditions} add={active} change={(conditions) => change(hero.id, (item) => ({ ...item, conditions }), t('Estado de protagonista', 'Hero condition'))} />
-        {active && <div className="gm-enemy-detail">
-          {(hero.ancestry || hero.heroClass || hero.level) && <p className="quiet">{[hero.ancestry, hero.heroClass,
-            hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`)].filter(Boolean).join(' · ')}</p>}
-          <dl className="gm-enemy-stats">
-            {([
-              [t('Armadura', 'Armor'), hero.armor], [t('Fortitude', 'Endure'), hero.saves.fortitude],
-              [t('Reflexos', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
-              [t('Combate', 'Combat'), !travelMap && hero.speed !== null ? distance(hero.speed, 'm') : null],
-              [t('Jornada', 'Travel'), !travelMap ? journeySpeed : null],
-            ] as const).map(([name, value]) => value != null && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-          </dl>
-          {hero.notes && <p className="gm-preline">{hero.notes}</p>}
-          <div className="gm-actions-row">
-            <button type="button" className="gm-button" onClick={() => toggle(hero.id)}>{present ? t('Retirar do encontro', 'Remove from encounter') : t('Incluir no encontro', 'Include in encounter')}</button>
-            {present && !placed && <button type="button" className="gm-button" onClick={() => place({ type: 'hero', id: hero.id })}>
-              <Flag size={14} aria-hidden="true" />{t('Colocar no mapa', 'Place on map')}</button>}
-            <button type="button" className="text-button" onClick={() => open(hero, hero.id)}>{t('Editar', 'Edit')}</button>
-            <button type="button" className="text-button" onClick={() => change(hero.id, (item) => ({ ...item, archived: !item.archived }), t('Arquivo de protagonista', 'Hero archive'))}>
-              {hero.archived ? t('Reativar', 'Restore') : t('Arquivar', 'Archive')}</button>
-            <button type="button" className="text-button" onClick={() => setConfirm(hero)}>{t('Excluir cadastro', 'Delete record')}</button>
-          </div>
-        </div>}
+        {integrated && hero.armor !== null && <dl className="gm-enemy-stats"><div><dt>{t('Armadura', 'Armor')}</dt><dd>{hero.armor}</dd></div></dl>}
+        <GmConditions values={hero.conditions} add={!integrated && active} change={conditions(hero)} />
+        {!integrated && active && heroDetails(hero)}
       </article>
-    })}</div>
+    }} />
+    {integrated && inspectorOpen && participant && participantDetails(inspectorHost, heroDetails(participant), `hero-${participant.id}`)}
     {heroes.some(({ archived }) => archived) && <button type="button" className="text-button gm-archive" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}><Archive size={14} aria-hidden="true" /> {t('Arquivados', 'Archived')}</button>}
     {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open onClose={() => setConfirm(undefined)} footer={
@@ -253,6 +350,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             <label className="field">{t('Ancestralidade', 'Ancestry')}<input name="ancestry" maxLength={gmLimits.name} defaultValue={draft.ancestry} /></label>
             <label className="field">{t('Classe', 'Class')}<input name="heroClass" maxLength={gmLimits.name} defaultValue={draft.heroClass} /></label>
             <HeroNumberField name="level" label={t('Nível', 'Level')} value={draft.level} min={1} />
+            <label className="field">{t('Grupo', 'Group')}<input name="group" maxLength={gmLimits.name} defaultValue={draft.group} /></label>
           </div>
           <fieldset>
             <legend>{t('Recursos', 'Resources')}</legend>

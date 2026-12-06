@@ -654,7 +654,7 @@ export default function App() {
           </PlayDialog>}
         </>}
     </main>
-    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller />}
+    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller historyEnabled={!!(gmView || gmLibrary)} />}
     <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)} wide
       footer={<div className="creation-confirm-actions">
         <Button onClick={() => setConfirmCreation(false)}>{t('Continuar editando', 'Keep editing')}</Button>

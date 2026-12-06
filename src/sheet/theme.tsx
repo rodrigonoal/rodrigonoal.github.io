@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import CssBaseline from '@mui/material/CssBaseline'
 import GlobalStyles from '@mui/material/GlobalStyles'
@@ -89,13 +90,18 @@ function makeTheme(mode: ColorMode) {
   })
 }
 
-const theme = makeTheme('light')
-const colors = globalColors('light')
+const themes = { light: makeTheme('light'), dark: makeTheme('dark') }
+const colors = { light: globalColors('light'), dark: globalColors('dark') }
 
-export function SheetTheme({ children }: { children: ReactNode }) {
-  return <ThemeProvider theme={theme}>
+export function SheetTheme({ children, mode = 'light' }: { children: ReactNode; mode?: ColorMode }) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.colorMode = mode
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paletteByMode[mode].background)
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode)
+  }, [mode])
+  return <ThemeProvider theme={themes[mode]}>
     <CssBaseline />
-    <GlobalStyles styles={{ ':root': { ...colors, colorScheme: 'light' } }} />
+    <GlobalStyles styles={{ ':root': { ...colors[mode], colorScheme: mode, background: paletteByMode[mode].background } }} />
     {children}
   </ThemeProvider>
 }

@@ -1,0 +1,135 @@
+.gm-map-navigation {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .55rem;
+  background: var(--recess);
+  border-radius: .28rem;
+}
+.gm-map-camera { display: flex; align-items: center; gap: .2rem; padding: .18rem .25rem; }
+.gm-map-camera .gm-map-zoom-level { min-width: 3.25rem; padding-inline: .35rem; font-variant-numeric: tabular-nums; }
+.gm-map-camera .gm-button { min-height: 2rem; }
+.gm-map-camera output { cursor: inherit; }
+.gm-map-label-options > div, .gm-marker-publication { display: grid; gap: .35rem; }
+.gm-map-label-options > div { padding: .3rem .1rem; }
+.gm-map-label-options summary, .gm-marker-publication summary, .gm-saved-areas > summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+.gm-map-check { display: flex; align-items: center; gap: .45rem; color: var(--ink); }
+.gm-map-check input[type='checkbox'], .gm-underlay-form .gm-inline-check input[type='checkbox'] {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.gm-underlay-form .gm-inline-check { white-space: nowrap; }
+.gm-underlay-form .gm-inline-check input[type='color'] { flex: none; inline-size: 2.5rem; block-size: 1.65rem; }
+.gm-underlay-form .gm-inline-check:has(input[type='range']) { flex: 1 1 13rem; }
+.gm-underlay-form .gm-inline-check input[type='range'] { flex: 1 1 auto; min-inline-size: 4rem; accent-color: var(--accent); }
+.gm-marker-publication { padding: .6rem; border: 1px solid var(--rule); border-radius: .28rem; }
+.gm-marker-publication[open] > summary { margin-bottom: .35rem; }
+.gm-marker-publication > :is(label, div) { margin-top: .35rem; }
+
+.gm-map-panel .gm-grid:not([data-has-underlay='true'])::before { --grid-line: var(--gm-line-color, var(--border)); }
+.gm-map-panel .gm-grid:not([data-has-underlay='true']) > .gm-hex-lines path { stroke: var(--gm-line-color, var(--border)); }
+.gm-grid[data-dense='true'] { --gm-caption-limit: calc(var(--gm-cell) * 2.8); }
+
+.gm-grid .gm-marker[data-scenery='door'] { background: #6a4828; border-color: #b89361; }
+.gm-grid .gm-marker[data-scenery='wall'] { background: #645646; }
+.gm-grid .gm-marker[data-shape='circle'] { border-radius: 50%; }
+.gm-grid .gm-marker[data-shape='square'] { border-radius: .15rem; }
+.gm-grid .gm-marker[data-shape='diamond'] { background: transparent; border-color: transparent; isolation: isolate; }
+.gm-grid .gm-marker[data-shape='diamond']::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: var(--marker-tone, #514334);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.gm-grid .gm-marker[data-color='ink'] { --marker-tone: #514334; }
+.gm-grid .gm-marker[data-kind='enemy'][data-color='red'] { --marker-tone: #2b202c; }
+.gm-grid .gm-marker[data-kind='enemy']:not([data-shape='diamond'], [data-scenery]) {
+  border-color: #f5e5d6;
+  box-shadow: 0 0 0 1px #21171c;
+}
+.gm-grid .gm-marker[data-primary='true'] { z-index: 4; }
+.gm-grid .gm-marker[aria-pressed='true']:not([data-primary='true']) { outline-style: dashed; }
+.gm-grid .gm-marker[data-zero-hp='true'] { border-width: 2px; border-style: dashed; }
+.gm-grid .gm-marker > b { font-size: min(1.35rem, calc(var(--gm-cell) * .44)); }
+.gm-grid[data-dense] .gm-marker > .gm-marker-caption {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - .2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: var(--gm-caption-limit, 8rem);
+  padding: .1rem .25rem;
+  border: 1px solid var(--border);
+  border-radius: .18rem;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: .73rem;
+  line-height: 1.15;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.gm-grid[data-dense='false'] .gm-marker[data-caption='true'] > .gm-marker-caption,
+.gm-grid[data-dense] .gm-marker[data-primary='true'] > .gm-marker-caption { display: block; }
+.gm-grid[data-dense] .gm-marker[data-caption-row='last'] > .gm-marker-caption { top: auto; bottom: calc(100% - .2rem); }
+.gm-grid[data-dense] .gm-marker[data-caption-column='first'] > .gm-marker-caption { left: 0; transform: none; }
+.gm-grid[data-dense] .gm-marker[data-caption-column='last'] > .gm-marker-caption { left: auto; right: 0; transform: none; }
+.gm-grid .gm-zero-hp, .gm-grid .gm-map-conditions {
+  position: absolute;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: .4rem;
+  padding-inline: .22rem;
+  font-size: .7rem;
+  line-height: 1.3;
+}
+.gm-zero-hp { top: -.25rem; left: -.2rem; }
+.gm-map-conditions { bottom: .1rem; right: -.2rem; }
+.gm-grid .gm-marker > .gm-hidden-marker { position: absolute; top: .08rem; right: .08rem; width: .68rem; }
+.gm-grid[data-dense] .gm-marker > .gm-marker-health {
+  position: absolute;
+  display: block;
+  inset-inline: .15rem;
+  bottom: .05rem;
+  height: .22rem;
+  width: auto;
+  background: #262019;
+  border-radius: .2rem;
+}
+.gm-marker-health > i { display: block; height: 100%; background: #d3dd9d; }
+
+.gm-selection-box {
+  position: absolute;
+  z-index: 5;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+}
+.gm-saved-areas { border-top: 1px solid var(--rule); margin-block: .4rem; padding-block: .25rem; }
+.gm-saved-areas ul { margin: .35rem 0 0; padding: 0; list-style: none; }
+.gm-saved-areas li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .3rem .65rem;
+  padding: .35rem .45rem;
+  border-top: 1px solid var(--rule);
+}
+.gm-saved-areas li[data-moving='true'] { background: var(--selection); box-shadow: inset 3px 0 var(--accent); }
+.gm-saved-areas small { color: var(--muted); }
+.gm-map-row-actions { display: flex; flex-wrap: wrap; gap: .2rem .55rem; }
+.gm-spatial-note { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+
+@media (pointer: coarse) {
+  .gm-map-navigation .gm-button { min-width: 2.45rem; min-height: 2.45rem; }
+  .gm-map-panel .gm-marker-tools .icon-action { min-width: 2.5rem; min-height: 2.5rem; }
+}

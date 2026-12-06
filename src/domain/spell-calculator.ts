@@ -24,6 +24,15 @@ export const deliveryIncrement = {
   touch: undefined,
 } satisfies Record<DeliveryId, { base: number; step: number; cost: number } | undefined>
 
+export function spellDeliveryDimensions(delivery: DeliveryId, deliverySteps: number, lineWidthSteps: number, lineHeightSteps: number) {
+  const increment = deliveryIncrement[delivery]
+  return {
+    size: increment && increment.base + increment.step * deliverySteps,
+    width: delivery === 'line' ? 5 + 5 * lineWidthSteps : undefined,
+    height: delivery === 'line' ? 10 + 5 * lineHeightSteps : undefined,
+  }
+}
+
 export type SpellEstimate = {
   spellId: string
   delivery: DeliveryId
@@ -185,10 +194,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   })
   if (!cast || delayed && !prep) return
 
-  const increment = deliveryIncrement[delivery]
-  const size = increment && increment.base + increment.step * deliverySteps
-  const width = delivery === 'line' ? 5 + 5 * lineWidthSteps : undefined
-  const height = delivery === 'line' ? 10 + 5 * lineHeightSteps : undefined
+  const { size, width, height } = spellDeliveryDimensions(delivery, deliverySteps, lineWidthSteps, lineHeightSteps)
   if (![size, width, height].every((value) => value === undefined || nonnegativeInteger(value))
     || damage && !nonnegativeInteger(1 + damageSteps)) return
   const prohibitingConditions = (['berserk', 'incapacitated', 'paralyzed', 'unconscious'] as const)

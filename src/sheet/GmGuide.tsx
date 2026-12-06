@@ -79,8 +79,9 @@ function CreatureText({ entry, addCreature }: { entry: GmCreature; addCreature: 
   </div>
 }
 
-export function GmLookup({ addCreature, initialQuery, initialEntry, notice, autoFocus }: {
+export function GmLookup({ addCreature, initialQuery, initialEntry, notice, autoFocus, favorites }: {
   addCreature: AddCreature; initialQuery?: string; initialEntry?: string; notice?: string; autoFocus?: boolean
+  favorites?: Parameters<typeof ReferenceLookup>[0]['favorites']
 }) {
   const t = useT()
   const language = useLanguage()
@@ -104,7 +105,7 @@ export function GmLookup({ addCreature, initialQuery, initialEntry, notice, auto
   ], [language, index, addCreature])
   return <>
     {notice && <p className="gm-notice" role="status">{notice}</p>}
-    <ReferenceLookup extra={entries} initialQuery={initialQuery} initialEntry={initialEntry} includePlayerCreatures={false} autoFocus={autoFocus} />
+    <ReferenceLookup extra={entries} initialQuery={initialQuery} initialEntry={initialEntry} includePlayerCreatures={false} autoFocus={autoFocus} favorites={favorites} />
   </>
 }
 

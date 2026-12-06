@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
+import { Star } from 'lucide-react'
 import { ancestries, classes, perks } from '../catalog/people'
 import { creatureProfiles } from '../catalog/creature-profiles'
 import { characterName } from '../catalog/character-names'
@@ -80,8 +81,9 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
   ]
 }
 
-export default function ReferenceLookup({ gender = 'masculine', extra, initialQuery = '', initialEntry, includePlayerCreatures = true, autoFocus = true }: {
+export default function ReferenceLookup({ gender = 'masculine', extra, initialQuery = '', initialEntry, includePlayerCreatures = true, autoFocus = true, favorites }: {
   gender?: CharacterGender; extra?: LookupEntry[]; initialQuery?: string; initialEntry?: string; includePlayerCreatures?: boolean; autoFocus?: boolean
+  favorites?: { ids: readonly string[]; limit: number; toggle: (id: string) => void }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -107,7 +109,14 @@ export default function ReferenceLookup({ gender = 'masculine', extra, initialQu
     <Button onClick={() => { setReadingId(undefined); requestAnimationFrame(() => search.current?.focus()) }}>
       {t('Voltar à busca', 'Back to search')}
     </Button>
-    <h3 ref={heading} tabIndex={-1}>{reading.title}</h3>
+    <div className="lookup-detail-heading">
+      <h3 ref={heading} tabIndex={-1}>{reading.title}</h3>
+      {favorites && extra?.some(({ id }) => id === reading.id) && <button className="icon-action" type="button"
+        aria-label={t('Favoritar consulta', 'Favorite reference')} aria-pressed={favorites.ids.includes(reading.id)}
+        disabled={!favorites.ids.includes(reading.id) && favorites.ids.length >= favorites.limit} onClick={() => favorites.toggle(reading.id)}>
+        <Star size={18} fill={favorites.ids.includes(reading.id) ? 'currentColor' : 'none'} aria-hidden="true" />
+      </button>}
+    </div>
     {reading.content()}
   </div>
 

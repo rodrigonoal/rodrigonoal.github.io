@@ -1,0 +1,12 @@
+:is(.gm-board, .gm-public-map) [data-color='teal'] { --marker-tone: #166a5c; }
+:is(.gm-board, .gm-public-map) [data-color='rose'] { --marker-tone: #a03953; }
+:is(.gm-board, .gm-public-map) [data-color='copper'] { --marker-tone: #a04e29; }
+:is(.gm-board, .gm-public-map) [data-color='olive'] { --marker-tone: #545f26; }
+:is(.gm-board, .gm-public-map) [data-color='gold'] { --marker-tone: #746018; }
+:is(.gm-board, .gm-public-map) [data-color='cyan'] { --marker-tone: #176680; }
+:is(.gm-board, .gm-public-map) [data-color='walnut'] { --marker-tone: #6c4735; }
+:is(.gm-board, .gm-public-map) [data-color='navy'] { --marker-tone: #283a66; }
+:is(.gm-board, .gm-public-map) [data-color='fuchsia'] { --marker-tone: #922d82; }
+:is(.gm-board, .gm-public-map) [data-color='steel'] { --marker-tone: #4b5969; }
+:is(.gm-board, .gm-public-map) [data-color='indigo'] { --marker-tone: #493b91; }
+:is(.gm-board, .gm-public-map) [data-color='berry'] { --marker-tone: #83395f; }

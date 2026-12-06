@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, initialGmTable, moveGmToken, readGmBackup } from '../src/domain/gm-table'
+import { ancestries, classes } from '../src/catalog/people'
+import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, readGmBackup } from '../src/domain/gm-table'
 import type { GmHero, GmToken } from '../src/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmHexDistance } from '../src/domain/gm-grid'
+import { gmHistoryEntry } from '../src/domain/gm-history'
 
 const marker: GmToken = { id: 1, heroId: 1, name: '', kind: 'hero', color: 'blue', symbol: 'initials', x: 1, y: 1 }
 const hero: GmHero = { id: 1, name: 'Lia', ancestry: '', heroClass: '', notes: '', archived: false,
   hp: 4, maxHp: 8, armor: 0, speed: 10, level: null, saves: { fortitude: null, reflex: 12, will: null },
   conditions: ['burning'], color: 'purple', symbol: 'shield' }
+const raster = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg=='
+
+it('atribui uma cor distinta a cada classe e um símbolo distinto a cada ancestralidade', () => {
+  expect(new Set(classes.map(({ id }) => gmHeroAppearance(id).color)).size).toBe(classes.length)
+  expect(new Set(ancestries.map(({ id }) => gmHeroAppearance(undefined, id).symbol)).size).toBe(ancestries.length)
+  expect(gmHeroAppearance('wizard', 'elf')).toEqual({ color: 'indigo', symbol: 'leaf' })
+  expect(gmHeroAppearance()).toEqual({ color: 'blue', symbol: 'initials' })
+})
 
 describe('Backup da Mesa do Mestre', () => {
   it('migra a mesa da versão 1 sem apagar posições, PV ou detalhes do encontro', () => {
@@ -49,7 +59,7 @@ describe('Backup da Mesa do Mestre', () => {
   it('preserva a imagem ajustada na preparação e valida o formato e as coordenadas do backup', () => {
     const table = initialGmTable()
     const encounter = currentGmEncounter(currentGmSession(table))
-    const underlay = { src: 'data:image/png;base64,ABCD', width: 12, height: 9, x: -1.5, y: .25, scale: 125 }
+    const underlay = { src: raster, width: 12, height: 9, x: -1.5, y: .25, scale: 125 }
     encounter.underlay = underlay
     encounter.prepared = encounterSnapshot(encounter)
     encounter.underlay = undefined
@@ -70,6 +80,26 @@ describe('Backup da Mesa do Mestre', () => {
     table.heroes[0].mana = 6
     expect(readGmBackup(gmBackup(table))).toBeUndefined()
   })
+
+  it('exporta um mapa reutilizado uma vez e valida referências antes de carregar', () => {
+    const table = initialGmTable()
+    const encounter = currentGmEncounter(currentGmSession(table))
+    const id = 'a'.repeat(64)
+    table.mapLibrary = [{ id, name: 'Cisterna', src: raster }]
+    table.favorites = ['conduzir-inimigos']
+    encounter.underlay = { src: raster, assetId: id, width: 12, height: 9, x: 0, y: 0, scale: 100, locked: true }
+    encounter.prepared = encounterSnapshot(encounter)
+
+    const portable = gmBackup(table)
+    expect(portable.split(raster)).toHaveLength(2)
+    expect(readGmBackup(portable)).toEqual(table)
+    const stored = gmStoredTable(table)
+    expect(stored).not.toContain(raster)
+    expect(gmStoredImageIds(stored)).toEqual([id])
+    expect(readGmBackup(stored)).toBeUndefined()
+    expect(readGmBackup(stored, new Map([[id, raster]]))).toEqual(table)
+    expect(readGmBackup(portable.replace(`"assetId": "${id}"`, `"assetId": "${'b'.repeat(64)}"`))).toBeUndefined()
+  })
 })
 
 it('projeta e seleciona hexes em linhas alternadas, medindo os seis vizinhos como um passo', () => {
@@ -79,4 +109,18 @@ it('projeta e seleciona hexes em linhas alternadas, medindo os seis vizinhos com
   for (const cell of neighbors) expect(gmHexDistance(center, cell)).toBe(1)
   expect(gmHexDistance({ x: 0, y: 0 }, { x: 2, y: 1 })).toBe(3)
   expect(gmCellAt({ x: 0, y: 0 }, true).x).toBeLessThan(0)
+})
+
+it('desfaz e refaz campos do encontro sem voltar as notas ou outro encontro', () => {
+  const before = initialGmTable()
+  before.sessions[0].encounters.push({ ...before.sessions[0].encounters[0], id: 2, name: 'Pátio' })
+  const after = structuredClone(before)
+  after.sessions[0].encounters[0].columns = 20
+  const history = gmHistoryEntry('1:1', 'Largura', before, after)
+  const current = structuredClone(after)
+  current.sessions[0].encounters[0].notes = 'Porta trancada.'
+  current.sessions[0].encounters[1].columns = 14
+  const undone = history.undo(current)
+  expect(undone.sessions[0].encounters.map(({ columns, notes }) => [columns, notes])).toEqual([[12, 'Porta trancada.'], [14, '']])
+  expect(history.redo(undone)).toEqual(current)
 })

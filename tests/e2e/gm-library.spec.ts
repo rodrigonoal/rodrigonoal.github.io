@@ -13,7 +13,7 @@ test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async
 
   const started = Date.now()
   const guide = page.locator('#gm-guia')
-  await expect(page.getByText('Preparação salva.', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Preparação salva.', { exact: true })).toBeHidden()
   await guide.getByLabel('Buscar regras').fill('evento liga ruinosa')
   await expect(guide.getByRole('link', { name: /Eventos da Liga Ruinosa/i }).first()).toBeVisible()
   expect(Date.now() - started).toBeLessThan(10_000)

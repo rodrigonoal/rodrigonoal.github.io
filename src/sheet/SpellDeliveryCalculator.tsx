@@ -6,7 +6,7 @@ import type { Character } from '../domain/character'
 import { castingOptions, deliveryIds, estimateSpell, spellForCalculator } from '../domain/spell-calculator'
 import type { CastingResources, DeliveryId, SpellMode } from '../domain/spell-calculator'
 import { QuantityField, SelectField } from './controls'
-import { formatDistance } from './distance'
+import { feetPerSquare, formatDistance, formatGridDistance } from './distance'
 import { displayName, useLanguage, useT } from './language'
 import { ResourceEditor } from './PlayResources'
 import { SpellText } from './SpellText'
@@ -122,19 +122,24 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
     sphere: t(`Raio · +${distance(step)}`, `Radius · +${distance(step)}`),
     touch: '', glyph: '', imbue: '',
   }
-  const sizeText = quote?.size === undefined ? undefined : {
+  const sizeText = quote?.size === undefined && (delivery !== 'glyph' || !quote) ? undefined : {
     aura: t('Raio', 'Radius'),
     sphere: t('Raio', 'Radius'),
     cone: t('Comprimento', 'Length'),
     cube: t('Cubos', 'Cubes'),
     line: t('Comprimento × largura × altura', 'Length × width × height'),
     remote: t('Alvos', 'Targets'),
-    touch: '', glyph: '', imbue: '',
+    touch: '', glyph: t('Lado', 'Side'), imbue: '',
   }[delivery]
-  const sizeValue = quote?.size === undefined ? undefined : delivery === 'cube' || delivery === 'remote' ? quote.size
-    : delivery === 'line' && quote.width !== undefined && quote.height !== undefined
-      ? [quote.size, quote.width, quote.height].map(distance).join(' × ')
-      : distance(quote.size)
+  let sizeValue: string | number | undefined
+  if (quote && delivery === 'glyph') sizeValue = formatGridDistance(feetPerSquare, english)
+  else if (quote?.size !== undefined) {
+    if (delivery === 'cube') sizeValue = t(`${quote.size} · ${distance(feetPerSquare)} de lado`, `${quote.size} · ${distance(feetPerSquare)} per side`)
+    else if (delivery === 'remote') sizeValue = quote.size
+    else if (delivery === 'line' && quote.width !== undefined && quote.height !== undefined) {
+      sizeValue = [quote.size, quote.width, quote.height].map((feet) => formatDistance(feet, english, true)).join(' × ')
+    } else sizeValue = formatGridDistance(quote.size, english)
+  }
   const stages = [quote?.prep, quote?.cast]
   const warning = stages.some((cost) => cost?.exceedsLimit)
     ? t('Excede o limite por conjuração.', 'Exceeds the casting limit.')

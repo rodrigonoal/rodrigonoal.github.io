@@ -72,6 +72,9 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 .quick-dice-die-controls .quick-dice-explosion { justify-self: end; inline-size: 2rem; }
 .quick-dice-range { display: flex; flex-wrap: wrap; gap: .25rem .4rem; margin-block-start: .2rem; color: var(--muted); font-size: .83rem; }
 .quick-dice-range label { display: flex; align-items: center; gap: .3rem; }
+.quick-dice-history { border-block-start: 1px solid var(--rule); padding-block-start: .35rem; }
+.quick-dice-history ol { margin: .25rem 0 0; padding-inline-start: 1.15rem; max-block-size: min(7rem, 20dvh);
+  overflow: auto; overscroll-behavior: contain; }
 .quick-dice-range select {
   min-block-size: 1.85rem;
   inline-size: auto;

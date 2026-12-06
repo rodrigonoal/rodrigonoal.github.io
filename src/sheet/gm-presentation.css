@@ -1,0 +1,166 @@
+.gm-presentation-admin { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.gm-presentation-admin > .warning { flex-basis: 100%; margin: 0; }
+.gm-presentation-short-label { display: none; }
+.gm-presentation-settings { position: relative; }
+.gm-presentation-settings summary { cursor: pointer; list-style: none; }
+.gm-presentation-settings summary::-webkit-details-marker { display: none; }
+.gm-presentation-settings-body {
+  position: absolute;
+  z-index: 8;
+  inset-inline-end: 0;
+  top: calc(100% + .35rem);
+  display: grid;
+  width: max-content;
+  max-width: 90vw;
+  gap: .45rem;
+  padding: .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: var(--paper);
+  box-shadow: 0 6px 18px #24190f22;
+}
+.gm-presentation-settings-body label { display: flex; align-items: center; gap: .45rem; }
+@media (max-width: 30rem) {
+  .gm-presentation-label { display: none; }
+  .gm-presentation-short-label { display: inline; }
+  .gm-presentation-settings-body {
+    position: fixed;
+    inset-inline: 1rem auto;
+    top: auto;
+    max-width: calc(100vw - 2rem);
+    margin-block-start: .35rem;
+  }
+}
+
+.gm-presentation {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  color: var(--ink);
+  background: var(--ground, #eae2d4);
+  overflow: hidden;
+}
+.gm-public-viewport { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.gm-public-viewport[data-follow='false'] { cursor: grab; }
+.gm-public-viewport[data-follow='false']:active { cursor: grabbing; }
+.gm-public-viewport:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gm-public-stage {
+  display: grid;
+  place-items: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 1.25rem 1.25rem 3rem;
+  box-sizing: border-box;
+}
+.gm-public-map {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: var(--paper, #f8f2e7);
+  outline: 1px solid var(--rule, #b6a48d);
+  box-shadow: 0 .45rem 1.5rem #281c131c;
+  user-select: none;
+}
+.gm-public-underlay, .gm-public-grid, .gm-public-marker { position: absolute; pointer-events: none; }
+.gm-public-underlay { max-width: none; }
+.gm-public-grid { inset: 0; color: var(--rule, #b6a48d); }
+.gm-public-grid[data-hex='false'] {
+  background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size: var(--gm-cell) var(--gm-cell);
+}
+.gm-public-grid > .gm-hex-lines { position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%; }
+.gm-public-grid > .gm-hex-lines path { fill: none; stroke: currentColor; stroke-width: 1; }
+.gm-public-map [data-color='green'] { --gm-public-color: #376448; }
+.gm-public-map [data-color='red'] { --gm-public-color: #934142; }
+.gm-public-map [data-color='blue'] { --gm-public-color: #385e86; }
+.gm-public-map [data-color='purple'] { --gm-public-color: #744f88; }
+.gm-public-map [data-color='amber'] { --gm-public-color: #876630; }
+.gm-public-map [data-color='ink'] { --gm-public-color: #4b453d; }
+.gm-public-marker { display: grid; justify-items: center; align-content: center; }
+.gm-public-marker-icon {
+  position: absolute;
+  inset: 12% 15% 13%;
+  display: grid;
+  place-items: center;
+  min-width: 10px;
+  min-height: 10px;
+  border: 1px solid #fff9ee;
+  border-radius: 28%;
+  color: #fffaf0;
+  background: var(--gm-public-color, var(--marker-tone, #4b453d));
+  box-shadow: 0 1px .25rem #24190f85;
+  font: 700 clamp(.65rem, calc(var(--gm-cell) * .34), 1.65rem) / 1 var(--sans, system-ui);
+}
+.gm-public-marker[data-kind='hero'] .gm-public-marker-icon { border-radius: 50%; }
+.gm-public-marker[data-kind='object'] .gm-public-marker-icon { border-radius: 12%; }
+.gm-public-marker[data-shape='circle'] .gm-public-marker-icon { border-radius: 50%; }
+.gm-public-marker[data-shape='square'] .gm-public-marker-icon { border-radius: 12%; }
+.gm-public-marker[data-shape='diamond'] .gm-public-marker-icon { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gm-public-marker-icon > svg { width: 56%; height: 56%; }
+.gm-public-health {
+  position: absolute;
+  bottom: .1rem;
+  inset-inline: .17rem;
+  height: max(2px, calc(var(--gm-cell) * .06));
+  border: 1px solid #fff9ee;
+  border-radius: .4rem;
+  background: #312820;
+  overflow: hidden;
+}
+.gm-public-health > span { display: block; height: 100%; background: #b7d48e; }
+.gm-public-marker-label {
+  position: absolute;
+  z-index: 1;
+  top: 84%;
+  padding: .1em .45em;
+  border-radius: .18rem;
+  color: #fffaf0;
+  background: #272017eb;
+  font: 650 clamp(.62rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
+  text-align: center;
+  white-space: nowrap;
+}
+.gm-public-marker-label small { display: block; font-size: .85em; }
+.gm-public-marker[data-start='true'] .gm-public-marker-label { left: 0; }
+.gm-public-marker[data-end='true'] .gm-public-marker-label { right: 0; }
+.gm-public-marker[data-bottom='true'] .gm-public-marker-label { top: auto; bottom: 84%; }
+.gm-public-controls, .gm-public-clocks, .gm-public-status {
+  position: absolute;
+  z-index: 2;
+  padding: .3rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--paper);
+  box-shadow: 0 .12rem .45rem #24190f26;
+}
+.gm-public-controls { inset-block-end: .65rem; inset-inline-end: .65rem; display: flex; align-items: center; gap: .2rem; }
+.gm-public-controls output { min-width: 3.1ch; text-align: center; font-variant-numeric: tabular-nums; }
+.gm-public-controls button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid transparent;
+  border-radius: .25rem;
+  background: transparent;
+  cursor: pointer;
+}
+.gm-public-controls button:hover:not(:disabled) { border-color: var(--rule); background: var(--recess); }
+.gm-public-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gm-public-controls button:disabled { opacity: .46; cursor: default; }
+.gm-public-clocks {
+  inset: .65rem auto auto .65rem;
+  display: grid;
+  gap: .4rem;
+  max-width: min(15rem, 55vw);
+  padding: .5rem .65rem;
+}
+.gm-public-clocks > div { display: grid; gap: .15rem; overflow-wrap: anywhere; }
+.gm-public-clocks progress { width: 100%; accent-color: var(--accent); }
+.gm-public-status { inset-block-end: .8rem; inset-inline-start: .65rem; margin: 0; color: var(--muted); font-size: .875rem; }
+.gm-public-empty { align-self: center; justify-self: center; color: var(--muted); }
