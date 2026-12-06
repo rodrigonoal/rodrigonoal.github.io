@@ -12,7 +12,8 @@ import { feetPerSquare, formatGridDistance } from './distance'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
 import { HelperText } from './HelperText'
-import { heroLabel, initials, markerIcons as icons, colorNames as colors, symbolNames as symbols } from './GmParticipants'
+import { heroLabel, colorNames as colors, symbolNames as symbols } from './GmParticipants'
+import { initials, markerIcons as icons } from './gm-marker-icons'
 import { GmMapUnderlayDialog, GmMapUnderlayImage } from './GmMapUnderlay'
 import { GmHexLines } from './GmHexLines'
 import { gmHasDirection, gmMapCells as cells, gmMarkerFits, gmMarkerStart, gmTranslateMarkers, gmTranslatePoint } from './gm-map-geometry'
@@ -24,7 +25,7 @@ import './gm-map-tools.css'
 const kinds = { hero: ['Herói', 'Hero'], enemy: ['Inimigo', 'Enemy'], npc: ['NPC', 'NPC'], object: ['Objeto', 'Object'] } as const
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 type MarkerDraft = Omit<GmToken, 'id' | 'x' | 'y'>
-type Drag = { pointer: number; id: number; startX: number; startY: number; from: Square; tokens: GmToken[]; moved: boolean }
+type Drag = { pointer: number; id: number; startX: number; startY: number; from: Square; tokens: GmToken[]; moved: boolean; lastCell?: Square }
 type Square = { x: number; y: number }
 type MarkerPosition = Pick<GmToken, 'id' | 'x' | 'y'>
 type GroupSelection = { anchor: number; ids: number[] }
@@ -201,7 +202,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (!current || current.pointer !== event.pointerId) return
     current.moved ||= Math.hypot(event.clientX - current.startX, event.clientY - current.startY) >= 5
     if (!current.moved) return
-    setPreview(gmTranslateMarkers(encounter, current.tokens, current.from, cellAt(event), hex))
+    const cell = cellAt(event)
+    if (!gmHasDirection(current.lastCell ?? current.from, cell)) return
+    current.lastCell = cell
+    setPreview(gmTranslateMarkers(encounter, current.tokens, current.from, cell, hex))
   }
   const endDrag = (event: PointerEvent<HTMLButtonElement>, cancelled = false) => {
     const current = drag.current
@@ -213,8 +217,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (!selectedIds.has(current.id)) choose(current.id)
     move(current.tokens, current.from, cellAt(event))
   }
-  const availableEnemies = encounter.enemies.filter(({ id }) =>
-    !encounter.tokens.some((token) => token.enemyId === id && token.id !== editor?.token))
+  const markerEditorOpen = editor !== undefined
+  const editedMarker = editor?.token
+  const availableEnemies = useMemo(() => {
+    if (!markerEditorOpen) return []
+    const placed = new Set(encounter.tokens.filter((token) => token.id !== editedMarker).map((token) => token.enemyId))
+    return encounter.enemies.filter(({ id }) => !placed.has(id))
+  }, [encounter.enemies, encounter.tokens, markerEditorOpen, editedMarker])
   const editDraft = (patch: Partial<MarkerDraft>) => setEditor((current) => current && ({ ...current, draft: { ...current.draft, ...patch } }))
   const editPublication = (patch: NonNullable<MarkerDraft['publication']>) => setEditor((current) => current && ({
     ...current, draft: { ...current.draft, publication: { ...current.draft.publication, ...patch } },
@@ -886,7 +895,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             <option value="diamond">{t('Losango', 'Diamond')}</option>
           </select></label>
         </div>
-        {editor.draft.kind === 'object' && <div className="gm-fields">
+        {(!hex || editor.draft.kind === 'object') && <div className="gm-fields">
           {(['width', 'height'] as const).map((dimension) => <label className="field" key={dimension}>{dimension === 'width' ? t('Largura em células', 'Width in cells') : t('Altura em células', 'Height in cells')}
             <input type="number" min="1" max={gmLimits.maxGrid} required value={editor.draft[dimension] ?? 1}
               onChange={(event) => editDraft({ [dimension]: Number(event.currentTarget.value) || 1 })} /></label>)}

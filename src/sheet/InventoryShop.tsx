@@ -8,7 +8,7 @@ import { itemCatalog, itemKey, metalById, needsSlotRuling, outsideInventory, pur
 import { planInventoryPurchase } from '../domain/sheet-inventory'
 import { currentResources } from '../domain/sheet-tracking'
 import { contains, QuantityField, SelectField } from './controls'
-import { EquipmentReference } from './EquipmentReference'
+import { EquipmentReference, groupedSlotLabel } from './EquipmentReference'
 import { formatTravelDistance } from './distance'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
@@ -93,9 +93,11 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
         const price = total !== null && Number.isSafeInteger(total) && Number.isSafeInteger(purchase.quantity)
           && purchase.quantity >= 1 ? money(total, english) : null
         const slots = item.transport ?? (outsideInventory(item) ? null : item.slots)
-        const metadata = [categoryLabels[shopCategory(item)], slots === null ? null : t(
-          `${slots} ${slots === 1 ? 'espaço' : 'espaços'}`, `${slots} ${slots === 1 ? 'slot' : 'slots'}`,
-        ), item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
+        const slotLabel = slots === null ? null : slots === 0
+          ? groupedSlotLabel(t)
+          : t(`${slots} ${slots === 1 ? 'espaço' : 'espaços'}`, `${slots} ${slots === 1 ? 'slot' : 'slots'}`)
+        const metadata = [categoryLabels[shopCategory(item)], slotLabel,
+          item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
         return <li key={item.id}>
           <div className="inventory-shop-row">
             <button type="button" className="inventory-shop-item" aria-expanded={selected} onClick={() => {

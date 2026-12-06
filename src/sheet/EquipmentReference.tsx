@@ -1,4 +1,4 @@
-import { gearRulings, weaponProperties } from '../catalog/gear'
+import { gearRulings, inventoryRules, weaponProperties } from '../catalog/gear'
 import type { GearItem, Metal } from '../catalog/gear'
 import { gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '../catalog/gear-en'
 import { alchemyItems } from '../catalog/magic'
@@ -12,6 +12,11 @@ const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const ranges = { close: 'Close', near: 'Near', far: 'Far' }
 const grips = { '1h': 'One-handed', '2h': 'Two-handed', versatile: 'Versatile' }
 
+export function groupedSlotLabel(t: ReturnType<typeof useT>) {
+  const group = inventoryRules.zeroSlotGroup
+  return t(`1 espaço a cada ${group} unidades ou fração`, `1 slot per ${group} units, rounded up`)
+}
+
 export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Metal }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -19,7 +24,9 @@ export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Me
   const description = english ? gearDescriptionsEn[item.id] ?? item.description : item.description
   if (alchemy) return <FormulaText entry={alchemy} />
   return <div className="spell-text">
-    <p className="quiet">{item.service ? t('Serviço', 'Service') : outsideInventory(item) ? t('Fora do inventário pessoal', 'Outside personal inventory') : item.slots === null ? t('Espaços a confirmar', 'Slot cost to confirm') : `${item.slots} ${t('espaços por unidade', 'slots per unit')}`}
+    <p className="quiet">{item.service ? t('Serviço', 'Service') : outsideInventory(item) ? t('Fora do inventário pessoal', 'Outside personal inventory') : item.slots === null ? t('Espaços a confirmar', 'Slot cost to confirm')
+      : item.slots === 0 ? groupedSlotLabel(t) : t(`${item.slots} ${item.slots === 1 ? 'espaço' : 'espaços'} por unidade`,
+        `${item.slots} ${item.slots === 1 ? 'slot' : 'slots'} per unit`)}
       {item.unit && ` · ${english ? gearUnitsEn[item.unit] ?? item.unit : distanceText(item.unit, false)}`}</p>
     {description && <p><MechanicalText text={description} /></p>}
     {item.armor && <p>{t('Armadura', 'Armor')} {item.armor.rating} · {t('Força requerida', 'Might required')} {item.armor.might}.</p>}

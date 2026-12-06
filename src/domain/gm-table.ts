@@ -332,19 +332,26 @@ function archive(table: GmTable, forStorage: boolean) {
 export const gmBackup = (table: GmTable, formatted = true) => JSON.stringify(archive(table, false), null, formatted ? 2 : undefined)
 export const gmStoredTable = (table: GmTable) => JSON.stringify(archive(table, true))
 
-export function gmStoredImageIds(content: string): string[] {
-  try {
-    const value: unknown = JSON.parse(content)
-    if (!record(value) || value.format !== 'vagabond-gm-table' || value.version !== 3 || !record(value.table)) return []
-    const library = value.table.mapLibrary
-    return Array.isArray(library) && library.length <= gmLimits.maps
-      ? library.flatMap((entry) => record(entry) && assetId(entry.id) && entry.src === undefined ? [entry.id] : []) : []
-  } catch { return [] }
+export function parseGmArchive(content: string): unknown {
+  try { return JSON.parse(content) }
+  catch { return undefined }
 }
 
+export function gmArchiveImageIds(value: unknown): string[] {
+  if (!record(value) || value.format !== 'vagabond-gm-table' || value.version !== 3 || !record(value.table)) return []
+  const library = value.table.mapLibrary
+  return Array.isArray(library) && library.length <= gmLimits.maps
+    ? library.flatMap((entry) => record(entry) && assetId(entry.id) && entry.src === undefined ? [entry.id] : []) : []
+}
+
+export const gmStoredImageIds = (content: string) => gmArchiveImageIds(parseGmArchive(content))
+
 export function readGmBackup(content: string, storedImages?: ReadonlyMap<string, string>): GmTable | undefined {
+  return decodeGmArchive(parseGmArchive(content), storedImages)
+}
+
+export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<string, string>): GmTable | undefined {
   try {
-    const value: unknown = JSON.parse(content)
     if (!record(value) || value.format !== 'vagabond-gm-table' || ![1, 2, 3].includes(value.version as number) || !record(value.table)) return
     const { activeSession, heroes = [], clocks = [], notes = '', favorites } = value.table
     let { sessions } = value.table
@@ -389,5 +396,5 @@ export function readGmBackup(content: string, storedImages?: ReadonlyMap<string,
         })) }
       }) }
     }
-  } catch { /* Invalid JSON leaves the current table intact. */ }
+  } catch { /* An invalid archive leaves the current table intact. */ }
 }

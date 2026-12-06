@@ -41,6 +41,7 @@ test.describe('seletores por toque', () => {
 
 test('coloca equipamento antes de combate e identifica o estilo das classes ao escolher', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByLabel('Nome do personagem')).toBeVisible()
   const sections = await page.locator('section:is(#equipamento, #combate)').evaluateAll((nodes) => nodes.map(({ id }) => id))
   expect(sections).toEqual(['equipamento', 'combate'])
   await expect(page.getByRole('navigation', { name: 'Seções da ficha' })).toHaveCount(0)

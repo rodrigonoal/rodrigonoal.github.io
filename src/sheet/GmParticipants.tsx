@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Archive, Axe, Clover, Compass, DoorOpen, Feather, Flag, Flame, Gem, Grid2X2, Leaf, MapPin, MapPinOff,
-  Minus, Moon, Mountain, Package, PawPrint, Pickaxe, Plus, Shield, Skull, Sparkles, Star, Sun, Swords, UserRound } from 'lucide-react'
+import { Archive, Flag, MapPin, MapPinOff, Minus, Plus, UserRound } from 'lucide-react'
 import { statusRules } from '../catalog/status'
 import { characterName } from '../catalog/character-names'
 import { deriveCharacter } from '../domain/character'
@@ -15,10 +14,10 @@ import { kilometersPerTravelUnit } from './distance'
 import { GmCounters } from './GmCounters'
 import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
 import { GmActedButton, GmRoster } from './GmRoster'
+import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
-import './gm-marker-palette.css'
 
 export const colorNames = { green: ['Verde', 'Green'], red: ['Vermelho', 'Red'], blue: ['Azul', 'Blue'], purple: ['Roxo', 'Purple'],
   amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'], teal: ['Verde-petróleo', 'Teal'], rose: ['Rosa-escuro', 'Dark rose'],
@@ -32,10 +31,6 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
   leaf: ['Folha', 'Leaf'], clover: ['Trevo', 'Clover'], flame: ['Chama', 'Flame'], moon: ['Lua', 'Moon'], axe: ['Machado', 'Axe'],
   feather: ['Pena', 'Feather'], mountain: ['Montanha', 'Mountain'], paw: ['Pata', 'Paw'], sparkles: ['Faíscas', 'Sparkles'], sun: ['Sol', 'Sun'],
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
-export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(([first]) => first).join('').toLocaleUpperCase()
-export const markerIcons = { initials: null, shield: Shield, sword: Swords, skull: Skull, star: Star, person: UserRound,
-  box: Package, flag: Flag, gem: Gem, wall: Grid2X2, door: DoorOpen, compass: Compass, pickaxe: Pickaxe, leaf: Leaf,
-  clover: Clover, flame: Flame, moon: Moon, axe: Axe, feather: Feather, mountain: Mountain, paw: PawPrint, sparkles: Sparkles, sun: Sun }
 export const heroLabel = (hero: GmHero, roster: GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
 

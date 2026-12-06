@@ -1,15 +1,15 @@
-import { useId, useState } from 'react'
-import type { FormEvent } from 'react'
+import { memo, useId, useMemo, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, PencilLine, Plus, Users } from 'lucide-react'
 import { creatureActions } from '../catalog/creature-actions'
 import { titleCase } from '../catalog/editorial-names'
 import { actionType, creatureVariants, gmCreatureById, gmCreatures } from '../catalog/gm-creatures'
 import type { GmCreature } from '../catalog/gm-creatures'
 import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy } from '../domain/gm-table'
-import type { EncounterEdit, GmCondition, GmEncounter, GmEnemy } from '../domain/gm-table'
+import type { EncounterEdit, GmEncounter, GmEnemy } from '../domain/gm-table'
 import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
-import { contains } from './controls'
+import { fold } from './controls'
 import { GmCounters } from './GmCounters'
 import { MechanicalText } from './MechanicalText'
 import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
@@ -41,20 +41,78 @@ function uniqueName(enemies: GmEnemy[], name: string) {
   return instance
 }
 
+const profileSearch = gmCreatures.map((entry) => ({ entry, text: fold(`${entry.name} ${entry.original} ${entry.type}`),
+  types: entry.type.split(/[ ()]+/) }))
+const hitDiceOptions = [...new Set(gmCreatures.map(({ hd }) => hd))].sort((a, b) => a - b)
+
+function GmEnemyFacts({ enemy, onMorale, className = 'gm-enemy-stats' }: {
+  enemy: GmEnemy; onMorale: () => void; className?: string
+}) {
+  const t = useT()
+  const creature = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
+  return <dl className={className}>
+    {creature && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
+    <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
+    <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
+  </dl>
+}
+
+function GmEnemyAvatar({ enemy, npc }: { enemy: GmEnemy; npc: boolean }) {
+  return <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')}
+    symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />
+}
+
+function GmEnemyHealth({ enemy, edit }: { enemy: GmEnemy; edit: EncounterEdit }) {
+  const t = useT()
+  return <GmResource value={enemy.hp} max={enemy.maxHp}
+    change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
+}
+
+function GmEnemyConditions({ enemy, edit, add }: { enemy: GmEnemy; edit: EncounterEdit; add: boolean }) {
+  const t = useT()
+  return <GmConditions values={enemy.conditions} add={add} change={(conditions) => edit((current) =>
+    patchGmEnemy(current, enemy.id, (item) => ({ ...item, conditions })), true, t('Estado de criatura', 'Creature condition'))} />
+}
+
+const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, placed, acted, integrated, expanded, edit, onSelect, onMorale,
+  onActedChange, details }: {
+  enemy: GmEnemy; npc: boolean; active: boolean; placed: boolean; acted: boolean; integrated: boolean; expanded: boolean
+  edit: EncounterEdit; onSelect: (id?: number) => void; onMorale: () => void; onActedChange?: (id: number) => void; details?: ReactNode
+}) {
+  return <article className="gm-enemy" data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
+    data-selected={active} data-defeated={enemy.hp === 0} aria-label={enemy.name}>
+    <div className="gm-roster-card-heading">
+      <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
+        aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id)}>
+        <GmEnemyAvatar enemy={enemy} npc={npc} />{enemy.name}</button>
+      <div className="gm-roster-card-status">
+        <GmPresence placed={placed} />
+        {onActedChange && <GmActedButton acted={acted} onToggle={() => onActedChange(enemy.id)} />}
+      </div>
+    </div>
+    <GmEnemyHealth enemy={enemy} edit={edit} />
+    <div className="gm-hp-track" aria-hidden="true"><span style={{ width: `${100 * enemy.hp / enemy.maxHp}%` }} /></div>
+    <GmEnemyFacts enemy={enemy} onMorale={onMorale} />
+    <GmEnemyConditions enemy={enemy} edit={edit} add={!integrated && active} />
+    {details}
+  </article>
+})
+
 export function GmCreatureActions({ profileId, manual }: { profileId?: string; manual?: string }) {
   const t = useT()
   const language = useLanguage()
   const profile = profileId ? gmCreatureById.get(profileId) : undefined
   const rules = profile ? creatureActions[profile.id] : undefined
-  const descriptions = profile?.beast
+  const descriptions = profile?.referenceText?.[language] ?? (profile?.beast
     ? [...profile.beast.actions, ...profile.beast.abilities].map((item) => item[language])
-    : [...(rules?.actions ?? []), ...(rules?.abilities ?? [])].map((item) => `${titleCase(item[language].name)}: ${item[language].text}`)
+    : [...(rules?.actions ?? []), ...(rules?.abilities ?? [])].map((item) => `${titleCase(item[language].name)}: ${item[language].text}`))
   return <div className="gm-actions">
     {profile && <details className="gm-creature-actions">
       <summary>{t('Ações e habilidades', 'Actions and abilities')}</summary>
       <ul>{descriptions.length > 0 ? descriptions.map((description, index) => {
         const separator = description.indexOf(':')
-        return <li key={index}><strong>{description.slice(0, separator)}</strong> · <MechanicalText text={description.slice(separator + 1).trim()} /></li>
+        return <li key={index}>{separator >= 0 && <><strong>{description.slice(0, separator)}</strong> · </>}
+          <MechanicalText text={description.slice(separator + 1).trim()} /></li>
       }) : profile.attacks.map(([name, type, damage], index) => <li key={index}>
         <strong>{name}</strong> · {actionType(type, language === 'en')}{damage && ` · ${damage}`}
       </li>)}</ul>
@@ -105,9 +163,13 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const [variant, setVariant] = useState(0)
   const [shown, setShown] = useState(20)
   const integrated = inspectorHost !== undefined
-  const matches = gmCreatures.filter((entry) => contains(`${entry.name} ${entry.original} ${entry.type}`, query)
-    && (!profileType || entry.type.split(/[ ()]+/).includes(profileType)) && (!hd || entry.hd === Number(hd))
-    && (!profileUse || eligibleBestiaryCreature(entry, profileUse)))
+  const matches = useMemo(() => {
+    if (dialog !== 'bestiary') return []
+    const words = query.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold)
+    return profileSearch.filter(({ entry, text, types }) => words.every((word) => text.includes(word))
+      && (!profileType || types.includes(profileType)) && (!hd || entry.hd === Number(hd))
+      && (!profileUse || eligibleBestiaryCreature(entry, profileUse))).map(({ entry }) => entry)
+  }, [dialog, query, profileType, hd, profileUse])
   const profile = gmCreatureById.get(profileId)
   const close = () => { setDialog(undefined); setEditing(undefined) }
   const addCustom = (event: FormEvent<HTMLFormElement>) => {
@@ -153,21 +215,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const entries = encounter.enemies.filter((enemy) => (enemy.kind === 'npc') === npc)
   const participant = entries.find(({ id }) => id === selected)
   const heading = npc ? 'gm-npcs-heading' : 'gm-enemies-heading'
-  const placement = (enemy: GmEnemy) => encounter.tokens.some(({ enemyId }) => enemyId === enemy.id)
-  const conditions = (enemy: GmEnemy) => (values: GmCondition[]) =>
-    edit((current) => patchGmEnemy(current, enemy.id, (item) => ({ ...item, conditions: values })), true, t('Estado de criatura', 'Creature condition'))
-  const resource = (enemy: GmEnemy) => <GmResource value={enemy.hp} max={enemy.maxHp}
-    change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
-  const facts = (enemy: GmEnemy, className = 'gm-enemy-stats') => {
-    const creature = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
-    return <dl className={className}>
-      {creature && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
-      <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
-      <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
-    </dl>
-  }
-  const avatar = (enemy: GmEnemy) => <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')}
-    symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />
+  const placed = useMemo(() => new Set(encounter.tokens.map(({ enemyId }) => enemyId)), [encounter.tokens])
+  const acted = useMemo(() => new Set(encounter.acted?.enemyIds), [encounter.acted?.enemyIds])
+  const placement = (enemy: GmEnemy) => placed.has(enemy.id)
   const remove = (enemy: GmEnemy) => {
     edit((current) => ({
       ...current,
@@ -193,7 +243,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
         <div className="gm-inspector-identity">
-          {avatar(enemy)}
+          <GmEnemyAvatar enemy={enemy} npc={npc} />
           <div className="gm-inspector-name">
             <h3>{enemy.name}</h3>
             <p className="quiet">{npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy')}{enemy.group && ` · ${enemy.group}`}</p>
@@ -201,10 +251,10 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           <GmPresence placed={hasMarker} />
         </div>
         <div className="gm-inspector-resources">
-          <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span>{resource(enemy)}</div>
+          <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
         </div>
-        {facts(enemy, 'gm-inspector-stats')}
-        <div className="gm-inspector-conditions"><GmConditions values={enemy.conditions} add change={conditions(enemy)} /></div>
+        <GmEnemyFacts enemy={enemy} onMorale={onMorale} className="gm-inspector-stats" />
+        <div className="gm-inspector-conditions"><GmEnemyConditions enemy={enemy} edit={edit} add /></div>
       </>}
       <GmHpAdjust onChange={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true,
         delta < 0 ? t('Dano de criatura', 'Creature damage') : t('Cura de criatura', 'Creature healing'))} />
@@ -247,23 +297,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     {entries.length === 0 && <p className="quiet">{npc ? t('Nenhum NPC neste encontro.', 'No NPCs in this encounter.') : t('Nenhum inimigo neste encontro.', 'No enemies in this encounter.')}</p>}
     <GmRoster items={entries} selected={selected} placed={placement} render={(enemy) => {
       const active = selected === enemy.id
-      return <article className="gm-enemy" key={enemy.id} data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
-        data-selected={active} data-defeated={enemy.hp === 0} aria-label={enemy.name}>
-        <div className="gm-roster-card-heading">
-          <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
-            aria-expanded={active && (!integrated || inspectorOpen === true)} onClick={() => onSelect(!integrated && active ? undefined : enemy.id)}>
-            {avatar(enemy)}{enemy.name}</button>
-          <div className="gm-roster-card-status">
-            <GmPresence placed={placement(enemy)} />
-            {onActedChange && <GmActedButton acted={encounter.acted?.enemyIds.includes(enemy.id) ?? false} onToggle={() => onActedChange(enemy.id)} />}
-          </div>
-        </div>
-        {resource(enemy)}
-        <div className="gm-hp-track" aria-hidden="true"><span style={{ width: `${100 * enemy.hp / enemy.maxHp}%` }} /></div>
-        {facts(enemy)}
-        <GmConditions values={enemy.conditions} add={!integrated && active} change={conditions(enemy)} />
-        {!integrated && active && enemyDetails(enemy)}
-      </article>
+      return <GmEnemyCard key={enemy.id} enemy={enemy} npc={npc} active={active} placed={placement(enemy)} acted={acted.has(enemy.id)}
+        integrated={integrated} expanded={active && (!integrated || inspectorOpen === true)} edit={edit} onSelect={onSelect}
+        onMorale={onMorale} onActedChange={onActedChange} details={!integrated && active ? enemyDetails(enemy) : undefined} />
     }} />
     {integrated && inspectorOpen && participant && participantDetails(inspectorHost, enemyDetails(participant), `creature-${participant.id}`)}
     {dialog === 'custom' && <PlayDialog title={npc ? editing ? t('Editar NPC', 'Edit NPC') : t('Novo NPC', 'New NPC')
@@ -294,7 +330,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       footer={<button className="button" type="submit" form={formId} disabled={!profile || full}>{t('Adicionar ao encontro', 'Add to encounter')}</button>}>
       <form id={formId} className="gm-form" onSubmit={addProfile}>
         <label className="field">{t('Buscar criatura', 'Search creatures')}<input type="search" value={query} onChange={(event) => {
-          setQuery(event.currentTarget.value); setShown(20)
+          setQuery(event.currentTarget.value); setProfileId(''); setShown(20)
         }} /></label>
         <div className="gm-fields">
           <label className="field">{t('Consultar', 'Use')}<select value={profileUse} onChange={(event) => { setProfileUse(event.currentTarget.value as BestiaryUse | ''); setProfileId(''); setShown(20) }}>
@@ -308,7 +344,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           </select></label>
           <label className="field">{t('Dados de Vida', 'Hit Dice')}<select value={hd} onChange={(event) => { setHd(event.currentTarget.value); setProfileId(''); setShown(20) }}>
             <option value="">{t('Qualquer DV', 'Any HD')}</option>
-            {[...new Set(gmCreatures.map((entry) => entry.hd))].sort((a, b) => a - b).map((value) => <option key={value}>{value}</option>)}
+            {hitDiceOptions.map((value) => <option key={value}>{value}</option>)}
           </select></label>
         </div>
         <p className="quiet" role="status">{t(`${matches.length} perfis`, `${matches.length} profiles`)}</p>

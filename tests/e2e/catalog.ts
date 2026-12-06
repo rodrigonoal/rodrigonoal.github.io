@@ -14,6 +14,7 @@ export async function filterCatalog(page: Page, id: string, query: string) {
 }
 
 export async function chooseCatalog(page: Page, id: string, option: string, query?: string) {
+  await page.locator(`#${id}, select#${id}-input`).first().waitFor({ state: 'attached' })
   const native = page.locator(`select#${id}, select#${id}-input`)
   if (await native.count()) {
     if (query !== undefined) await filterCatalog(page, id, query)
@@ -25,6 +26,7 @@ export async function chooseCatalog(page: Page, id: string, option: string, quer
 }
 
 export async function chooseCatalogName(page: Page, id: string, name: string) {
+  await page.locator(`#${id}`).waitFor({ state: 'attached' })
   const native = page.locator(`select#${id}`)
   if (await native.count()) {
     await native.selectOption({ label: name })

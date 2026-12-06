@@ -167,7 +167,7 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
   await expect(enemy(page, 'Troll')).toBeVisible()
   await page.getByRole('region', { name: 'Inimigos', exact: true }).getByRole('button', { name: 'Bestiário', exact: true }).click()
   const bestiary = page.getByRole('dialog', { name: /Bestiário do Mestre/i })
-  await expect(bestiary.getByRole('status')).toHaveText('266 perfis')
+  await expect(bestiary.getByRole('status')).toHaveText('305 perfis')
   await bestiary.getByLabel('Buscar criatura').fill('dog')
   await bestiary.getByRole('button', { name: /^Cão\s+1 DV/ }).click()
   await bestiary.getByLabel('Variante').selectOption({ label: 'Médio · 4 PV' })
@@ -196,6 +196,35 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
 
 const roster = (page: Page) => page.getByRole('region', { name: 'Protagonistas' })
 const heroCard = (page: Page, name: string) => roster(page).getByRole('article', { name, exact: true })
+
+test('encontra criaturas fora de ordem e coloca um perfil completo Enorme na grade', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#gm')
+  await page.getByRole('region', { name: 'Inimigos', exact: true }).getByRole('button', { name: 'Bestiário', exact: true }).click()
+  const bestiary = page.getByRole('dialog', { name: /Bestiário do Mestre/i })
+  const search = bestiary.getByLabel('Buscar criatura')
+  await search.fill('Giant Octopus')
+  await expect(bestiary.getByRole('button', { name: /^Polvo Gigante/ })).toBeVisible()
+  await search.fill('Beisht')
+  await bestiary.getByRole('button', { name: /^Beisht Kione Dhoo/ }).click()
+  await bestiary.getByRole('button', { name: 'Adicionar ao encontro' }).click()
+  const name = 'Beisht Kione Dhoo'
+  await expect(hp(page, name)).toHaveText('58/58')
+  await expect(enemy(page, name).getByRole('button', { name: 'Moral', exact: true }).locator('xpath=../following-sibling::dd')).toHaveText('11')
+  await inspector(page).getByRole('button', { name: 'Colocar no mapa' }).click()
+  await square(page, 5, 3)
+  const token = map(page).getByRole('button', { name: /^Beisht Kione Dhoo ·/ })
+  const before = (await token.boundingBox())!.width
+  await token.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Editar marcador' }).click()
+  const edit = page.getByRole('dialog', { name: /Editar Marcador/i })
+  await edit.getByLabel('Largura em células').fill('3')
+  await edit.getByLabel('Altura em células').fill('3')
+  await edit.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 2.8)
+  await page.reload()
+  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 2.8)
+})
 
 test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a escala hexagonal', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -583,6 +612,46 @@ test('restaura dados após fechar o navegador e oferece backup se o armazenament
   await page.getByRole('button', { name: 'Backup da mesa' }).click()
   const data = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
   expect(data.table.heroes[0].name).toBe('Lia')
+})
+
+test('descarta a verificação de um backup substituído durante a decodificação de mapas', async ({ page }) => {
+  await page.goto('/#gm')
+  await backgroundButton(page).click()
+  await uploadMapImage(page)
+  await backgroundDialog(page).getByRole('button', { name: 'Aplicar imagem', exact: true }).click()
+  await expect(mapImage(page)).toBeVisible()
+  const saved = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Backup da mesa', exact: true }).click()
+  const backup = await readFile(await (await saved).path())
+
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode
+    const release = new Promise<void>((resolve) => window.addEventListener('qa-release-image', () => resolve(), { once: true }))
+    HTMLImageElement.prototype.decode = async function () {
+      document.body.dataset.qaDecoding = 'true'
+      await release
+      await decode.call(this)
+      document.body.dataset.qaDecoding = 'done'
+    }
+  })
+  await page.getByRole('button', { name: 'Importar mesa', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Importar Mesa', exact: true })
+  const file = dialog.getByLabel('Arquivo JSON da mesa')
+  const replace = dialog.getByRole('button', { name: 'Substituir mesa', exact: true })
+  await file.setInputFiles({ name: 'mesa.json', mimeType: 'application/json', buffer: backup })
+  await expect(page.locator('body')).toHaveAttribute('data-qa-decoding', 'true')
+  await expect(dialog.getByRole('status')).toContainText('Verificando o backup')
+  await expect(replace).toBeDisabled()
+
+  await file.setInputFiles({ name: 'inválido.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+  await expect(dialog.getByRole('alert')).toContainText('não é um backup válido')
+  await page.evaluate(() => window.dispatchEvent(new Event('qa-release-image')))
+  await expect(page.locator('body')).toHaveAttribute('data-qa-decoding', 'done')
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(replace).toBeDisabled()
+  await expect(dialog.getByRole('alert')).toContainText('não é um backup válido')
+  await page.keyboard.press('Escape')
+  await expect(mapImage(page)).toBeVisible()
 })
 
 test('mantém identidades com nomes iguais e limita desfazer ao encontro da alteração', async ({ page }) => {

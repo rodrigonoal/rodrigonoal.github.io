@@ -71,9 +71,17 @@ type Editor = {
   state: Decisions
   removed: { pt: string; en: string }[]
   undo?: Decisions
+  rulesInput?: Decisions
 }
 type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
   | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset'
+
+const resourceKeys = new Set<keyof SheetTracking>(['hp', 'mana', 'luck', 'counters'])
+
+function onlyResourceAmountsChanged(before: SheetTracking, after: SheetTracking) {
+  return (Object.keys({ ...before, ...after }) as (keyof SheetTracking)[])
+    .every((key) => resourceKeys.has(key) || before[key] === after[key])
+}
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDecisions, removed: [] }
@@ -102,7 +110,13 @@ function editCharacter(editor: Editor, action: Edit): Editor {
       : { state, removed: [] }
   }
   const updated = revise(editor, action.patch)
-  return updated.removed.length ? { ...updated, undo: editor.state } : updated
+  if (updated.removed.length) return { ...updated, undo: editor.state }
+  const before = editor.state.tracking
+  const after = action.patch.tracking
+  if (before && after && Object.keys(action.patch).length === 1 && onlyResourceAmountsChanged(before, after)) {
+    return { ...updated, rulesInput: editor.rulesInput ?? editor.state }
+  }
+  return updated
 }
 
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
@@ -359,6 +373,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: SheetProp
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
   const [page, setPage] = useState(currentPage)
+  const [guideVisited, setGuideVisited] = useState(() => page === 'guia')
   const [gmMode, setGmMode] = useState(() => page === 'gm' || !!gmLibraryRoute(page))
   const [gmDeskVisited, setGmDeskVisited] = useState(() => page === 'gm')
   const [gmLibraryVisited, setGmLibraryVisited] = useState(() => !!gmLibraryRoute(page))
@@ -381,6 +396,7 @@ export default function App() {
   const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
   const [editor, dispatch] = useReducer(editCharacter, { state: loaded.state, removed: [] })
   const { state, removed, undo } = editor
+  const rulesInput = editor.rulesInput ?? state
   const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
   const [createBaseline, setCreateBaseline] = useState<Decisions>()
   const [confirmCreation, setConfirmCreation] = useState(false)
@@ -392,10 +408,10 @@ export default function App() {
   const [importNotice, setImportNotice] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const sheet = useMemo(() => deriveCharacter(state), [state])
+  const sheet = useMemo(() => deriveCharacter(rulesInput), [rulesInput])
   const backupReady = canBackUpCharacter(sheet, state)
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
-    ? deriveCharacter({ ...state, progress: state.progress && { ...state.progress, advances: undefined } }) : sheet, [mode, sheet, state])
+    ? deriveCharacter({ ...rulesInput, progress: rulesInput.progress && { ...rulesInput.progress, advances: undefined } }) : sheet, [mode, sheet, rulesInput])
   const lastDraft = useRef(state)
   useEffect(() => {
     if (createBaseline) return
@@ -412,6 +428,7 @@ export default function App() {
       if (next === 'gm' || library) setGmMode(true)
       if (next === 'gm') setGmDeskVisited(true)
       if (library) setGmLibraryVisited(true)
+      if (next === 'guia') setGuideVisited(true)
       if (next !== 'ficha') setCalculatorOpen(false)
       setPage(next)
     }
@@ -569,7 +586,7 @@ export default function App() {
         </div>
       </div>
     </header>
-    <PlayerGuide hidden={!guide} />
+    {guideVisited && <PlayerGuide hidden={!guide} />}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     {gmMode && gmDeskVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>

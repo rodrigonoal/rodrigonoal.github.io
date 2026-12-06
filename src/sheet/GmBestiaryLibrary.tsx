@@ -7,7 +7,7 @@ import { titleCase } from '../catalog/editorial-names'
 import { statusRules } from '../catalog/status'
 import { beastSize, beastStatText } from './BeastReference'
 import { BookPages } from './BookPages'
-import { contains } from './controls'
+import { fold } from './controls'
 import { creatureType } from './CreatureReference'
 import { GmLibraryPanel } from './GmLibraryPanel'
 import { displayName, LanguageContext, useLanguage, useT } from './language'
@@ -26,11 +26,11 @@ const initialFilters: ProfileFilters = { type: '', size: '', movement: '', damag
 const hasWord = (text: string | undefined, term: string) => Boolean(text && new RegExp(`\\b${term}\\b`, 'i').test(text))
 const statText = (key: string, value: string, english: boolean) => key === 'Zone' && !english ? creatureZones[value] ?? value
   : value === '-' ? '—' : beastStatText(english ? value : value.replace(/\bAdamant Weapons\b/g, 'Armas de Adamante'), english)
-const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, [entry.name, entry.original, entry.id, entry.type, creatureType(entry.type, false),
+const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([entry.name, entry.original, entry.id, entry.type, creatureType(entry.type, false),
   entry.size, beastSize(entry.size, false), entry.threat, entry.description, ...Object.entries(entry.stats).flatMap(([key, value]) => [key, creatureStatNames[key], value, statText(key, value, false)]),
   ...entry.actions, ...entry.translation, ...creatureDamage.filter(([id]) => entry.damage.includes(id)).flat(),
   ...creatureMovement.filter(([id]) => entry.moves.includes(id)).flat(),
-].filter(Boolean).join(' ')]))
+].filter(Boolean).join(' '))]))
 
 const traits = {
   cast: ['Conjuração', 'Spellcasting'], ranged: ['Ataque à distância', 'Ranged attack'],
@@ -117,7 +117,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
   const patch = <K extends keyof ProfileFilters>(key: K, value: ProfileFilters[K]) => setFilters((state) => ({ ...state, [key]: value }))
 
   const results = useMemo(() => {
-    const words = query.trim().split(/\s+/).filter(Boolean)
+    const words = query.trim().split(/\s+/).filter(Boolean).map(fold)
     return gmReferenceProfiles.filter((profile) => (!filters.type || profile.types.includes(filters.type))
       && (!filters.size || profile.size.split(/[\[\]/]/).includes(filters.size))
       && (!filters.movement || profile.moves.some((type) => type === filters.movement))
@@ -131,7 +131,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         const range = filters.ranges[key]
         return !range || !range.min && !range.max || profile.numbers[key].some((value) =>
           (!range.min || value >= Number(range.min)) && (!range.max || value <= Number(range.max)))
-      }) && words.every((word) => contains(keywords.get(profile.id) ?? '', word)))
+      }) && words.every((word) => (keywords.get(profile.id) ?? '').includes(word)))
       .sort((left, right) => {
         const alphabetical = displayName(language, left).localeCompare(displayName(language, right), language)
         const order = descending ? -1 : 1

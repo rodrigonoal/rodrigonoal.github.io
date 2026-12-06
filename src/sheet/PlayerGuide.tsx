@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { LibraryBig, List, Search, X } from 'lucide-react'
 import { glossary } from '../catalog/glossary'
 import { titleCase } from '../catalog/editorial-names'
@@ -42,7 +42,7 @@ const guideSearch = (catalog: typeof playerGuide, english: boolean) => new Map(c
 const ptSearch = guideSearch(playerGuide, false)
 const enSearch = guideSearch(englishPlayerGuide, true)
 
-export function PlayerGuide({ hidden }: { hidden: boolean }) {
+export const PlayerGuide = memo(function PlayerGuide({ hidden }: { hidden: boolean }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
@@ -116,4 +116,4 @@ export function PlayerGuide({ hidden }: { hidden: boolean }) {
       </div>
     </div>
   </main>
-}
+})

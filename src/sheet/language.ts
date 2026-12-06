@@ -4,7 +4,8 @@ import { nameInLanguage } from '../catalog/editorial-names'
 export type Language = 'pt' | 'en'
 export const LanguageContext = createContext<Language>('pt')
 export const useLanguage = () => useContext(LanguageContext)
-export const translate = (language: Language) => (pt: string, en: string) => language === 'en' ? en : pt
+const translations = { pt: (pt: string, _en: string) => pt, en: (_pt: string, en: string) => en }
+export const translate = (language: Language) => translations[language]
 export const useT = () => translate(useLanguage())
 export const displayName = (language: Language, entry: Parameters<typeof nameInLanguage>[0]) => nameInLanguage(entry, language === 'en')
 

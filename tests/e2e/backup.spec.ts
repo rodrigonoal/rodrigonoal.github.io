@@ -7,6 +7,39 @@ import { downloadCharacter } from './export'
 const draftKey = 'vagabond-character-draft'
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), draftKey)
 
+test('registra a recompensa e um tesouro sem compra e preserva ambos no backup', async ({ page }) => {
+  const choices = { ...advancedPlayClass('wizard', 10), name: 'Érica', tracking: { currency: 8_100 } }
+  await page.addInitScript(({ key, choices }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+  }, { key: draftKey, choices })
+  await page.goto('/')
+  const inventory = page.locator('#inventario-jogo')
+  await inventory.getByRole('button', { name: 'Ajustar saldo' }).click()
+  const balance = page.getByRole('dialog', { name: 'Ajustar Saldo' })
+  await expect(balance.getByLabel('Pratas')).toHaveValue('81')
+  await balance.getByLabel('Ouros').fill('30')
+  await balance.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
+  await inventory.locator('summary').filter({ hasText: /^Equipamento/ }).first().click()
+  await inventory.getByRole('button', { name: 'Registrar item recebido' }).click()
+  const loot = page.getByRole('dialog', { name: 'Registrar Item Recebido' })
+  await loot.getByLabel('Nome', { exact: true }).fill('Manifesto')
+  await loot.getByLabel('Espaços por unidade').fill('1000')
+  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(loot.getByRole('alert')).toHaveText('Espaços insuficientes na carga.')
+  await loot.getByLabel('Espaços por unidade').fill('1')
+  await loot.getByLabel('Guardar fora da carga').check()
+  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await page.reload()
+  await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
+  const file = await downloadCharacter(page)
+  const exported = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(exported.estado.tracking).toMatchObject({
+    currency: 308_100,
+    customInventory: [{ name: 'Manifesto', quantity: 1, carried: 0, slots: 1 }],
+  })
+})
+
 test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no celular', async ({ browser, page }) => {
   const character = {
     ...advancedPlayClass('wizard', 10), name: 'Érica', gender: 'feminine',

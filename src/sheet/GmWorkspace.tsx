@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmCreatureById } from '../catalog/gm-creatures'
 import { gmRules, gmRuleTables } from '../catalog/gm-rules'
-import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmLimits, gmRounds, gmStoredImageIds, gmStorageKey, initialGmTable,
-  linkedToken, newEncounter, newSession, nextGmId, patchGmEncounter, patchGmSession, placeParticipant, readGmBackup, restoreEncounterSnapshot } from '../domain/gm-table'
+import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmBackup, gmLimits, gmRounds,
+  gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmSession,
+  placeParticipant, readGmBackup, restoreEncounterSnapshot } from '../domain/gm-table'
 import type { EncounterEdit, GmGridStyle, GmHero, GmLink, GmMapAsset, GmTable, GmToken, GmUnderlay } from '../domain/gm-table'
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../domain/gm-map-library'
 import { gmHistoryEntry } from '../domain/gm-history'
@@ -25,7 +26,8 @@ import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 import './gm.css'
 
-type State = { table: GmTable; history: GmHistoryEntry[]; future: GmHistoryEntry[]; preserveInvalid: boolean; reading?: string }
+type State = { table: GmTable; history: GmHistoryEntry[]; future: GmHistoryEntry[]; preserveInvalid: boolean;
+  reading?: { archive: unknown; inlineTable?: GmTable } }
 type Action = { change: (table: GmTable) => GmTable; history?: Pick<GmHistoryEntry, 'scope' | 'label'>; clear?: boolean }
   | { import: GmTable } | { loaded?: GmTable; kind: 'loaded' } | { undo: GmHistoryEntry } | { redo: GmHistoryEntry }
 
@@ -36,10 +38,11 @@ function readTable(): State {
   try {
     const saved = localStorage.getItem(gmStorageKey)
     if (saved !== null) {
-      if (gmStoredImageIds(saved).length) return { table: initialGmTable(), history: [], future: [], preserveInvalid: false, reading: saved }
-      const table = readGmBackup(saved)
+      const archive = parseGmArchive(saved)
+      if (gmArchiveImageIds(archive).length) return { table: initialGmTable(), history: [], future: [], preserveInvalid: false, reading: { archive } }
+      const table = decodeGmArchive(archive)
       return { table: table ?? initialGmTable(), history: [], future: [], preserveInvalid: !table,
-        reading: table && hasInlineImages(table) ? saved : undefined }
+        reading: table && hasInlineImages(table) ? { archive, inlineTable: table } : undefined }
     }
   } catch { /* The persistence banner reports a blocked or full local storage. */ }
   return { table: initialGmTable(), history: [], future: [], preserveInvalid: false }
@@ -70,8 +73,9 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
   const [backupOpen, setBackupOpen] = useState(false)
   const [backup, setBackup] = useState<GmTable>()
   const [backupError, setBackupError] = useState<'invalid' | 'storage'>()
+  const [backupReading, setBackupReading] = useState(false)
   const [backupSaving, setBackupSaving] = useState(false)
-  const importedFile = useRef(0)
+  const importedFile = useRef<AbortController>(undefined)
   const fileInput = useRef<HTMLInputElement>(null)
   const formId = useId()
   const [nameDialog, setNameDialog] = useState<'session' | 'rename-session' | 'encounter' | 'rename-encounter'>()
@@ -85,34 +89,26 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
   const encounterMenu = useRef<HTMLDetailsElement>(null)
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
+  const persistedTable = useRef<GmTable>(undefined)
   const latestTable = useRef(table)
   latestTable.current = table
   const session = currentGmSession(table)
   const encounter = currentGmEncounter(session)
-  const [camera, setCamera] = useState<GmPresentationCamera>()
-  const lastCamera = useRef<GmPresentationCamera>(undefined)
-  const followCamera = useRef(false)
-  const updateCamera = useCallback((next: GmPresentationCamera) => {
-    const first = !lastCamera.current
-    lastCamera.current = next
-    if (first || followCamera.current) setCamera((previous) => previous?.zoom === next.zoom &&
-      previous.centerX === next.centerX && previous.centerY === next.centerY ? previous : next)
-  }, [])
   const publicClocks = useMemo(() => [...table.clocks, ...session.clocks, ...(encounter.clocks ?? [])], [table.clocks, session.clocks, encounter.clocks])
-  const presentation = useGmPresentation({ encounter, heroes: table.heroes, clocks: publicClocks, camera: lastCamera.current ?? camera })
-  followCamera.current = presentation.settings.followCamera
+  const presentation = useGmPresentation({ encounter, heroes: table.heroes, clocks: publicClocks })
   const favoriteIds = table.favorites ?? []
   const canCreateEncounter = session.encounters.length < gmLimits.encounters && session.nextEncounterId < Number.MAX_SAFE_INTEGER
   const sessionScope = String(session.id)
   const encounterScope = `${session.id}:${encounter.id}`
   const undo = [...state.history].reverse().find((entry) => [sessionScope, encounterScope, 'global'].includes(entry.scope))
   const redo = [...state.future].reverse().find((entry) => [sessionScope, encounterScope, 'global'].includes(entry.scope))
-  const edit = (change: (table: GmTable) => GmTable, scope?: string, label = t('Alteração da mesa', 'Table change')) =>
-    dispatch({ change, history: scope ? { scope, label } : undefined })
+  const edit = useCallback((change: (table: GmTable) => GmTable, scope?: string, label = t('Alteração da mesa', 'Table change')) =>
+    dispatch({ change, history: scope ? { scope, label } : undefined }), [t])
   const editSession = (apply: Parameters<typeof patchGmSession>[2], undoable = false, label = t('Alteração da sessão', 'Session change')) =>
     edit((table) => patchGmSession(table, session.id, apply), undoable ? sessionScope : undefined, label)
-  const editEncounter: EncounterEdit = (apply, undoable, label = t('Alteração do encontro', 'Encounter change')) =>
-    edit((table) => patchGmEncounter(table, session.id, encounter.id, apply), undoable ? encounterScope : undefined, label)
+  const editEncounter = useCallback<EncounterEdit>((apply, undoable, label = t('Alteração do encontro', 'Encounter change')) =>
+    edit((table) => patchGmEncounter(table, session.id, encounter.id, apply), undoable ? encounterScope : undefined, label),
+  [edit, session.id, encounter.id, encounterScope, t])
   const defaultMapName = (index: number) => t(`Mapa ${index}`, `Map ${index}`)
   const saveUnderlay = async (underlay?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string) => {
     if (preserveInvalid) return false
@@ -143,16 +139,21 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
   }
 
   useEffect(() => {
-    if (!state.reading) return
+    const reading = state.reading
+    if (!reading) return
     let active = true
     const load = async () => {
       let restored: GmTable | undefined
       try {
-        restored = await readGmStoredTable(state.reading!)
+        restored = reading.inlineTable ?? await readGmStoredTable(reading.archive)
         if (restored && hasInlineImages(restored)) {
           const migrated = await migrateGmImages(restored, defaultMapName)
           await saveGmImageAssets(migrated.added)
-          if (active) { writeGmTable(migrated.table); restored = migrated.table }
+          if (active) {
+            writeGmTable(migrated.table)
+            persistedTable.current = migrated.table
+            restored = migrated.table
+          }
         }
       } catch { /* A decoded legacy record can still open with its embedded images. */ }
       if (active) dispatch({ kind: 'loaded', loaded: restored })
@@ -164,7 +165,10 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
   useEffect(() => {
     if (preserveInvalid || state.reading) return
     try {
-      writeGmTable(table)
+      if (persistedTable.current !== table) {
+        writeGmTable(table)
+        persistedTable.current = table
+      }
       setSaved(true)
     } catch { setSaved(false) }
   }, [table, preserveInvalid, state.reading])
@@ -173,7 +177,8 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     editEncounter((current) => addProfileEnemies(current, id, name, 1, variant), true, t('Adição do Bestiário', 'Bestiary addition'))
     setNotice(t(`${name} adicionado a ${encounter.name || 'Encontro 1'}.`, `${name} added to ${encounter.name || 'Encounter 1'}.`))
   }
-  const openLookup = (query = '', entry?: string) => { setLookupQuery(query); setLookupEntry(entry); setLookup(true) }
+  const openLookup = useCallback((query = '', entry?: string) => { setLookupQuery(query); setLookupEntry(entry); setLookup(true) }, [])
+  const openMorale = useCallback(() => openLookup('moral', 'conduzir-inimigos'), [openLookup])
   const toggleFavorite = (id: string) => edit((table) => {
     const list = table.favorites ?? []
     if (list.includes(id)) return { ...table, favorites: list.filter((entry) => entry !== id) }
@@ -198,18 +203,30 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     setTimeout(() => URL.revokeObjectURL(url), 1_000)
   }
   const closeBackup = () => {
-    importedFile.current++
-    setBackupOpen(false); setBackup(undefined); setBackupError(undefined)
+    importedFile.current?.abort()
+    setBackupOpen(false); setBackup(undefined); setBackupError(undefined); setBackupReading(false)
   }
+  useEffect(() => () => importedFile.current?.abort(), [])
   const selectBackup = async (file?: File) => {
-    const request = ++importedFile.current
+    importedFile.current?.abort()
     setBackup(undefined); setBackupError(undefined)
+    setBackupReading(Boolean(file))
     if (!file) return
+    const request = new AbortController()
+    importedFile.current = request
     try {
-      const decoded = readGmBackup(await file.text())
-      const imported = decoded && await verifyGmImageAssets(decoded.mapLibrary) ? decoded : undefined
-      if (request === importedFile.current) { setBackup(imported); setBackupError(imported ? undefined : 'invalid') }
-    } catch { if (request === importedFile.current) setBackupError('invalid') }
+      const contents = await file.text()
+      if (request.signal.aborted) return
+      const decoded = readGmBackup(contents)
+      const imported = decoded && await verifyGmImageAssets(decoded.mapLibrary, request.signal) ? decoded : undefined
+      if (!request.signal.aborted) { setBackup(imported); setBackupError(imported ? undefined : 'invalid') }
+    } catch { if (!request.signal.aborted) setBackupError('invalid') }
+    finally {
+      if (!request.signal.aborted) {
+        importedFile.current = undefined
+        setBackupReading(false)
+      }
+    }
   }
   const importBackup = async () => {
     if (!backup || backupSaving) return
@@ -218,6 +235,7 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
       const imported = hasInlineImages(backup) ? (await migrateGmImages(backup, defaultMapName)).table : backup
       await saveGmImageAssets(imported.mapLibrary ?? [])
       writeGmTable(imported)
+      persistedTable.current = imported
       dispatch({ import: imported }); closeBackup(); setNotice(t('Mesa importada.', 'Table imported.'))
     } catch { setBackupError('storage') }
     finally { setBackupSaving(false) }
@@ -381,9 +399,9 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     </div>
     <p className="gm-notice" role="status">{notice}</p>
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
-        onCameraChange={updateCamera} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
+        onCameraChange={presentation.reportCamera} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         mapLibrary={table.mapLibrary} mapAssetInUse={(id) => gmMapAssetInUse(table, id)} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
-        saveHero={saveHero} changeHero={changeHero} deleteHero={deleteHero} onMorale={() => openLookup('moral', 'conduzir-inimigos')}
+        saveHero={saveHero} changeHero={changeHero} deleteHero={deleteHero} onMorale={openMorale}
         sidebar={<>
         <GmClocks clocks={session.clocks} general={table.clocks} encounter={encounter.clocks ?? []} edit={(apply, scope, label) => {
           if (scope === 'general') edit((table) => ({ ...table, clocks: apply(table.clocks) }), 'global', label)
@@ -497,6 +515,7 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
             void selectBackup(file)
           }} />
         <button type="button" className="gm-button" disabled={backupSaving} onClick={() => fileInput.current?.click()}>{t('Escolher arquivo JSON', 'Choose JSON file')}</button>
+        {backupReading && <p className="quiet" role="status">{t('Verificando o backup…', 'Checking the backup…')}</p>}
         {backupError && <p className="warning" role="alert">{backupError === 'invalid'
           ? t('O arquivo não é um backup válido da mesa.', 'The file is not a valid table backup.')
           : t('O navegador não conseguiu salvar o backup. Verifique o espaço disponível e tente de novo.',
@@ -558,7 +577,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
     if (inspectorTrigger.current?.isConnected && inspectorTrigger.current.getClientRects().length) inspectorTrigger.current.focus({ preventScroll: true })
     else if (selected && selected.type !== 'marker') findCard(selected)?.querySelector<HTMLButtonElement>('.gm-enemy-title')?.focus({ preventScroll: true })
   }
-  const rememberInspectorTrigger = () => { if (document.activeElement instanceof HTMLElement) inspectorTrigger.current = document.activeElement }
+  const rememberInspectorTrigger = useCallback(() => { if (document.activeElement instanceof HTMLElement) inspectorTrigger.current = document.activeElement }, [])
   const chooseFromMap = (link: GmLink) => {
     rememberInspectorTrigger()
     setSelected(link)
@@ -571,10 +590,10 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       if (offset < 0 || offset > list.clientHeight - 38) list.scrollTop += offset
     })
   }
-  const selectCreature = (id?: number) => {
+  const selectCreature = useCallback((id?: number) => {
     if (id !== undefined) rememberInspectorTrigger()
     setSelected(id === undefined ? undefined : { type: 'creature', id }); setShowInspector(id !== undefined); setPlacement(undefined)
-  }
+  }, [rememberInspectorTrigger])
   const place = (link: GmLink) => {
     setSelected(link)
     setPlacement(linkedToken(encounter, link) ? undefined : link)
@@ -585,11 +604,12 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       }
     })
   }
-  const toggleActed = (group: 'heroIds' | 'enemyIds', id: number) => edit((current) => {
+  const toggleActed = useCallback((group: 'heroIds' | 'enemyIds', id: number) => edit((current) => {
     const original = current.acted ?? { heroIds: [], enemyIds: [] }
     const list = original[group]
     return { ...current, acted: { ...original, [group]: list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id] } }
-  }, true, t('Ação realizada', 'Action taken'))
+  }, true, t('Ação realizada', 'Action taken')), [edit, t])
+  const toggleEnemyActed = useCallback((id: number) => toggleActed('enemyIds', id), [toggleActed])
   return <GmDeskBoard inspectOpen={inspectorOpen} participants={<div className="gm-roster-panels" ref={roster}>
       <button className="text-button gm-clear-acted" type="button" disabled={!encounter.acted?.heroIds.length && !encounter.acted?.enemyIds.length}
         onClick={() => edit((current) => ({ ...current, acted: undefined }), true, t('Limpar ações realizadas', 'Clear actions taken'))}>
@@ -603,10 +623,10 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
           acted: current.acted && { ...current.acted, heroIds: current.acted.heroIds.filter((item) => item !== id) },
         } : { ...current, heroIds: [...current.heroIds, id] }, true, t('Presença no encontro', 'Encounter attendance'))} />
       <GmEnemies encounter={encounter} edit={edit} selected={selected?.type === 'creature' ? selected.id : undefined} onSelect={selectCreature}
-        inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={(id) => toggleActed('enemyIds', id)}
+        inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={toggleEnemyActed}
         onPlace={(id) => place({ type: 'creature', id })} onMorale={onMorale} />
       <GmEnemies encounter={encounter} edit={edit} selected={selected?.type === 'creature' ? selected.id : undefined} onSelect={selectCreature}
-        inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={(id) => toggleActed('enemyIds', id)}
+        inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={toggleEnemyActed}
         onPlace={(id) => place({ type: 'creature', id })} onMorale={onMorale} npc />
     </div>} map={<div className="gm-map-region" ref={mapSection}>
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}

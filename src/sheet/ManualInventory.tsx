@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PencilLine } from 'lucide-react'
 import { alchemyItems } from '../catalog/magic'
 import { coin, money } from '../domain/choices'
 import { needsSlotRuling, outsideInventory } from '../domain/gear'
@@ -9,6 +10,7 @@ import { QuantityField, Section } from './controls'
 import { EquipmentReference } from './EquipmentReference'
 import { EquippedGear } from './GearSheet'
 import { InventoryShop } from './InventoryShop'
+import { InventoryBalanceEditor, InventoryLootEditor } from './InventoryRecords'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import './manual-sheet.css'
@@ -44,6 +46,8 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
   const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack,
     ...gear.equipped.map(({ line }) => line), gear.heldFocus?.line].flatMap((line) => line ? [line] : []))]
   const [feedback, setFeedback] = useState('')
+  const [editing, setEditing] = useState<'balance' | 'loot'>()
+  const closeEditor = () => setEditing(undefined)
   const errorText = {
     invalid: t('Confira o item e as quantidades.', 'Check the item and quantities.'),
     'unknown-load': t('Informe os espaços dos itens antes de acrescentá-los à carga.', 'Enter the items’ slot costs before adding them to your carried gear.'),
@@ -73,7 +77,11 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
             metal && displayName(language, metal)].filter(Boolean).join(' · ')).join(', ') : '—'}</dd>
         </dl>
       </>}
-      <p className="inventory-balance">{t('Saldo', 'Balance')} <strong>{money(currency, language === 'en')}</strong></p>
+      <div className="inventory-balance-row">
+        <p className="inventory-balance">{t('Saldo', 'Balance')} <strong>{money(currency, language === 'en')}</strong></p>
+        <button type="button" className="icon-action" aria-label={t('Ajustar saldo', 'Adjust balance')} aria-haspopup="dialog"
+          onClick={() => setEditing('balance')}><PencilLine size={14} aria-hidden="true" /></button>
+      </div>
     </div>
     <details className="reference manual-panel" id="equipamento-jogo">
       <summary><span>{t('Equipamento', 'Equipment')}</span>{!desktop && <small>{load}</small>}</summary>
@@ -84,6 +92,9 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
         </p>}
         {gear.rushBlockedByLoad && <p className="quiet">{t('O inventário cheio impede a ação Correr.', 'A full inventory prevents the Rush Action.')}</p>}
         {feedback && <p className="warning" role="alert">{errorText[feedback as keyof typeof errorText]}</p>}
+        <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setEditing('loot')}>
+          {t('Registrar item recebido', 'Record received item')}
+        </button>
         {gear.lines.filter(({ quantity }) => quantity > 0).map((line) => {
           const { item, metal, materialValue, quantity, carried } = line
           const isExternal = outsideInventory(item)
@@ -142,5 +153,12 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
         </details>)}
       </div>
     </details>
+    {editing === 'balance' && <InventoryBalanceEditor balance={currency} close={closeEditor}
+      save={(value) => change({ tracking: { ...state.tracking, currency: value } })} />}
+    {editing === 'loot' && <InventoryLootEditor close={closeEditor} save={(item) => {
+      const result = planCustomInventoryChange(state, sheet, item)
+      if (result.error) return errorText[result.error]
+      change(result.patch)
+    }} />}
   </Section>
 }

@@ -1,9 +1,10 @@
+import { memo } from 'react'
 import { gmAreaBounds, gmAreaStyle } from './gm-map-geometry'
 import type { GmArea } from './gm-map-geometry'
 import type { GmOverlay } from '../domain/gm-table'
 import './gm-map-area.css'
 
-export function GmMapArea({ area, color, opacity, variant }: {
+export const GmMapArea = memo(function GmMapArea({ area, color, opacity, variant }: {
   area: GmArea; color?: GmOverlay['color']; opacity?: number; variant: 'preview' | 'saved' | 'public'
 }) {
   const bounds = gmAreaBounds(area)
@@ -15,4 +16,4 @@ export function GmMapArea({ area, color, opacity, variant }: {
     {bounds.cubes !== undefined && Array.from({ length: bounds.cubes }, (_, index) =>
       <span className="gm-map-area-cube" key={index} />)}
   </span>
-}
+})

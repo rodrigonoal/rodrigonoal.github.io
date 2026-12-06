@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Focus, Maximize, Minus, MonitorUp, Plus, Settings2 } from 'lucide-react'
 import { statusRules } from '../catalog/status'
@@ -7,11 +7,12 @@ import {
   createGmPresentationId, gmPresentationChannel, gmPresentationHash, gmPresentationSettingsKey, initialGmPresentationSettings,
   isPresentationMessage, isPresentationRequest, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '../domain/gm-presentation'
-import type { GmPresentationSettings, GmPresentationSource, GmPublicScene, PresentationFrame, PresentationMessage, PresentationRequest } from '../domain/gm-presentation'
+import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource, GmPublicScene,
+  PresentationFrame, PresentationMessage, PresentationRequest } from '../domain/gm-presentation'
 import { gmMapCells as mapCells } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
 import { GmHexLines } from './GmHexLines'
-import { markerIcons, initials } from './GmParticipants'
+import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
 import './gm-presentation.css'
 
@@ -23,17 +24,36 @@ function getSettings() {
   catch { return initialGmPresentationSettings }
 }
 
-export function useGmPresentation({ encounter, heroes, clocks, camera }: GmPresentationSource) {
+export function useGmPresentation({ encounter, heroes, clocks }: Omit<GmPresentationSource, 'camera'>) {
   const language = useLanguage()
   const [id] = useState(createGmPresentationId)
   const [settings, setSettings] = useState(getSettings)
   const [open, setOpen] = useState(false)
+  const [canFollow, setCanFollow] = useState(false)
   const [issue, setIssue] = useState<'popup' | 'channel' | 'preferences'>()
   const channel = useRef<BroadcastChannel>(undefined)
   const viewer = useRef<Window>(undefined)
   const latest = useRef<PresentationFrame>(undefined)
-  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks, camera }, settings, language) : undefined,
-    [encounter, heroes, clocks, camera, language, open, settings])
+  const revision = useRef(0)
+  const camera = useRef<GmPresentationCamera>(undefined)
+  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks }, settings, language) : undefined,
+    [encounter, heroes, clocks, language, open, settings])
+  const publish = useCallback((scene: GmPublicScene, cameraOnly = false) => {
+    const previous = latest.current
+    if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
+    const next = { type: 'scene', revision: ++revision.current, scene } satisfies PresentationFrame
+    latest.current = next
+    channel.current.postMessage(presentationUpdate(previous, next))
+  }, [])
+  const reportCamera = useCallback((next: GmPresentationCamera) => {
+    const before = camera.current
+    if (before?.zoom === next.zoom && before.centerX === next.centerX && before.centerY === next.centerY) return
+    camera.current = next
+    if (!before) setCanFollow(true)
+    const published = latest.current?.scene
+    // Camera motion reuses the already sanitized scene and bypasses the rest of the desk.
+    if (published?.camera) publish({ ...published, camera: next }, true)
+  }, [publish])
 
   useEffect(() => {
     if (!open) return
@@ -47,23 +67,20 @@ export function useGmPresentation({ encounter, heroes, clocks, camera }: GmPrese
       active.postMessage(data.revision === revision ? { type: 'alive', revision } satisfies PresentationMessage : latest.current)
     }
     const timer = window.setInterval(() => {
-      if (viewer.current?.closed) setOpen(false)
+      if (viewer.current?.closed) { viewer.current = undefined; setOpen(false) }
     }, requestEveryMs)
     return () => {
       window.clearInterval(timer)
-      active.postMessage({ type: 'closed', revision: latest.current?.revision ?? 0 } satisfies PresentationMessage)
+      active.postMessage({ type: 'closed', revision: revision.current } satisfies PresentationMessage)
       active.close()
       channel.current = undefined
+      latest.current = undefined
     }
   }, [open, id])
 
   useEffect(() => {
-    const previous = latest.current
-    if (!scene || !channel.current || (previous && sameGmScene(previous.scene, scene))) return
-    const next = { type: 'scene', revision: (previous?.revision ?? 0) + 1, scene } satisfies PresentationFrame
-    latest.current = next
-    channel.current.postMessage(presentationUpdate(previous, next))
-  }, [scene])
+    if (scene) publish(canFollow && settings.followCamera ? { ...scene, camera: camera.current } : scene)
+  }, [scene, canFollow, settings.followCamera, publish])
 
   const present = () => {
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
@@ -86,7 +103,7 @@ export function useGmPresentation({ encounter, heroes, clocks, camera }: GmPrese
       setIssue((previous) => previous === 'preferences' ? undefined : previous)
     } catch { setIssue('preferences') }
   }
-  return { present, settings, change, issue, canFollow: camera !== undefined }
+  return { present, settings, change, issue, canFollow, reportCamera }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {

@@ -86,6 +86,9 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const t = useT()
   const { gear } = sheet
   const { pack } = gear
+  const overloaded = gear.occupied !== null && gear.capacity !== null && gear.occupied > gear.capacity
+  const carriedBackpacks = gear.lines.filter(({ item, carried }) => item.backpack && carried > 0)
+  const readyBackpack = gear.rushBlockedByLoad && !gear.wornBackpack && carriedBackpacks.length === 1 ? carriedBackpacks[0] : undefined
   const pendingPurchases = state.purchases.filter((purchase) => gear.lines.find(({ key }) => key === itemKey(purchase))?.buyEach === undefined)
   const pendingKeys = new Set(pendingPurchases.map(itemKey))
   const packHint = (id: string) => sheet.heroClass?.recommended.includes(id) ? t('Sugerido pela classe', 'Suggested for class') : undefined
@@ -95,7 +98,12 @@ export function Gear({ state, sheet, change }: SheetProps) {
       <span>{t('Ocupação', 'Carried slots')} <strong>{gear.occupied ?? '—'} / {gear.capacity ?? '—'}</strong></span>
       <span className="quiet">{t('Capacidade base', 'Base capacity')} {gear.capacityBase ?? '—'}{gear.slotBonus > 0 && ` + ${gear.slotBonus}`}</span>
     </div>
-    {gear.rushBlockedByLoad && <p className="hint">{t('Inventário cheio. A ação Correr está indisponível.', 'Inventory full. You cannot take the Rush Action.')}</p>}
+    {overloaded
+      ? <p className="hint">{t('Carga acima do limite. Reduza a carga para começar a jogar.', 'Over capacity. Reduce your load to start playing.')}</p>
+      : gear.rushBlockedByLoad && <p className="hint">{t('Inventário cheio. A ação Correr está indisponível.', 'Inventory full. You cannot take the Rush Action.')}</p>}
+    {readyBackpack && <Button type="button" variant="outlined" size="small" onClick={() => change({ backpack: readyBackpack.key })}>
+      {t('Vestir mochila da carga', 'Wear carried backpack')}
+    </Button>}
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
       <FilterableSelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')} searchLabel={t('Buscar pacote inicial', 'Search starting packs')}
         value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })}

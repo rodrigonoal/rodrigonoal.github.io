@@ -1,4 +1,4 @@
-import { gmLimits, gmStoredImageIds, gmStoredTable, gmStorageKey, readGmBackup } from './gm-table'
+import { decodeGmArchive, gmArchiveImageIds, gmLimits, gmStoredTable, gmStorageKey } from './gm-table'
 import type { GmMapAsset, GmTable, GmUnderlay } from './gm-table'
 
 const database = 'vagabond-gm-images'
@@ -32,8 +32,8 @@ async function imageTransaction(mode: IDBTransactionMode, work: (store: IDBObjec
   })
 }
 
-export async function readGmStoredTable(content: string) {
-  const ids = gmStoredImageIds(content)
+export async function readGmStoredTable(archive: unknown) {
+  const ids = gmArchiveImageIds(archive)
   const images = new Map<string, string>()
   if (ids.length) await imageTransaction('readonly', (store) => {
     for (const id of ids) {
@@ -41,7 +41,7 @@ export async function readGmStoredTable(content: string) {
       request.onsuccess = () => { if (typeof request.result === 'string') images.set(id, request.result) }
     }
   })
-  return readGmBackup(content, images)
+  return decodeGmArchive(archive, images)
 }
 
 export async function saveGmImageAssets(assets: readonly GmMapAsset[]) {
@@ -64,15 +64,23 @@ async function imageId(src: string) {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export async function verifyGmImageAssets(assets: readonly GmMapAsset[] = []) {
-  for (const asset of assets) {
+export async function verifyGmImageAssets(assets: readonly GmMapAsset[] = [], signal?: AbortSignal) {
+  const verify = async (asset: GmMapAsset) => {
     if (await imageId(asset.src) !== asset.id) return false
     const image = new Image()
     image.src = asset.src
     try { await image.decode() }
     catch { return false }
+    return true
   }
-  return true
+  // Keep the number of decoded maps in flight bounded, even for a full library.
+  const batchSize = 4
+  for (let index = 0; index < assets.length; index += batchSize) {
+    if (signal?.aborted) return false
+    const batch = await Promise.all(assets.slice(index, index + batchSize).map(verify))
+    if (batch.includes(false)) return false
+  }
+  return !signal?.aborted
 }
 
 export async function addGmImage(table: GmTable, image: GmUnderlay, name: string) {

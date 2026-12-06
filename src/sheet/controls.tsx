@@ -18,7 +18,7 @@ export const integerOptions = (min: number, max: number): Option[] => Array.from
 })
 type CreationDie = 'd4' | 'd8' | 'd20' | 'd66'
 type OptionRoll = { dice: CreationDie; option: (result: number) => string | undefined }
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
+export const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 export const contains = (text: string, search: string) => fold(text).includes(fold(search.trim()))
 
 function useValueFlash(value: string) {
