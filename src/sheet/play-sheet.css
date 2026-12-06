@@ -24,6 +24,10 @@
 .advance-gains dd { display: flex; gap: .35em; font-variant-numeric: tabular-nums; }
 .advance-form .text-blocks { gap: .3rem; margin-block-start: 0; }
 .advance-perk { display: grid; gap: .4rem; }
+.creation-levels { display: grid; gap: .35rem; margin-block-start: .65rem; }
+.creation-levels > details > summary small { color: var(--muted); font-weight: 500; }
+.creation-level-fields { padding: .2rem .72rem .72rem; }
+.creation-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
 .advance-form .text-blocks > details > summary {
   box-sizing: border-box;
   min-height: 2.75rem;
@@ -209,6 +213,7 @@
 }
 .play-condition-options label:has(input:checked) { border-color: var(--condition-color); background: var(--selection); }
 .play-condition-options input { width: 1rem; height: 1rem; margin: 0; flex: none; accent-color: var(--condition-color); }
+.play-condition-option-name { display: inline-flex; align-items: center; gap: .45rem; }
 .play-metric-edit {
   position: absolute;
   inset: 0;
@@ -234,6 +239,18 @@
   background: var(--recess);
 }
 .play-board .play-saves .save-grid strong { font-size: 1.4rem; margin-inline-start: 0; }
+.play-save-modifiers {
+  display: grid;
+  gap: .28rem;
+  margin: .55rem 0 0;
+  padding: .12rem 0 .12rem .55rem;
+  border-inline-start: 2px solid var(--rule);
+  list-style: none;
+  font-size: .9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.play-save-modifiers strong { font-weight: 650; }
 .play-board .play-saves .secondary-facts:empty { display: none; }
 .play-board .play-movement { margin-bottom: 0; }
 .speed-grid {
@@ -302,7 +319,6 @@
     gap: 0 1.4rem;
   }
 }
-.play-skill-list .play-skill-trained { color: var(--evergreen); }
 
 .play-dialog .MuiDialog-paper {
   width: calc(100% - 1.5rem);

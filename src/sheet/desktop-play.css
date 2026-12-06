@@ -86,7 +86,6 @@
   padding-inline-end: .24rem;
 }
 .play-skill-table .play-skill-list > li:last-child { border-bottom: 1px solid var(--rule); }
-.play-skill-table .play-skill-list > li[data-pinned='true'] { background: var(--recess); }
 .play-skill-table .play-skill-list summary {
   box-sizing: border-box;
   align-items: center;
@@ -98,19 +97,8 @@
 }
 .play-skill-table .play-skill-list summary > strong { text-decoration: none; }
 .play-skill-table .play-skill-list summary:hover > strong { text-decoration: underline; }
-.play-skill-table .play-skill-list .skill-pin { width: 1.65rem; min-width: 1.65rem; min-height: 2rem; padding: .2rem 0; }
-.play-skill-table .skill-pin svg { width: .88rem; }
+.play-skill-table .play-skill-star { height: 2rem; }
 .play-skill-table .skill-difficulty { font-size: 1.1rem; line-height: 1.25; }
-.play-skill-table .play-skill-trained::before {
-  content: '';
-  display: inline-block;
-  width: .35rem;
-  height: .35rem;
-  margin-block-end: .13rem;
-  border-radius: 50%;
-  background: var(--olive);
-}
-.play-skill-table .unavailable-reason { margin: 0 0 .26rem; }
 
 .play-board:not([data-layout='mobile']) .text-blocks { gap: .23rem; }
 .play-board:not([data-layout='mobile']) :is(.text-blocks > details, .manual-panel, .manual-entry-details) > summary {
@@ -121,7 +109,6 @@
 .play-board:not([data-layout='mobile']) .text-blocks > details > summary > small { text-align: end; }
 .play-board:not([data-layout='mobile']) .play-cast-limit { margin-bottom: .36rem; font-size: .85rem; }
 
-.inventory-overview { display: grid; gap: .33rem; margin-bottom: .49rem; }
 .inventory-overview-load { display: flex; align-items: center; gap: .55rem; font-size: .87rem; }
 .inventory-overview-load meter { flex: 1; min-width: 0; height: .7rem; }
 .inventory-overview-load meter::-webkit-meter-bar { background: var(--recess); border: 1px solid var(--rule); }

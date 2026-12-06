@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Calculator, Star } from 'lucide-react'
+import { Calculator, Eye, EyeOff, Star } from 'lucide-react'
 import { englishSkillDescriptions } from '../catalog/locale'
 import { englishPeopleText } from '../catalog/people-en'
 import { traitText } from '../catalog/draconic'
 import { glossary } from '../catalog/glossary'
 import { spellById } from '../domain/abilities'
 import type { Character } from '../domain/character'
-import { beingTypes, money, skillIds, skills, stats } from '../domain/choices'
+import { beingTypes, money, skills, stats } from '../domain/choices'
 import type { Skill } from '../domain/choices'
 import { Section, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
@@ -17,81 +17,29 @@ import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { BookPages } from './BookPages'
 import { creatureReferencePages } from './reference-routes'
-import { HelperText } from './HelperText'
+import { HomebrewPerkMarker } from './PerkIndicators'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
 
-const pinKey = 'vagabond-pinned-skills'
-
-function storedPins(): Skill[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(pinKey) ?? '[]')
-    if (Array.isArray(saved)) return [...new Set(saved.filter((id): id is Skill => skillIds.includes(id)))].slice(0, 3)
-  } catch { /* Start with no pins when storage is unavailable or invalid. */ }
-  return []
-}
-
-export function usePinnedSkills() {
-  const [pins, setPins] = useState<readonly Skill[]>(storedPins)
-  const savePins = (next: readonly Skill[]) => {
-    setPins(next)
-    try {
-      if (next.length > 0) localStorage.setItem(pinKey, JSON.stringify(next))
-      else localStorage.removeItem(pinKey)
-    } catch { /* Keep this session’s pins. */ }
-  }
-  return [pins, savePins] as const
-}
-
-export function PlaySkills({ sheet, pins, savePins, desktop }: {
-  sheet: Character; pins: readonly Skill[]; savePins: (next: readonly Skill[]) => void; desktop: boolean
-}) {
+export function PlaySkills({ sheet, desktop }: { sheet: Character; desktop: boolean }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
-  const nameOf = (skill: Character['skillList'][number]) => english ? englishSkills[skill.id] : skill.name
-  const pinRank = (id: Skill) => pins.includes(id) ? pins.indexOf(id) : pins.length
-  const sortedSkills = [...sheet.skillList].sort((a, b) =>
-    (desktop ? pinRank(a.id) - pinRank(b.id) : 0) || Number(b.trained) - Number(a.trained))
-  const togglePin = (id: Skill) => {
-    savePins(pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id].slice(0, 3))
-  }
-  const list = <>
-      {pins.length >= 3 && <p className="unavailable-reason" id="skill-pin-status">
-        {t('Desafixe uma perícia para fixar outra.', 'Unpin a skill to pin another.')}
-      </p>}
-      <ul className="play-skill-list">{sortedSkills.map((skill) => {
-        const name = nameOf(skill)
-        const pinned = pins.includes(skill.id)
-        const label = pinned ? t(`Desafixar ${name}`, `Unpin ${name}`) : t(`Fixar ${name}`, `Pin ${name}`)
-        return <li key={skill.id} data-pinned={desktop && pinned ? true : undefined}>
-          <HelperText text={label}><button type="button" className="icon-action skill-pin" aria-label={label} aria-pressed={pinned}
-            aria-describedby={!pinned && pins.length >= 3 ? 'skill-pin-status' : undefined}
-            disabled={!pinned && pins.length >= 3} onClick={() => togglePin(skill.id)}>
-            <Star aria-hidden="true" size={18} fill={pinned ? 'currentColor' : 'none'} />
-          </button></HelperText>
-          <details>
-            <summary><strong>{name}</strong><small>{statAbbreviations[language][skill.stat]}</small>
-              {skill.trained && <small className="play-skill-trained"><span className={desktop ? 'sr-only' : undefined}>
-                {t('Treinada', 'Trained')}
-              </span></small>}</summary>
-            <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
-            {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
-            {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
-            {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
-            <BookPages pages={[20, 21]} />
-          </details>
-          <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
-        </li>
-      })}</ul>
-  </>
+  const sortedSkills = [...sheet.skillList].sort((a, b) => Number(b.trained) - Number(a.trained))
+  const list = <ul className="play-skill-list">{sortedSkills.map((skill) => <li key={skill.id}>
+    <span className="play-skill-star" aria-hidden="true">{skill.trained && <Star size={15} fill="currentColor" />}</span>
+    <details>
+      <summary><strong>{english ? englishSkills[skill.id] : skill.name}</strong><small>{statAbbreviations[language][skill.stat]}</small>
+        {skill.trained && <span className="sr-only">{t('Treinada', 'Trained')}</span>}</summary>
+      <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
+      {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
+      {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
+      {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
+      <BookPages pages={[20, 21]} />
+    </details>
+    <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
+  </li>)}</ul>
   return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
-    {!desktop && pins.length > 0 && <dl className="pinned-skills" aria-label={t('Perícias fixadas', 'Pinned skills')}>
-      {pins.map((id) => {
-        const skill = sheet.skillList.find((entry) => entry.id === id)
-        return skill && <div key={id}><dt><Star size={15} aria-hidden="true" fill="currentColor" />{nameOf(skill)}</dt><dd>{skill.difficulty ?? '—'}</dd></div>
-      })}
-    </dl>}
     {desktop ? <div className="play-skill-table">{list}</div> : <details className="reference play-skill-toggle">
       <summary>{t('Todas as perícias', 'All skills')}</summary>{list}
     </details>}
@@ -133,6 +81,7 @@ export function PlayAlchemy({ sheet }: { sheet: Character }) {
 export function PlayTraits({ sheet }: { sheet: Character }) {
   const language = useLanguage()
   const t = useT()
+  const [showHidden, setShowHidden] = useState(false)
   const english = language === 'en'
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
@@ -143,7 +92,7 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   })
   const groupOrder = { class: 0, general: 1, ancestry: 2 }
   const perks = new Map<string, { name: string; text: string; group: keyof typeof groupOrder; origin?: string; level?: number;
-    count: number; granted?: boolean; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
+    count: number; granted?: boolean; homebrew?: boolean; hideInPlayList?: true; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
   for (const { entry, slot, decision } of sheet.perks) {
     const advance = /^level-(\d+)(-fighter)?$/.exec(slot)
     const ancestral = /^(?:replace-)?ancestry(?:-|$)/.test(slot)
@@ -165,23 +114,33 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
       : entry.choice === 'training' ? (english ? englishSkills[variant as Skill] : skills[variant as Skill]?.name)
         : chosenSpell ? displayName(language, chosenSpell) : entry.choice === 'being-type' ? t(beingTypes[variant as keyof typeof beingTypes], variant) : undefined
     const creatureUse = perkCreatureUse[entry.id as keyof typeof perkCreatureUse]
-    perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1,
-      granted: slot.startsWith('ancestry-'), creatureUse })
+    perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1, homebrew: entry.homebrew,
+      granted: slot.startsWith('ancestry-'), hideInPlayList: entry.hideInPlayList, creatureUse })
   }
   const entries = [
     ...sheet.traits.map((entry) => ({ id: entry.id, name: displayName(language, entry),
-      text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry, sortLevel: 0 })),
+      text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry,
+      sortLevel: 0, hideInPlayList: entry.hideInPlayList })),
     ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: source(heroClass, entry.level),
-      group: groupOrder.class, sortLevel: entry.level })),
+      group: groupOrder.class, sortLevel: entry.level, hideInPlayList: entry.hideInPlayList })),
     ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
       text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ') : source(perk.origin, perk.level),
+      indicator: perk.homebrew && <HomebrewPerkMarker />,
       group: groupOrder[perk.group],
+      hideInPlayList: perk.hideInPlayList,
       related: perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>
         {t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
       sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
-  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Traços e habilidades', 'Traits and features')}>
-    <TextBlocks entries={entries} />
+  const hasHidden = entries.some(({ hideInPlayList }) => hideInPlayList)
+  const VisibilityIcon = showHidden ? Eye : EyeOff
+  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Traços e habilidades', 'Traits and features')} lead={hasHidden &&
+    <button type="button" className="icon-action" aria-label={t('Mostrar traços e habilidades ocultos', 'Show hidden traits and features')}
+      aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
+      <VisibilityIcon size={18} aria-hidden="true" />
+    </button>
+  }>
+    <TextBlocks entries={entries.map((entry) => ({ ...entry, hidden: entry.hideInPlayList && !showHidden }))} />
   </Section>
 }
 

@@ -12,6 +12,74 @@ const layouts = [
 const removedPortuguese = /^(Progresso|Editar recursos|Moedas|Condições e modificadores|Habilidades e usos|Formas, familiares e invocações|Regras da ancestralidade|Regras e progressão da classe|Trocas? de escolhas)/i
 const removedEnglish = /^(Progress|Edit resources|Coins|Conditions and modifiers|Features and uses|Forms, familiars and summons|Ancestry rules|Class rules and advancement|Choice changes)/i
 
+test('exibe modificadores de resistência e permite consultar traços e habilidades ocultos', async ({ page }) => {
+  const hero = advancedPlayClass('sorcerer', 8)
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, ancestry: 'goblin', resistance: '',
+    trainings: { 0: 'finesse', 1: 'survival' },
+    perks: { initial: { id: 'advancement', variant: 'reason' } },
+    purchases: [{ id: 'shield', quantity: 1 }],
+    weapons: [{ item: 'shield', copy: 1, grip: '1h', hand: 'left' }],
+    tracking: { ...hero.tracking, modifiers: [{ kind: 'reflex', amount: 2, note: 'Bênção da mesa' }],
+      conditions: [{ id: 'confused', note: '' }] },
+  })
+  await page.goto('/')
+  const saves = page.getByRole('list', { name: 'Modificadores de resistência' })
+  await expect(saves).toContainText('Ignore Desvantagem em testes de resistência de Reflexos.')
+  await expect(saves.getByRole('listitem').first()).toHaveText('Fortitude · Vantagem em testes de resistência contra ficar Enjoado.')
+  await expect(saves).toContainText('Reduza em 2 o limiar de crítico nas resistências contra conjurações.')
+  await expect(saves).toContainText('Dificuldade −2 · Bênção da mesa')
+  await expect(saves).toContainText('Seus testes de perícia e de resistência têm Desvantagem.')
+  await expect(saves).toContainText('Defesa · Pode fazer um teste de ataque no lugar de Reflexos')
+  const traits = page.locator('#habilidades-jogo')
+  const hidden = traits.locator('summary').filter({ hasText: /Catador|Noturno|Magia Inata|Aprimorar Atributo/ })
+  const visibility = traits.getByRole('button', { name: 'Mostrar traços e habilidades ocultos' })
+  const sacrifice = traits.locator('details').filter({ has: page.getByText('Sacrifício Vital', { exact: true }) })
+  await expect(hidden).toHaveCount(0)
+  await expect(traits.getByText('Visão Noturna', { exact: true })).toBeVisible()
+  await sacrifice.locator('summary').click()
+  await expect(visibility).toHaveText('')
+  await expect(visibility).toHaveAttribute('aria-pressed', 'false')
+  await visibility.press('Enter')
+  await expect(visibility).toHaveAttribute('aria-pressed', 'true')
+  await expect(hidden).toHaveCount(4)
+  await expect(sacrifice).toHaveAttribute('open', '')
+  await visibility.click()
+  await expect(hidden).toHaveCount(0)
+  await expect(sacrifice).toHaveAttribute('open', '')
+  await expect(page.locator('#magia-jogo').getByText('Hidrocinese', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'EN — English' }).click()
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+  const savesInEnglish = page.getByRole('list', { name: 'Save modifiers' })
+  await expect(savesInEnglish).toContainText('Endure · Favor on Saves against becoming Sickened.')
+  await expect(savesInEnglish).toContainText('Reduce the critical threshold by 2 on Saves against Casts.')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
+})
+
+test('mostra Resistência Dracônica na seção de resistências e permite consultar o traço', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, { ...advancedPlayClass('sorcerer', 1), resistance: 'fire' })
+  await page.goto('/')
+
+  const saves = page.getByRole('list', { name: 'Modificadores de resistência' })
+  await expect(saves).toContainText(/Resistência Dracônica · Metade do dano de fogo, arredondada para baixo\./i)
+  const traits = page.locator('#habilidades-jogo')
+  const resilience = traits.getByText('Resistência Dracônica', { exact: true })
+  const visibility = traits.getByRole('button', { name: 'Mostrar traços e habilidades ocultos' })
+  await expect(resilience).toHaveCount(0)
+  await visibility.click()
+  await resilience.click()
+  await expect(traits.getByText('Você sofre metade do dano de fogo, arredondada para baixo.')).toBeVisible()
+  await visibility.click()
+  await expect(resilience).toHaveCount(0)
+  await expect(saves).toBeVisible()
+})
+
 for (const { width, height, touch } of layouts) {
   test.describe(`Ficha de jogo a ${width} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
@@ -130,6 +198,12 @@ for (const { width, height, touch } of layouts) {
       const confirm = dialog.getByRole('button', { name: 'Adicionar', exact: true })
       await expect(confirm).toBeDisabled()
       await expect(dialog.getByRole('checkbox', { name: 'Fadiga' })).toHaveCount(0)
+      const burningHelp = page.getByRole('tooltip').filter({ hasText: 'No início dos seus turnos, sofra o dano' })
+      if (!touch) {
+        await dialog.getByText('Em Chamas', { exact: true }).hover()
+        await expect(burningHelp).toBeVisible()
+        await dialog.getByRole('heading').hover()
+      }
       await burning.check()
       await page.keyboard.press('Escape')
       await expect(open).toBeFocused()
@@ -142,6 +216,10 @@ for (const { width, height, touch } of layouts) {
       await confirm.click()
       await expect(open).toBeFocused()
       await expect(states.getByRole('listitem')).toHaveText(['Em Chamas', 'Caído'])
+      const activeBurning = states.getByText('Em Chamas', { exact: true })
+      if (touch) await activeBurning.tap()
+      else await activeBurning.hover()
+      await expect(burningHelp).toBeVisible()
       await open.click()
       await expect(burning).toHaveCount(0)
       await expect(prone).toHaveCount(0)
@@ -155,6 +233,8 @@ for (const { width, height, touch } of layouts) {
       await page.getByRole('button', { name: 'EN — English' }).click()
       const englishStates = page.getByRole('region', { name: 'Conditions', exact: true })
       await expect(englishStates.getByRole('listitem')).toHaveText(['Burning'])
+      await englishStates.getByText('Burning', { exact: true }).focus()
+      await expect(page.getByRole('tooltip')).toContainText('Take the damage in parentheses at the start of your Turns')
       await englishStates.getByRole('button', { name: 'Remove Burning' }).click()
       await expect(englishStates.getByText('No active conditions.')).toBeVisible()
       await page.reload()

@@ -33,17 +33,16 @@ async function exportSheet(page: Page) {
 	return readFile(await download.path(), 'utf8');
 }
 
-test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícias fixadas', async ({
+test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias treinadas', async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.addInitScript(() =>
-		localStorage.setItem(
-			'vagabond-portrait',
-			'data:image/webp;base64,AA==',
-		),
-	);
+	await page.addInitScript(() => {
+		localStorage.setItem('vagabond-portrait', 'data:image/webp;base64,AA==');
+		localStorage.setItem('vagabond-pinned-skills', '["medicine"]');
+	});
 	await build(page, 'Hazel', 'dwarf', 'rogue');
+	await expect(page.getByRole('button', { name: 'Criar', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await page.evaluate(() => window.scrollTo(0, 0));
 	const attributes = page.locator('.stat-cell');
 	await expect(attributes).toHaveCount(6);
@@ -80,9 +79,11 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await expect(
 		page.getByRole('button', { name: 'Reflexos 8' }),
 	).toBeVisible();
-	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' }).locator('small')).toHaveText('Anão');
+	await expect(page.getByRole('button', { name: 'Criar', exact: true })).toHaveCount(0);
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' })).toHaveCount(0);
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Talento concedido · Anão');
-	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toBeVisible();
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toHaveCount(0);
+	await expect(page.getByRole('list', { name: 'Modificadores de resistência' })).toContainText('Vantagem em testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.');
 	const dagger = page
 		.getByRole('list', { name: 'Ataques disponíveis' })
 		.getByRole('listitem')
@@ -107,21 +108,10 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	const skills = page.locator('.play-skill-list');
 	await expect(skills).toBeVisible();
 	await expect(skills.getByRole('listitem')).toHaveCount(14);
-	const pinnedNames = skills.locator('li[data-pinned] summary strong');
-    await expect(pinnedNames).toHaveCount(0);
-    for (const skill of ['Finesse', 'Furtividade', 'Detecção']) {
-        await skills.getByRole('button', { name: 'Fixar ' + skill, exact: true }).click();
-    }
-	await expect(
-		skills.getByRole('button', { name: 'Fixar Briga', exact: true }),
-	).toBeDisabled();
-	await skills
-		.getByRole('button', { name: 'Desafixar Detecção', exact: true })
-		.click();
-	await skills
-		.getByRole('button', { name: 'Fixar Medicina', exact: true })
-		.click();
-	await expect(pinnedNames).toHaveText(['Finesse', 'Furtividade', 'Medicina']);
+	const starredNames = skills.locator('li:has(.play-skill-star svg) summary strong');
+	const trained = ['Finesse', 'Furtividade', 'Detecção', 'Sobrevivência', 'Pontaria'];
+	await expect(starredNames).toHaveText(trained);
+	await expect(skills.getByRole('button', { name: /^(Fixar|Desafixar) / })).toHaveCount(0);
 	await expect(page.locator('.play-board')).toHaveAttribute('data-layout', 'compact');
 	await expect(page.locator('#magia-jogo')).toHaveCount(0);
 	await expect(page.locator('#inventario-jogo .inventory-overview-kit')).toContainText('Adaga');
@@ -141,7 +131,8 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await expect(inventory.getByText('1 × Adaga', { exact: true })).toBeVisible();
 	await page.setViewportSize({ width: 1280, height: 800 });
 
-	await page.getByRole('button', { name: 'Criar', exact: true }).click();
+	await page.getByRole('button', { name: 'Editar', exact: true }).click();
+	await expect(page.locator('#identidade').getByText('Noturno', { exact: true })).toHaveCount(1);
 	await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel');
 	await expect(page.locator('#train-0')).toHaveValue('detect');
 	await expect(page.locator('#perk-initial')).toHaveAttribute(
@@ -153,32 +144,26 @@ test('ficha marcial alterna entre Criar e Jogar, preserva JSON e guarda perícia
 	await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible();
 	expect(JSON.parse(await exportSheet(page))).toEqual(enteredPlay);
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
-	await expect(pinnedNames).toHaveText([
-		'Finesse',
-		'Furtividade',
-		'Medicina',
-	]);
+	await expect(starredNames).toHaveText(trained);
 	await expect(skills).toBeVisible();
-	await page.getByRole('button', { name: 'Desafixar Finesse' }).click();
-	await expect(
-		page.getByRole('button', { name: 'Fixar Briga', exact: true }),
-	).toBeEnabled();
 });
 
-test('mantém as perícias explicitamente fixadas ao alterar a classe', async ({ page }) => {
+test('atualiza as estrelas de treino ao alterar a classe', async ({ page }) => {
     await build(page, 'Hazel', 'draken', 'rogue');
     await page.locator('#resistance').selectOption('acid');
     await page.locator('#train-0').selectOption('detect');
     await page.locator('#train-1').selectOption('brawl');
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
     const play = page.getByRole('button', { name: 'Jogar', exact: true });
-    const create = page.getByRole('button', { name: 'Criar', exact: true });
+	const create = page.getByRole('button', { name: 'Editar', exact: true });
     await play.click();
-    await page.getByRole('button', { name: 'Fixar Finesse', exact: true }).click();
+    const starredNames = page.locator('.play-skill-list li:has(.play-skill-star svg) summary strong');
+    await expect(starredNames).toHaveText(['Briga', 'Finesse', 'Furtividade', 'Detecção', 'Pontaria']);
     await create.click();
     await chooseCatalog(page, 'heroClass', 'merchant');
     await play.click();
-    await expect(page.locator('.play-skill-list li[data-pinned] summary strong')).toHaveText(['Finesse']);
+    await page.getByRole('dialog', { name: 'Salvar Alterações?' }).getByRole('button', { name: 'Salvar e jogar' }).click();
+    await expect(starredNames).toHaveText(['Briga', 'Finesse', 'Detecção', 'Ofício', 'Influência']);
 });
 
 test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
@@ -222,7 +207,7 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await expect(magic.locator('.field-issues')).toHaveCount(0);
 });
 
-test('apaga a ficha e as perícias fixadas depois de confirmar o reset em Jogar', async ({
+test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
@@ -255,8 +240,9 @@ test('apaga a ficha e as perícias fixadas depois de confirmar o reset em Jogar'
 		page.getByRole('heading', { name: 'Hazel', exact: true }),
 	).toBeVisible();
     await page.getByText('Todas as perícias', { exact: true }).click();
-    await page.getByRole('button', { name: 'Fixar Sobrevivência', exact: true }).click();
-    await expect(page.locator('.pinned-skills dt')).toHaveCount(1);
+    const medicine = page.locator('.play-skill-list li').filter({ has: page.getByText('Medicina', { exact: true }) });
+    await expect(medicine.locator('.play-skill-star svg')).toBeVisible();
+    await expect(medicine.locator('summary')).toHaveAccessibleName(/Treinada/);
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
 	await reset.click();
@@ -272,11 +258,8 @@ test('apaga a ficha e as perícias fixadas depois de confirmar o reset em Jogar'
 	await expect(page.locator('#ancestry')).toHaveValue('');
 	await expect(page.locator('#heroClass')).toHaveText('Selecione');
 	await expect(page.locator('#array')).toHaveValue('');
-	const saved = await page.evaluate(() => [
-		localStorage.getItem('vagabond-character-draft'),
-		localStorage.getItem('vagabond-pinned-skills'),
-	]);
-	expect(saved).toEqual([null, null]);
+	const saved = await page.evaluate(() => localStorage.getItem('vagabond-character-draft'));
+	expect(saved).toBeNull();
 });
 
 test.describe('conjurador no celular', () => {

@@ -22,7 +22,7 @@ export const perksByPurpose = {
   ],
   exploration: [
     'animal-companion', 'archaeologist', 'cat-like-reflexes', 'chicanery', 'climber',
-    'endless-stamina', 'fluid-motion', 'infravision', 'master-breaker',
+    'endless-stamina', 'fluid-motion', 'infravision', 'master-breaker', 'natural-instinct',
     'peerless-athlete', 'scout', 'sixth-sense', 'skirmisher', 'swimmer',
     'treads-lightly', 'vigilance', 'wander-the-wooded', 'water-walker',
   ],

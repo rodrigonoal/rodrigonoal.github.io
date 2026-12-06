@@ -63,11 +63,13 @@ export function PlayConditions({ sheet, state, change }: SheetProps) {
     {active.size > 0 ? <ul className="play-condition-list">
       {[...active].map(([id, notes]) => {
         const [Icon, tone] = visuals[id]
-        const label = <span className="play-condition-label" tabIndex={notes.size ? 0 : undefined}>
-          <Icon size={16} aria-hidden="true" />{name(id)}
-        </span>
         return <li key={id} data-tone={tone}>
-          {notes.size ? <HelperText text={[...notes].join(' · ')} toggle>{label}</HelperText> : label}
+          <HelperText text={<>
+            <p>{statusRules[id][language].text}</p>
+            {notes.size > 0 && <p>{[...notes].join(' · ')}</p>}
+          </>} toggle>
+            <span className="play-condition-label" tabIndex={0}><Icon size={16} aria-hidden="true" />{name(id)}</span>
+          </HelperText>
           {recorded.some((entry) => entry.id === id) && <button type="button" onClick={() => remove(id)}
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
         </li>
@@ -79,12 +81,15 @@ export function PlayConditions({ sheet, state, change }: SheetProps) {
       {available.length ? <div className="play-condition-options">
         {available.map((id) => {
           const [Icon, tone] = visuals[id]
+          const rule = statusRules[id][language]
           return <label key={id} data-tone={tone}>
-            <input type="checkbox" checked={selection?.includes(id) ?? false} onChange={(event) => {
+            <input type="checkbox" checked={selection?.includes(id) ?? false} aria-description={rule.text} onChange={(event) => {
               const checked = event.currentTarget.checked
               setSelection((prior) => checked ? [...(prior ?? []), id] : prior?.filter((value) => value !== id))
             }} />
-            <Icon size={16} aria-hidden="true" />{name(id)}
+            <HelperText text={rule.text}>
+              <span className="play-condition-option-name"><Icon size={16} aria-hidden="true" />{rule.name}</span>
+            </HelperText>
           </label>
         })}
       </div> : <p>{t('Todos os estados já estão ativos.', 'All conditions are already active.')}</p>}

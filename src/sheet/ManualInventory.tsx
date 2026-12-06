@@ -4,6 +4,7 @@ import { coin, money } from '../domain/choices'
 import { needsSlotRuling, outsideInventory } from '../domain/gear'
 import { planCustomInventoryChange, planInventoryChange } from '../domain/sheet-inventory'
 import type { InventoryChange } from '../domain/sheet-inventory'
+import { currentResources } from '../domain/sheet-tracking'
 import { QuantityField, Section } from './controls'
 import { EquipmentReference } from './EquipmentReference'
 import { EquippedGear } from './GearSheet'
@@ -38,6 +39,7 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
   const t = useT()
   const language = useLanguage()
   const { gear } = sheet
+  const { currency } = currentResources(sheet, state.tracking)
   const load = `${gear.occupied ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
   const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack,
     ...gear.equipped.map(({ line }) => line), gear.heldFocus?.line].flatMap((line) => line ? [line] : []))]
@@ -58,18 +60,21 @@ export function ManualInventory({ state, sheet, change, desktop }: SheetProps & 
   }
   const applyCatalog = (entry: InventoryChange) => apply(planInventoryChange(state, sheet, entry))
   return <Section id="inventario-jogo" title={t('Inventário', 'Inventory')} lead={<InventoryShop state={state} sheet={sheet} change={change} />}>
-    {desktop && <div className="inventory-overview">
-      <div className="inventory-overview-load">
-        <strong>{load}</strong>
-        {gear.occupied !== null && gear.capacity !== null && gear.capacity > 0 && <meter aria-hidden="true"
-          value={gear.occupied} max={gear.capacity} data-overloaded={gear.occupied > gear.capacity || undefined} />}
-      </div>
-      <dl className="inventory-overview-kit">
-        <dt>{t('Equipado', 'Equipped')}</dt>
-        <dd>{equipped.length ? equipped.map(({ item, metal }) => [displayName(language, item),
-          metal && displayName(language, metal)].filter(Boolean).join(' · ')).join(', ') : '—'}</dd>
-      </dl>
-    </div>}
+    <div className="inventory-overview">
+      {desktop && <>
+        <div className="inventory-overview-load">
+          <strong>{load}</strong>
+          {gear.occupied !== null && gear.capacity !== null && gear.capacity > 0 && <meter aria-hidden="true"
+            value={gear.occupied} max={gear.capacity} data-overloaded={gear.occupied > gear.capacity || undefined} />}
+        </div>
+        <dl className="inventory-overview-kit">
+          <dt>{t('Equipado', 'Equipped')}</dt>
+          <dd>{equipped.length ? equipped.map(({ item, metal }) => [displayName(language, item),
+            metal && displayName(language, metal)].filter(Boolean).join(' · ')).join(', ') : '—'}</dd>
+        </dl>
+      </>}
+      <p className="inventory-balance">{t('Saldo', 'Balance')} <strong>{money(currency, language === 'en')}</strong></p>
+    </div>
     <details className="reference manual-panel" id="equipamento-jogo">
       <summary><span>{t('Equipamento', 'Equipment')}</span>{!desktop && <small>{load}</small>}</summary>
       <div className="manual-body">

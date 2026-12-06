@@ -82,6 +82,28 @@ function withClassChoice(state: Decisions, location: FeatureLocation, value: Fea
   }
 }
 
+export function rewindClassChoices(state: Decisions, level: number) {
+  let updated = state
+  for (const { heroClass, level: revisionLevel, location, before, after } of [...state.progress?.revisions ?? []].reverse()) {
+    if (revisionLevel <= level || heroClass !== state.heroClass) continue
+    const advance = 'level' in location && updated.progress?.advances?.[location.level - 2]?.choices
+    const current = (() => {
+      switch (location.kind) {
+        case 'spell': return updated.spells[location.slot]
+        case 'formula': return updated.formulas[location.index]
+        case 'perk': return updated.perks[location.slot]
+        case 'secret': return updated.perks[location.slot]?.variant
+        case 'advance-spell': return advance && advance.spell
+        case 'advance-formula': return advance && advance.formula
+        case 'advance-style': return advance && advance.fightingStyle
+        case 'advance-secret': return advance && advance.perk?.variant
+      }
+    })()
+    if (current && sameFeatureValue(current, after)) updated = withClassChoice(updated, location, before)
+  }
+  return updated
+}
+
 function removePerk(state: Decisions, source: ClassChoiceSource) {
   const { location } = source
   if (location.kind === 'perk') {

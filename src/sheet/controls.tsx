@@ -6,6 +6,7 @@ import Select from '@mui/material/Select'
 import { titleCase } from '../catalog/editorial-names'
 import type { ComponentProps, ReactNode } from 'react'
 import type { Issue } from '../domain/choices'
+import { rollDice } from '../domain/roll-dice'
 import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { HelperText } from './HelperText'
@@ -42,8 +43,7 @@ export function RollButton({ label, dice, onRoll, describe, disabled }: {
   return <div className="dice-control">
     <button className="dice-button" type="button" disabled={disabled}
       aria-label={t(`Rolar ${dice} · ${label}`, `Roll ${dice} · ${label}`)} onClick={() => {
-        const face = (sides: number) => Math.floor(Math.random() * sides) + 1
-        const value = dice === 'd66' ? face(6) * 10 + face(6) : face(Number(dice.slice(1)))
+        const { value } = rollDice(dice)
         if (describe) setResult(value)
         onRoll?.(value)
       }}><Dices aria-hidden="true" size={17} /> {dice}</button>
@@ -212,12 +212,14 @@ export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
 }
 
 export function TextBlocks({ entries, defaultOpen = false }: { entries: {
-  id?: string; name: string; text: string; source?: string; related?: ReactNode
+  id?: string; name: string; text: string; source?: string; related?: ReactNode; indicator?: ReactNode; hidden?: boolean
 }[]; defaultOpen?: boolean }) {
   const id = useId()
-  return <div className="text-blocks">{entries.map((entry, index) =>
+  return <div className="text-blocks">{entries.map((entry, index) => entry.hidden ? null :
     <details key={`${entry.id ?? entry.name}-${index}`} open={defaultOpen || undefined}>
-      <summary><strong>{titleCase(entry.name)}</strong>{entry.source && <small>{entry.source}</small>}</summary>
+      <summary><strong className={entry.indicator ? 'marked-title' : undefined}>
+        {entry.indicator ? <><span>{titleCase(entry.name)}</span>{entry.indicator}</> : titleCase(entry.name)}
+      </strong>{entry.source && <small>{entry.source}</small>}</summary>
       <p className="mechanics" id={`${id}-${index}`}><MechanicalText text={entry.text} /></p>
       {entry.related}
     </details>)}</div>

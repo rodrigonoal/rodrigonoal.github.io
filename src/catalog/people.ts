@@ -31,10 +31,12 @@ export interface Feature {
 	page: number;
 	text: string;
 	englishText?: string;
+	hideInPlayList?: true;
 }
 
 export interface Perk extends Feature {
 	requires: Requirement[];
+	homebrew?: true;
 	repeat?: number | 'unlimited';
 	choice?: 'attribute' | 'training' | 'spell' | 'being-type';
 }
@@ -74,6 +76,12 @@ export interface HeroClass {
 }
 
 type Text = [id: string, name: string, original: string, text: string];
+// These entries are covered by other sections of the play sheet.
+const featuresShownElsewhere = new Set([
+	'aptitude', 'strong-potential', 'ascendancy', 'darksight', 'dwarf-tough', 'beefy', 'scale',
+	'primal-mystic', 'theurgy', 'arcanum', 'righteous', 'glamour', 'occultist', 'spellcaster', 'deep-pockets',
+	'advancement', 'new-training', 'secret-of-mana', 'scavenger', 'draconic-resilience',
+]);
 const feature = (
 	page: number,
 	[id, name, original, text]: Text,
@@ -84,6 +92,7 @@ const feature = (
 	original,
 	page,
 	text,
+	...(featuresShownElsewhere.has(id) && { hideInPlayList: true }),
 });
 const ancestry = (
 	page: number,
@@ -337,7 +346,7 @@ export const classes: HeroClass[] = [
 				'rage',
 				'Fúria',
 				'Rage',
-				'Em Fúria, os dados de dano dos seus ataques aumentam uma categoria e, se estiver sem armadura ou usando armadura leve, você reduz em 1 o dano recebido por dado de dano. Quando sofre dano ou ataca um inimigo, você pode entrar em Fúria por 1 minuto. O efeito termina antes se você acabar um turno sem ter atacado um inimigo ou sofrido dano desde o seu último turno.',
+				'Quando sofre dano ou ataca um inimigo, você pode entrar em Fúria por 1 minuto. Em Fúria, os dados de dano dos seus ataques aumentam uma categoria e, se estiver sem armadura ou usando armadura leve, você reduz em 1 o dano recebido por dado de dano. O efeito termina antes se você acabar um turno sem ter atacado um inimigo ou sofrido dano desde o seu último turno.',
 			],
 			[
 				'wrath',
@@ -785,6 +794,12 @@ const perk = (
 };
 
 export const perks: Perk[] = [
+	{
+		id: 'natural-instinct', name: 'Instinto Natural', original: 'Natural Instinct', page: 0, homebrew: true,
+		requires: [training('survival'), stat('awareness', 4)],
+		text: 'Ao fazer um teste de perícia para obter informações a partir de sinais físicos ou naturais, como rastros, corpos, cheiros, animais ou o terreno, você pode gastar 1 Sorte para usar Sobrevivência no lugar da perícia original.',
+		englishText: 'When making a Skill Check to learn something from physical or natural signs, such as tracks, bodies, smells, animals, or terrain, you may spend 1 Luck to use Survival instead of the original Skill.',
+	},
 	perk(
 		64,
 		[

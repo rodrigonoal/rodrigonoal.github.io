@@ -91,9 +91,9 @@ function matchesPerkFilters({ requires }: Perk, filters: typeof defaultPerkFilte
   return matchingTraining && matchingStat && matchingSpell
 }
 
-function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
+export function ReferenceCard({ title, preview, kind, markers = [], metadata, open, actionLabel }: {
   title: string; preview: string; kind: ReferenceCatalog;
-  markers?: RuleMarker[]; metadata?: ReactNode; open: (markers: RuleMarker[]) => void
+  markers?: RuleMarker[]; metadata?: ReactNode; open: (markers: RuleMarker[]) => void; actionLabel?: string
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -115,7 +115,7 @@ function ReferenceCard({ title, preview, kind, markers = [], metadata, open }: {
     <p className="reference-preview">{distanceText(preview, english)}</p>
     {metadata && <div className="reference-metadata" id={metadataId}>{metadata}</div>}
     <button className="reference-card-action" type="button" aria-haspopup="dialog"
-      aria-label={`${action} ${title}`}
+      aria-label={`${actionLabel ?? action} ${title}`}
       aria-describedby={[markers.length && markerId, metadata && metadataId].filter(Boolean).join(' ') || undefined}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>
   </Card>
@@ -185,7 +185,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       spell.description, spell.duration, spell.critical, spell.upcast, ...effects.map((id) => effectLabels[id])])
   }).sort((a, b) => compare(displayName(language, a), displayName(language, b))) : []
   const perkResults = catalog === 'perks' ? perks.filter((entry) => matchesPerkFilters(entry, perkFilters)).map((entry) => {
-    const description = english ? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text
+    const description = english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text
     const requirements = entry.requires.map((rule) => perkRequirementText(rule, language))
     const requiredSpellNames = entry.requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : []).flatMap((id) => {
       const spell = spellById.get(id)
@@ -354,7 +354,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           {requirements.length > 0 && <p className="reference-requirements">
             <strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}
           </p>}
-          <BookPages pages={[entry.page]} />
+          {!entry.homebrew && <BookPages pages={[entry.page]} />}
         </> })} />)}
       {alchemyResults.map(({ entry, name, metadata, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
         kind="alchemy" markers={markersFor(entry)} metadata={metadata} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}

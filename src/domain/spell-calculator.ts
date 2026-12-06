@@ -12,7 +12,7 @@ const deliveryById = new Map(deliveries.map((delivery) => [delivery.id, delivery
 const enchantCosts = [3, 6, 12] as const
 
 // Each increment is a geometric or target-count change, not a Mana amount.
-const deliveryIncrement = {
+export const deliveryIncrement = {
   aura: { base: 10, step: 5, cost: 1 },
   cone: { base: 15, step: 5, cost: 2 },
   cube: { base: 1, step: 1, cost: 1 },

@@ -27,6 +27,18 @@ export type ProgressState = {
 }
 export const initialProgress: ProgressState = { xp: 0, milestones: 0 }
 
+export function resizeCreationProgress(progress: ProgressState, level: number): ProgressState {
+  const advances = progress.advances ?? []
+  if (!Number.isInteger(level) || level < 1 || level > supportedLevel || level === advances.length + 1) return progress
+  const target = level - 1
+  const revisions = progress.revisions?.filter((entry) => entry.level <= level)
+  return {
+    ...progress,
+    advances: Array.from({ length: target }, (_, index) => advances[index] ?? { method: 'manual', choices: {} }),
+    ...(progress.revisions && { revisions }),
+  }
+}
+
 export type ProgressAction = { type: 'method'; method?: LevelingMethod }
   | { type: 'xp'; total: number }
   | { type: 'target'; total?: number }

@@ -21,6 +21,7 @@ import { CreatureReference, creatureUses } from './CreatureReference'
 import { EquipmentReference } from './EquipmentReference'
 import { FormulaText } from './FormulaText'
 import { MechanicalText } from './MechanicalText'
+import { HomebrewPerkMarker } from './PerkIndicators'
 import { SpellText } from './SpellText'
 import { displayName, useLanguage, useT } from './language'
 import type { Language } from './language'
@@ -28,10 +29,10 @@ import type { Language } from './language'
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 const termsOf = (value: string) => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
-type LookupEntry = { id: string; title: string; category: string; keywords: string; content: () => ReactNode }
+export type LookupEntry = { id: string; title: string; category: string; keywords: string; content: () => ReactNode }
 type NamedEntry = { id: string; name: string; original?: string; aliases?: readonly string[] }
 
-function lookupEntries(language: Language, gender: CharacterGender): LookupEntry[] {
+function lookupEntries(language: Language, gender: CharacterGender, includePlayerCreatures: boolean): LookupEntry[] {
   const english = language === 'en'
   const label = (pt: string, en: string) => english ? en : pt
   const named = (entry: NamedEntry, category: string, content: () => ReactNode, extra?: string) => ({
@@ -43,8 +44,9 @@ function lookupEntries(language: Language, gender: CharacterGender): LookupEntry
   return [
     ...spells.map((entry) => named(entry, label('Feitiço', 'Spell'), () => <SpellText entry={entry} />)),
     ...perks.map((entry) => named(entry, label('Talento', 'Perk'), () => <>
-      <p><MechanicalText text={english ? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text} /></p>
-      <BookPages pages={[entry.page]} />
+      {entry.homebrew && <HomebrewPerkMarker />}
+      <p><MechanicalText text={english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text} /></p>
+      {!entry.homebrew && <BookPages pages={[entry.page]} />}
     </>)),
     ...classes.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Classe', 'Class'),
       () => <ClassReference entry={entry} description={describeClass(entry, gender, english)} />)),
@@ -57,7 +59,7 @@ function lookupEntries(language: Language, gender: CharacterGender): LookupEntry
       <p><MechanicalText text={entry.text[language]} /></p>
       <BookPages pages={entry.pages} />
     </>)),
-    ...creatureProfiles.flatMap((entry) => {
+    ...(includePlayerCreatures ? creatureProfiles : []).flatMap((entry) => {
       const use = (['druid', 'summon', 'familiar', 'companion'] as const).find((type) => eligibleBestiaryCreature(entry, type))
       if (!use) return []
       const [pt, en] = creatureUses[use]
@@ -78,15 +80,21 @@ function lookupEntries(language: Language, gender: CharacterGender): LookupEntry
   ]
 }
 
-export default function ReferenceLookup({ gender = 'masculine' }: { gender?: CharacterGender }) {
+export default function ReferenceLookup({ gender = 'masculine', extra, initialQuery = '', initialEntry, includePlayerCreatures = true, autoFocus = true }: {
+  gender?: CharacterGender; extra?: LookupEntry[]; initialQuery?: string; initialEntry?: string; includePlayerCreatures?: boolean; autoFocus?: boolean
+}) {
   const t = useT()
   const language = useLanguage()
   const search = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [query, setQuery] = useState('')
-  const [reading, setReading] = useState<LookupEntry>()
-  useEffect(() => { search.current?.focus() }, [])
-  const index = useMemo(() => lookupEntries(language, gender), [language, gender])
+  const [query, setQuery] = useState(initialQuery)
+  const [readingId, setReadingId] = useState(initialEntry)
+  useEffect(() => { if (autoFocus) search.current?.focus() }, [autoFocus])
+  const index = useMemo(() => [
+    ...(extra ?? []).map((entry) => ({ ...entry, keywords: fold(entry.keywords) })),
+    ...lookupEntries(language, gender, includePlayerCreatures),
+  ], [language, gender, extra, includePlayerCreatures])
+  const reading = index.find(({ id }) => id === readingId)
   const terms = termsOf(query)
   const canSearch = terms.join('').length >= 2
   const results = !canSearch ? [] : index.filter(({ keywords }) => terms.every((term) =>
@@ -96,7 +104,7 @@ export default function ReferenceLookup({ gender = 'masculine' }: { gender?: Cha
   results.sort((left, right) => rank(left.title) - rank(right.title) || left.title.localeCompare(right.title, language))
 
   if (reading) return <div className="reference-lookup">
-    <Button onClick={() => { setReading(undefined); requestAnimationFrame(() => search.current?.focus()) }}>
+    <Button onClick={() => { setReadingId(undefined); requestAnimationFrame(() => search.current?.focus()) }}>
       {t('Voltar à busca', 'Back to search')}
     </Button>
     <h3 ref={heading} tabIndex={-1}>{reading.title}</h3>
@@ -113,7 +121,7 @@ export default function ReferenceLookup({ gender = 'masculine' }: { gender?: Cha
       : results.length > 0 ? t(`${results.length} resultado(s)`, `${results.length} result(s)`)
         : t('Nenhum resultado encontrado.', 'No results found.')}</p>}
     {results.length > 0 && <ul className="reference-lookup-results">{results.slice(0, 20).map((entry) =>
-      <li key={entry.id}><button type="button" onClick={() => { setReading(entry); requestAnimationFrame(() => heading.current?.focus()) }}>
+      <li key={entry.id}><button type="button" onClick={() => { setReadingId(entry.id); requestAnimationFrame(() => heading.current?.focus()) }}>
         <strong>{entry.title}</strong><span>{entry.category}</span>
       </button></li>)}</ul>}
   </div>

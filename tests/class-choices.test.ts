@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { confirmAdvance } from '../src/domain/advance'
 import { deriveCharacter } from '../src/domain/character'
 import type { Decisions } from '../src/domain/choices'
-import { classChoiceOptions, classChoiceSources, replaceClassChoice } from '../src/domain/class-choices'
+import { classChoiceOptions, classChoiceSources, replaceClassChoice, rewindClassChoices } from '../src/domain/class-choices'
 import type { FeatureLocation, FeatureValue, ResearchMethod } from '../src/domain/feature-revision'
-import { isProgressState } from '../src/domain/progress'
+import { isProgressState, resizeCreationProgress } from '../src/domain/progress'
 import { serializeSheet } from '../src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
@@ -20,6 +20,20 @@ const magician: Decisions = {
 }
 
 describe('trocas manuais de escolhas da ficha no Alpha 4', () => {
+  it('reverte trocas dos níveis removidos sem sobrescrever edições posteriores do jogador', () => {
+    const state = advancedPlayClass('luminary', 6)
+    const changed = replaceClassChoice(state, edit('study', ward, 'ward', 'freeze'))
+    const again = replaceClassChoice(changed, edit('study', ward, 'freeze', 'raise'))
+    const rewound = rewindClassChoices(again, 4)
+    const shortened = { ...rewound, progress: resizeCreationProgress(rewound.progress!, 4) }
+    expect(shortened.spells['class-2']).toBe('ward')
+    expect(shortened.progress.revisions).toEqual([])
+    expect(shortened.progress.xp).toBe(state.progress?.xp)
+    expect(deriveCharacter(shortened)).toMatchObject({ level: 4, ready: true })
+    const edited = { ...again, spells: { ...again.spells, 'class-2': 'zap' } }
+    expect(rewindClassChoices(edited, 4)).toBe(edited)
+  })
+
   it('p. 19 · registra uma troca de classe sem mudar recursos, Concentração ou histórico de nível', () => {
     const state = { ...advancedPlayClass('luminary', 6), tracking: magician.tracking }
     expect(deriveCharacter(state).issues).toEqual([])

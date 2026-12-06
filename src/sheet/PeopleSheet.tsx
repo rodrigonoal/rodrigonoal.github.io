@@ -20,6 +20,7 @@ import { MechanicalText } from './MechanicalText'
 import { perkRequirementText } from './perk-text'
 import { displayName, englishSkills, englishStats, englishTypes, useLanguage, useT } from './language'
 import { ClassIndicators } from './ClassIndicators'
+import { HomebrewPerkMarker } from './PerkIndicators'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
 export const statOptions = (english: boolean) => statIds.map((id) => ({ id, name: english ? englishStats[id] : stats[id] }))
@@ -292,9 +293,12 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               descriptionId={training ? `${fieldId}-training` : undefined}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
             {entry && <details key={entry.id} className="reference catalog-detail">
-              <summary>{t('Descrição e pré-requisitos', 'Description and prerequisites')}</summary>
+              <summary><span className="marked-title">
+                <span>{t('Descrição e pré-requisitos', 'Description and prerequisites')}</span>
+                {entry.homebrew && <HomebrewPerkMarker />}
+              </span></summary>
               <div className="catalog-description">
-                <p className="mechanics"><MechanicalText text={t(entry.text, englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} /></p>
+                <p className="mechanics"><MechanicalText text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} /></p>
                 {requirements?.length ? <p className="quiet">{requirements.join(' · ')}</p> : null}
               </div>
             </details>}

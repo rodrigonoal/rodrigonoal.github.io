@@ -1,9 +1,16 @@
-import { BookMarked, Clover, Footprints, MessageCircle, Shield, Sword, WandSparkles } from 'lucide-react'
+import { BookMarked, Clover, FlaskConical, Footprints, MessageCircle, Shield, Sword, WandSparkles } from 'lucide-react'
 import type { Perk } from '../catalog/people'
 import { purposeOfPerk } from '../catalog/perk-purposes'
 import type { PerkPurpose } from '../catalog/perk-purposes'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
+import { RuleMarkers } from './RuleMarker'
+
+const homebrewMarker = { icon: FlaskConical, tone: 'homebrew', label: 'Homebrew' } satisfies RuleMarker
+
+export function HomebrewPerkMarker() {
+  return <RuleMarkers markers={[homebrewMarker]} />
+}
 
 export const isSpellRequirement = (rule: Perk['requires'][number]) => rule.kind === 'spell' || rule.kind === 'object-spell'
 
@@ -24,6 +31,7 @@ export function usePerkMarkers() {
     if (entry.requires.some(isSpellRequirement)) {
       markers.push({ icon: BookMarked, tone: 'requirement', label: t('Exige feitiço', 'Requires a spell') })
     }
+    if (entry.homebrew) markers.push(homebrewMarker)
     return markers
   }
 }

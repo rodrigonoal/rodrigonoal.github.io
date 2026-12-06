@@ -34,6 +34,8 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await expect(page.locator('#magia-jogo').getByText('Hidrocinese', { exact: true })).toBeVisible()
 
   const inventory = page.locator('#equipamento-jogo')
+  const balance = page.locator('#inventario-jogo .inventory-balance')
+  await expect(balance).toHaveText('Saldo 1 o 8 p 2 c')
   await inventory.locator('summary').first().tap()
   await page.getByRole('combobox', { name: 'Mão esquerda' }).selectOption('weapon:dagger|1|1h')
   const rations = inventory.locator('.manual-entry-details').filter({ hasText: /Rações De Viagem/ }).first()
@@ -44,6 +46,17 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await shop.tap()
   const catalog = page.getByRole('dialog', { name: 'Loja', exact: true })
   await expect(catalog.getByRole('button', { name: /personalizado|custom/i })).toHaveCount(0)
+  const rows = catalog.getByRole('list')
+  const scrollTop = await rows.evaluate((list) => {
+    const scrollArea = list.scrollHeight > list.clientHeight ? list : list.parentElement!
+    scrollArea.scrollTop = 320
+    scrollArea.scrollTop = 75
+    return scrollArea.scrollTop
+  })
+  expect(scrollTop).toBe(75)
+  const toolbar = catalog.locator('.inventory-shop-toolbar')
+  const searchBottom = await toolbar.evaluate((filters) => filters.getBoundingClientRect().bottom)
+  expect(await rows.evaluate((list) => list.getBoundingClientRect().top)).toBeGreaterThanOrEqual(searchBottom)
   await catalog.getByRole('button', { name: 'Armas', exact: true }).tap()
   await catalog.getByRole('searchbox', { name: 'Buscar itens' }).fill('dagger')
   await catalog.getByRole('button', { name: 'Comprar Adaga', exact: true }).tap()
@@ -51,6 +64,7 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await expect(catalog.getByRole('status')).toHaveAttribute('data-tone', 'success')
   await catalog.getByRole('button', { name: 'Concluir' }).tap()
   await expect(shop).toBeFocused()
+  await expect(balance).toHaveText('Saldo 98 p 2 c')
   const daggers = inventory.locator('.manual-entry-details').filter({ hasText: /2 × Adaga/ })
   await expect(daggers.locator('summary').first()).toBeVisible()
   await daggers.locator('summary').first().tap()
@@ -67,6 +81,7 @@ test('administra inventário no celular e conserva os recursos já registrados',
   })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.getByRole('button', { name: 'EN — English' }).tap()
+  await expect(balance).toHaveText('Balance 98 s 2 c')
   await expect(inventory.locator('summary').first()).toContainText('Equipment')
   expect(await readDraft()).toEqual(recorded)
   await page.reload()

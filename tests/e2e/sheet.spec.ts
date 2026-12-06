@@ -496,7 +496,7 @@ test('Draconato registra escamas, resistência escolhida e o sopro de energia', 
 	await page
 		.getByRole('button', { name: 'PT — Português', exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Criar', exact: true }).click();
+	await page.getByRole('button', { name: 'Editar', exact: true }).click();
 	await chooseCatalog(page, 'ancestry', 'orc');
 	await expect(element).toHaveCount(0);
 	await expect(

@@ -192,7 +192,7 @@
 .draft-reset:hover { color: var(--ink); background: var(--paper); }
 .backup-fields { display: grid; gap: .75rem; }
 .backup-fields p, .backup-fields .backup-preview { margin: 0; }
-.backup-file { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
+.backup-file { display: grid; justify-items: center; text-align: center; gap: .45rem; }
 .backup-file span { overflow-wrap: anywhere; min-width: 0; }
 .backup-preview dd { overflow-wrap: anywhere; }
 .draft-warning { margin-block: .6rem; }
@@ -314,19 +314,9 @@
 .play-attack-checks small { display: block; color: var(--muted); }
 .play-attack-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .2rem .75rem; color: var(--muted); font-size: .9rem; }
 .play-attack-tags span { white-space: nowrap; }
-.pinned-skills {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
-  gap: .45rem;
-  margin-bottom: .55rem;
-}
-.pinned-skills > div { display: grid; grid-template-rows: 1fr auto; background: var(--panel); padding: .48rem .6rem; border-inline-start: 1px solid var(--accent); }
-.pinned-skills dt { display: flex; align-items: center; gap: .3rem; font-size: .95rem; }
-.pinned-skills dt svg { flex: none; color: var(--accent); }
-.pinned-skills dd, .skill-difficulty { font-weight: 700; color: var(--ink); font-size: 1.24rem; }
 .play-skill-list > li {
   display: grid;
-  grid-template-columns: 2.35rem minmax(0, 1fr) 2rem;
+  grid-template-columns: 1.65rem minmax(0, 1fr) 2rem;
   align-items: start;
   column-gap: .3rem;
   border-bottom: 1px solid var(--rule);
@@ -337,8 +327,8 @@
 .play-skill-list summary strong { text-decoration: underline dotted var(--border); text-underline-offset: .21em; }
 .play-skill-list summary small { color: var(--muted); }
 .play-skill-list details p { padding-bottom: .6rem; }
-.skill-pin { width: 2.35rem; min-width: 2.35rem; min-height: 2.35rem; }
-.skill-difficulty { text-align: end; padding-top: .25rem; }
+.play-skill-star { display: grid; place-items: center; height: 2.5rem; color: var(--accent); }
+.skill-difficulty { text-align: end; padding-top: .25rem; font-weight: 700; color: var(--ink); font-size: 1.24rem; }
 .play-inventory > li { display: flex; justify-content: space-between; gap: .6rem; padding-block: .42rem; border-bottom: 1px solid var(--rule); }
 .play-inventory small { color: var(--muted); }
 .play-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; }
@@ -496,10 +486,12 @@
 .reference-card .reference-card-title { font-size: 1.65rem; line-height: .96; }
 .reference-card .reference-title-line { align-items: center; gap: .25rem .4rem; }
 .rule-markers { display: inline-flex; align-items: center; flex: none; gap: .45rem; }
+.marked-title { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
 .formula-title, .spell-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; min-width: 0; }
 .reference-marker { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent); font-size: .79rem; font-weight: 700; }
 .reference-marker-magic, .reference-marker-mana { color: var(--markerMagic); }
 .reference-marker-exploration { color: var(--olive); }
+.reference-marker-homebrew { color: var(--accent); }
 .reference-marker-social { color: var(--markerSocial); }
 .reference-marker-requirement { color: var(--muted); }
 .reference-marker-requirement svg { width: .8rem; height: .8rem; }
@@ -632,10 +624,6 @@
   .brand strong { font-size: 1.63rem; }
   .header-actions { gap: .27rem; }
   .language-switch button { min-height: 2.5rem; }
-  .draft-import { flex-direction: column; width: 2.75rem; min-height: 2.75rem; padding: 0; gap: .15rem; font-size: .69rem; }
-  .masthead .export-button { min-height: 2.75rem; padding-inline: .5rem; }
-  .masthead .export-button .MuiButton-startIcon { display: none; }
-  .masthead .export-button .MuiButton-endIcon { margin-inline: .2rem 0; }
   .character-sheet { margin-top: .75rem; }
   .character-heading { gap: .75rem .8rem; padding: .7rem 0 .55rem; }
   .character-heading .character-monogram { width: 3.4rem; font-size: 1.9rem; }
@@ -670,12 +658,6 @@
   .play-attack-checks { font-size: .9rem; line-height: 1.15; }
   .play-attack-checks strong { display: block; font-size: 1.45rem; }
   .play-attack-tags { padding-top: .32rem; border-top: 1px solid var(--rule); gap: .1rem .65rem; }
-  .pinned-skills { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: .15rem; }
-  .pinned-skills > div { padding: .35rem .45rem; border-radius: .24rem; }
-  .pinned-skills dt { font-size: .9rem; overflow-wrap: anywhere; }
-  .pinned-skills dt svg { display: none; }
-  .play-skill-list > li { grid-template-columns: 2.75rem minmax(0, 1fr) 2rem; }
-  .play-skill-list .skill-pin { min-width: 2.75rem; min-height: 2.75rem; }
   .library-page { margin-top: .75rem; }
   .library-mark { width: 2.35rem; height: 2.35rem; }
   .library-mark svg { width: 19px; }
@@ -700,12 +682,12 @@
   .reference-dialog .reference-dialog-title h2 { font-size: 1.9rem; }
 }
 
-@media (max-width: 23.5rem) {
-  .masthead .export-button { width: 2.75rem; min-width: 0; padding: 0; }
-  .masthead .export-button .export-label { display: none; }
-  .masthead .export-button .MuiButton-startIcon { display: inline-flex; margin: 0; }
-  .masthead .export-button .MuiButton-endIcon { display: none; margin: 0; }
-  .masthead .export-button:disabled .MuiButton-endIcon { display: inline-flex; }
+@media (max-width: 42rem), (max-width: 64rem) and (pointer: coarse) {
+  .masthead :is(.draft-import, .export-button) { width: 2.75rem; min-width: 0; min-height: 2.75rem; padding: 0; }
+  .masthead :is(.draft-import > span, .export-label) { display: none; }
+  .masthead .export-button :is(.MuiButton-startIcon, .MuiButton-endIcon) { margin: 0; }
+  .masthead .export-button:not(:disabled, [aria-busy='true']) .MuiButton-endIcon,
+  .masthead .export-button[aria-busy='true'] .MuiButton-startIcon { display: none; }
 }
 
 @media (max-width: 30rem) {
@@ -719,9 +701,4 @@
 @media (46rem < width <= 58rem), (max-width: 23rem) {
   .play-saves .save-grid .tip-trigger { display: grid; justify-content: start; align-content: center; gap: .1rem; }
   .play-saves .save-grid strong { margin-inline-start: 0; }
-}
-
-@media (46rem < width <= 58rem) {
-  .pinned-skills { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
-  .pinned-skills > div { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding-block: .22rem; }
 }

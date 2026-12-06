@@ -20,6 +20,8 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
   const initials = name ? name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase() : 'V'
   const ancestry = sheet.ancestry && draconicName(displayName(language, sheet.ancestry), sheet.draconicElement, language === 'en')
   const characterClass = sheet.heroClass && displayName(language, sheet.heroClass)
+  const hasPlayed = state.tracking !== undefined
+  const DesignIcon = hasPlayed ? PencilLine : Feather
 
   return <header className={`character-heading character-heading-${mode}`}>
     {mode === 'create' && <div className="character-monogram" aria-hidden="true"><span>{initials}</span></div>}
@@ -36,7 +38,9 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
     </div>
     <div className="character-heading-actions">
       <div className="sheet-mode" role="group" aria-label={t('Modo da ficha', 'Sheet view')}>
-        <button type="button" aria-pressed={mode === 'create'} onClick={() => switchMode('create')}><Feather size={17} aria-hidden="true" />{t('Criar', 'Create')}</button>
+        <button type="button" aria-pressed={mode === 'create'} onClick={() => switchMode('create')}>
+          <DesignIcon size={17} aria-hidden="true" />{hasPlayed ? t('Editar', 'Edit') : t('Criar', 'Create')}
+        </button>
         <button type="button" aria-pressed={mode === 'play'} disabled={!canPlay}
           aria-describedby={canPlay ? undefined : 'creation-status'} onClick={() => switchMode('play')}><Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}</button>
       </div>

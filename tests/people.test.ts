@@ -24,7 +24,8 @@ const translated = ({ name, text }: Feature) => {
   expect(text).not.toMatch(/\b(placeholder|you can|you gain|your turn)\b/i)
 }
 
-const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...classes.flatMap(({ features }) => features), ...perks]
+const printedPerks = perks.filter(({ homebrew }) => !homebrew)
+const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...classes.flatMap(({ features }) => features), ...printedPerks]
 const mechanicalText = [
   ...featureOccurrences.map(({ page, id, original, text }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishPeopleText[`${page}:${original}`] })),
   ...Object.entries(statusRules).map(([id, { pt, en }]) => ({ key: `11:${id}`, name: en.name, pt: pt.text, en: en.text })),
@@ -52,6 +53,19 @@ function allFacts(): Parameters<typeof perkRequirements>[2] {
     known: new Map(spells.map((entry) => [entry.id, { entry, source: 'Teste' }])),
   }
 }
+
+it('Instinto Natural exige treino em Sobrevivência e Percepção 4', () => {
+  const perk = perkById.get('natural-instinct')!
+  const facts = allFacts()
+  facts.attributes.awareness = 4
+  expect(perk.homebrew).toBe(true)
+  expect(perkRequirements(perk, resolution(), facts)).toEqual([])
+  facts.attributes.awareness = 3
+  expect(perkRequirements(perk, resolution(), facts)).toHaveLength(1)
+  facts.attributes.awareness = 4
+  facts.trained.delete('survival')
+  expect(perkRequirements(perk, resolution(), facts)).toHaveLength(1)
+})
 
 describe('identidades e metadados levantados diretamente do Alpha 4', () => {
   it('cobre os IDs do glossário e mantém a mesma tradução para cada traço compartilhado', () => {
@@ -102,13 +116,12 @@ describe('identidades e metadados levantados diretamente do Alpha 4', () => {
   })
 
   it('reconcilia os 109 talentos individuais com página, identidade e número de ocorrências', () => {
-    expect(perks.map(identity).sort()).toEqual(reference.perks.map(({ page, id, original }) => `${page}:${id}:${original}`).sort())
-    expect(new Set(perks.map(({ id }) => id)).size).toBe(109)
+    expect(printedPerks.map(identity).sort()).toEqual(reference.perks.map(({ page, id, original }) => `${page}:${id}:${original}`).sort())
+    expect(new Set(printedPerks.map(({ id }) => id)).size).toBe(109)
   })
 
   it('cobre os mesmos textos mecânicos em inglês, incluindo as condições da p. 11', () => {
-    const records = [...ancestries.flatMap(({ features }) => features), ...classes.flatMap(({ features }) => features), ...perks]
-    const keys = new Set(records.map(({ page, original }) => `${page}:${original}`))
+    const keys = new Set(featureOccurrences.map(({ page, original }) => `${page}:${original}`))
     expect(keys.size).toBe(164) // Darksight is shared by Goblin and Orc on p. 26.
     expect(Object.keys(englishPeopleText).sort()).toEqual([...keys].sort())
     for (const text of Object.values(englishPeopleText)) {
@@ -329,7 +342,7 @@ describe('concessões de escolha de Aptidão, estilo de combate, Sobrevivenciali
     const facts = allFacts()
     for (const grant of sourceGrants) {
       const mode = grant === 'ancestry' || grant === 'bard' ? 'normal' : grant
-      const actual = perks.filter((perk) => perkRequirements(perk, resolution(mode), facts, grant === 'bard').length === 0)
+      const actual = printedPerks.filter((perk) => perkRequirements(perk, resolution(mode), facts, grant === 'bard').length === 0)
       expect(actual.map(({ id }) => id).sort(), grant).toEqual(choicesByGrant.filter((row) => row.grant === grant).map(({ id }) => id).sort())
     }
   })

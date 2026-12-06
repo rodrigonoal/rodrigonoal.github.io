@@ -53,7 +53,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     return spell ? [{ id, nome: nameInLanguage(spell, english) }] : []
   })
   const { magic, alchemy } = exportMagic(sheet, english)
-  const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
+  const feature = ({ englishText, hideInPlayList: _hideInPlayList, ...entry }: typeof sheet.traits[number]) => ({
     ...publicEntry(entry), name: nameInLanguage(entry, english),
     text: english ? englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
   })

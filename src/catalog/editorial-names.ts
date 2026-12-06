@@ -69,6 +69,7 @@ export const formerSpellTitles: Readonly<Record<string, readonly string[]>> = {
 }
 
 export const perkTitles = {
+  'natural-instinct': 'Instinto Natural',
   abjurer: 'Abjurador',
   advancement: 'Aprimorar atributo',
   'akimbo-trigger': 'Gatilhos duplos',
