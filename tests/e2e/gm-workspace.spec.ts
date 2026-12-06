@@ -6,6 +6,22 @@ import { downloadCharacter } from './export'
 
 const enemy = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 const map = (page: Page) => page.locator('.gm-grid')
+const mapImage = (page: Page) => map(page).locator('.gm-map-underlay')
+const backgroundButton = (page: Page) => page.getByRole('button', { name: 'Imagem de fundo', exact: true })
+const backgroundDialog = (page: Page) => page.getByRole('dialog', { name: /Imagem de fundo/i })
+async function uploadMapImage(page: Page) {
+  const png = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 480, height: 360 })
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#b7c9a1'; context.fillRect(0, 0, canvas.width, canvas.height)
+    context.strokeStyle = '#60462f'; context.lineWidth = 6; context.strokeRect(82, 82, 280, 200)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await backgroundDialog(page).getByLabel('Arquivo de imagem do mapa').setInputFiles({
+    name: 'ruinas.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  })
+  await expect(backgroundDialog(page).locator('.gm-map-underlay')).toBeVisible()
+}
 const hp = (page: Page, name: string) => enemy(page, name).getByLabel('Pontos de vida')
 const square = async (page: Page, x: number, y: number, method: 'click' | 'tap' = 'click') => {
   const width = (await map(page).boundingBox())!.width / 12
@@ -179,6 +195,68 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
 
 const roster = (page: Page) => page.getByRole('region', { name: 'Protagonistas' })
 const heroCard = (page: Page, name: string) => roster(page).getByRole('article', { name, exact: true })
+
+test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a escala hexagonal', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const caster = { ...advancedPlayClass('druid', 4), name: 'Lua' }
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, caster)
+  await page.goto('/#gm')
+  await roster(page).getByRole('button', { name: 'Protagonista', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Novo Protagonista' })
+  await form.getByRole('button', { name: 'Usar ficha local' }).click()
+  await expect(form.getByLabel('Mana atual', { exact: true })).toHaveValue('2')
+  const maxMana = await form.getByLabel('Mana máxima', { exact: true }).inputValue()
+  const travel = await form.getByLabel('Viagem (km/Jornada)', { exact: true }).inputValue()
+  expect(Number(maxMana)).toBeGreaterThanOrEqual(2)
+  expect(Number(travel)).toBeGreaterThan(0)
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click()
+  const hero = heroCard(page, 'Lua')
+  await expect(hero.getByLabel('Mana', { exact: true })).toHaveText(`2/${maxMana}`)
+  await hero.getByRole('button', { name: 'Reduzir Mana em 1' }).click({ clickCount: 2 })
+  await expect(hero.getByRole('button', { name: 'Reduzir Mana em 1' })).toBeDisabled()
+  await hero.getByRole('button', { name: 'Aumentar Mana em 1' }).click()
+  await expect(hero.getByLabel('Mana', { exact: true })).toHaveText(`1/${maxMana}`)
+  await hero.getByRole('button', { name: 'Reduzir PV em 1' }).click()
+  await expect(hero.getByLabel('Pontos de vida')).toHaveText(/^3\//)
+
+  const configure = async (mode: 'hex' | 'square', hexKm?: string) => {
+    await page.getByRole('button', { name: 'Grade', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Tamanho Da Grade' })
+    await dialog.getByRole('combobox', { name: 'Tipo de mapa' }).selectOption(mode)
+    if (hexKm) await dialog.getByLabel('Tamanho do hex (km)').fill(hexKm)
+    await dialog.getByRole('button', { name: 'Salvar', exact: true }).click()
+  }
+  await configure('hex', '7.5')
+  await expect(page.getByText('Jornada · 7,5 km por hex')).toBeVisible()
+  await expect(hero.locator('.gm-hero-travel')).toContainText(`${Number(travel).toLocaleString('pt-BR')} km`)
+  await expect(page.getByRole('button', { name: 'Aura', exact: true })).toHaveCount(0)
+  await hero.getByRole('button', { name: 'Lua', exact: true }).click()
+  await hero.getByRole('button', { name: 'Incluir no encontro' }).click()
+  await hero.getByRole('button', { name: 'Colocar no mapa' }).click()
+  const hexAt = async (x: number, y: number) => {
+    const width = (await map(page).boundingBox())!.width / 12.5
+    await map(page).click({ position: { x: width * (x + .5 + y % 2 / 2), y: width * (y * Math.sqrt(3) / 2 + 1 / Math.sqrt(3)) } })
+  }
+  await hexAt(1, 1)
+  await expect(map(page).getByRole('button', { name: 'Lua · 2, 2' })).toBeVisible()
+  await page.getByRole('button', { name: 'Régua', exact: true }).click()
+  await hexAt(0, 0)
+  await hexAt(2, 1)
+  await expect(page.getByLabel('Distância medida')).toHaveText('22,5 km · 3 hexes')
+  await backgroundButton(page).click()
+  await expect(backgroundDialog(page).locator('.gm-hex-lines')).toBeVisible()
+  await backgroundDialog(page).getByRole('button', { name: 'Cancelar' }).click()
+  await page.reload()
+  await expect(map(page)).toHaveAttribute('data-grid', 'hex')
+  await expect(hero.getByLabel('Mana', { exact: true })).toHaveText(`1/${maxMana}`)
+  await configure('square')
+  await expect(page.getByRole('button', { name: 'Aura', exact: true })).toBeVisible()
+  await expect(map(page).getByRole('button', { name: 'Lua · 2, 2' })).toBeVisible()
+  await configure('hex')
+  await expect(page.getByText('Jornada · 7,5 km por hex')).toBeVisible()
+})
 
 async function newHero(page: Page, name: string, maximum?: number) {
   const cards = roster(page).getByRole('article')
@@ -527,8 +605,102 @@ test('mantém a escala quando a grade fica ligeiramente mais alta que a área vi
   } finally { await browser.close() }
 })
 
+test('alinha uma imagem na prévia e mantém a camada por encontro após zoom, recarga e troca de mapa', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.goto('/#gm')
+  await changeEncounter(page, 'Salvar preparação')
+  await backgroundButton(page).click()
+  const dialog = backgroundDialog(page)
+  await dialog.getByLabel('Arquivo de imagem do mapa').setInputFiles({
+    name: 'quebrado.png', mimeType: 'image/png', buffer: Buffer.from('não é uma imagem'),
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Não foi possível abrir a imagem.')
+  await expect(dialog.getByRole('button', { name: 'Aplicar imagem' })).toBeDisabled()
+  await uploadMapImage(page)
+  const preview = dialog.getByRole('region', { name: 'Prévia da grade' })
+  const slider = dialog.getByRole('slider', { name: 'Escala' })
+  await slider.fill('125')
+  await expect(slider).toHaveAttribute('aria-valuetext', '125%')
+  await expect(mapImage(page)).toHaveCount(0)
+  const bounds = (await preview.boundingBox())!
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width * 2 / 3, bounds.y + bounds.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await preview.press('ArrowDown')
+  const previewStyle = await preview.locator('img').getAttribute('style')
+  await dialog.getByRole('button', { name: 'Aplicar imagem' }).click()
+  await expect(mapImage(page)).toHaveAttribute('style', previewStyle!)
+  await expect(mapImage(page)).toHaveCSS('pointer-events', 'none')
+  await expect(map(page)).toHaveAttribute('data-has-underlay', 'true')
+
+  const relativeSize = () => mapImage(page).evaluate((image) => image.getBoundingClientRect().width / image.parentElement!.getBoundingClientRect().width)
+  expect(await relativeSize()).toBeCloseTo(1.25, 2)
+  await page.getByRole('button', { name: 'Ampliar mapa' }).click()
+  await page.getByRole('button', { name: 'Aumentar zoom' }).click()
+  expect(await relativeSize()).toBeCloseTo(1.25, 2)
+  await backgroundButton(page).click()
+  await dialog.getByRole('button', { name: 'Remover imagem' }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Recolher mapa' })).toBeVisible()
+  await expect(mapImage(page)).toHaveAttribute('style', previewStyle!)
+  await page.getByRole('button', { name: 'Recolher mapa' }).click()
+  await page.getByRole('button', { name: 'Aura', exact: true }).click()
+  await square(page, 1, 1)
+  await expect(map(page).locator('.gm-shape-aura')).toBeVisible()
+
+  await page.reload()
+  await expect(mapImage(page)).toHaveAttribute('style', previewStyle!)
+  await changeEncounter(page, 'Novo encontro')
+  const newEncounter = page.getByRole('dialog', { name: /Novo Encontro/i })
+  await newEncounter.getByLabel('Nome', { exact: true }).fill('Pátio')
+  await newEncounter.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(mapImage(page)).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption('1')
+  await expect(mapImage(page)).toHaveAttribute('style', previewStyle!)
+  await changeEncounter(page, 'Restaurar preparação')
+  await page.getByRole('dialog', { name: /Restaurar A Preparação/i }).getByRole('button', { name: 'Restaurar', exact: true }).click()
+  await expect(mapImage(page)).toHaveCount(0)
+})
+
 test.describe('mesa por toque', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('arrasta a imagem com toque e confirma a inclusão ou remoção', async ({ page, context }) => {
+    await page.goto('/#gm')
+    await backgroundButton(page).tap()
+    await uploadMapImage(page)
+    const dialog = backgroundDialog(page)
+    const preview = dialog.getByRole('region', { name: 'Prévia da grade' })
+    await dialog.getByRole('slider', { name: 'Escala' }).fill('80')
+    const image = preview.locator('img')
+    const initialStyle = await image.getAttribute('style')
+    const bounds = (await preview.boundingBox())!
+    const touch = await context.newCDPSession(page)
+    const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    for (let step = 1; step <= 5; step++) {
+      // Pace the synthetic drag across several frames so Chromium finishes the gesture before the tap.
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
+      })
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 9 * step, y: point.y + 4 * step }] })
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await touch.detach()
+    await expect(image).not.toHaveAttribute('style', initialStyle!)
+    const adjustedStyle = await image.getAttribute('style')
+    await dialog.getByRole('button', { name: 'Aplicar imagem' }).tap()
+    await expect(mapImage(page)).toHaveAttribute('style', adjustedStyle!)
+    await backgroundButton(page).tap()
+    await dialog.getByRole('button', { name: 'Remover imagem' }).tap()
+    await dialog.getByRole('button', { name: 'Aplicar remoção' }).tap()
+    await expect(mapImage(page)).toHaveCount(0)
+    await page.reload()
+    await expect(mapImage(page)).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
 
   test('cria inimigo, move um marcador por toque e usa a régua e os PV', async ({ page }) => {
     await page.goto('/#gm')

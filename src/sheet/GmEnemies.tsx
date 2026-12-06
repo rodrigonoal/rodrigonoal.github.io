@@ -11,7 +11,7 @@ import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
 import { contains } from './controls'
 import { MechanicalText } from './MechanicalText'
-import { GmAppearance, GmAvatar, GmConditions, GmHealth, GmPresence } from './GmParticipants'
+import { GmAppearance, GmAvatar, GmConditions, GmPresence, GmResource } from './GmParticipants'
 import { eligibleBestiaryCreature } from '../domain/player-creatures'
 import { creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
@@ -163,7 +163,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           <button type="button" className="gm-enemy-title" aria-expanded={active} onClick={() => onSelect(active ? undefined : enemy.id)}>
             <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')} symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />{enemy.name}</button>
           <GmPresence placed={hasMarker} />
-          <GmHealth hp={enemy.hp} maxHp={enemy.maxHp} change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
+          <GmResource value={enemy.hp} max={enemy.maxHp} change={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true, t('PV de criatura', 'Creature HP'))} />
         </div>
         <div className="gm-hp-track" aria-hidden="true"><span style={{ width: `${100 * enemy.hp / enemy.maxHp}%` }} /></div>
         <dl className="gm-enemy-stats">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { currentGmEncounter, currentGmSession, gmBackup, initialGmTable, moveGmToken, readGmBackup } from '../src/domain/gm-table'
+import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, initialGmTable, moveGmToken, readGmBackup } from '../src/domain/gm-table'
 import type { GmHero, GmToken } from '../src/domain/gm-table'
+import { gmCellAt, gmCellCenter, gmHexDistance } from '../src/domain/gm-grid'
 
 const marker: GmToken = { id: 1, heroId: 1, name: '', kind: 'hero', color: 'blue', symbol: 'initials', x: 1, y: 1 }
 const hero: GmHero = { id: 1, name: 'Lia', ancestry: '', heroClass: '', notes: '', archived: false,
@@ -44,4 +45,38 @@ describe('Backup da Mesa do Mestre', () => {
     expect(moveGmToken(encounter, 1, 10, 4)).toBe(encounter)
     expect(moveGmToken(encounter, 1, 9, 7).tokens[0]).toMatchObject({ x: 9, y: 7 })
   })
+
+  it('preserva a imagem ajustada na preparação e valida o formato e as coordenadas do backup', () => {
+    const table = initialGmTable()
+    const encounter = currentGmEncounter(currentGmSession(table))
+    const underlay = { src: 'data:image/png;base64,ABCD', width: 12, height: 9, x: -1.5, y: .25, scale: 125 }
+    encounter.underlay = underlay
+    encounter.prepared = encounterSnapshot(encounter)
+    encounter.underlay = undefined
+    expect(currentGmEncounter(currentGmSession(readGmBackup(gmBackup(table))!)).prepared?.underlay).toEqual(underlay)
+    encounter.underlay = { ...underlay, src: 'https://example.com/image.png' }
+    expect(readGmBackup(gmBackup(table))).toBeUndefined()
+    encounter.underlay = { ...underlay, scale: 0 }
+    expect(readGmBackup(gmBackup(table))).toBeUndefined()
+  })
+
+  it('preserva a escala de Jornada, a velocidade de viagem e a Mana no backup', () => {
+    const table = initialGmTable()
+    table.heroes = [{ ...hero, mana: 2, maxMana: 5, travelSpeed: 14.5 }]
+    const encounter = currentGmEncounter(currentGmSession(table))
+    encounter.grid = { mode: 'hex', hexKm: 7.5 }
+    encounter.prepared = encounterSnapshot(encounter)
+    expect(readGmBackup(gmBackup(table))).toEqual(table)
+    table.heroes[0].mana = 6
+    expect(readGmBackup(gmBackup(table))).toBeUndefined()
+  })
+})
+
+it('projeta e seleciona hexes em linhas alternadas, medindo os seis vizinhos como um passo', () => {
+  const center = { x: 1, y: 1 }
+  const neighbors = [{ x: 0, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 2 }]
+  for (const cell of [center, ...neighbors]) expect(gmCellAt(gmCellCenter(cell, true), true)).toEqual(cell)
+  for (const cell of neighbors) expect(gmHexDistance(center, cell)).toBe(1)
+  expect(gmHexDistance({ x: 0, y: 0 }, { x: 2, y: 1 })).toBe(3)
+  expect(gmCellAt({ x: 0, y: 0 }, true).x).toBeLessThan(0)
 })

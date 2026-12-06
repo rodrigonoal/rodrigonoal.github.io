@@ -1,6 +1,6 @@
 export const feetPerSquare = 5
 export const metersPerSquare = 2
-const kilometersPerTravelUnit = 2
+export const kilometersPerTravelUnit = 2
 const metricNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false })
 const centimetersPerFoot = (metersPerSquare * 100) / feetPerSquare
 

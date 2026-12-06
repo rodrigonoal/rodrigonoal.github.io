@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { BookOpen, ChevronRight, Download, Minus, Plus, Search, Undo2, Upload } from 'lucide-react'
 import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmLimits, gmRounds, gmStorageKey, initialGmTable,
   linkedToken, newEncounter, newSession, nextGmId, patchGmEncounter, patchGmSession, placeParticipant, readGmBackup } from '../domain/gm-table'
-import type { EncounterEdit, GmHero, GmLink, GmTable } from '../domain/gm-table'
+import type { EncounterEdit, GmHero, GmLink, GmTable, GmUnderlay } from '../domain/gm-table'
 import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmEnemies } from './GmEnemies'
 import { GmGuide, GmLookup } from './GmGuide'
@@ -99,6 +99,14 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     edit((table) => patchGmSession(table, session.id, apply), undoable ? sessionScope : undefined, label)
   const editEncounter: EncounterEdit = (apply, undoable, label = t('Alteração do encontro', 'Encounter change')) =>
     edit((table) => patchGmEncounter(table, session.id, encounter.id, apply), undoable ? encounterScope : undefined, label)
+  const saveUnderlay = (underlay?: GmUnderlay) => {
+    if (preserveInvalid) return false
+    const change = (current: GmTable) => patchGmEncounter(current, session.id, encounter.id, (item) => ({ ...item, underlay }))
+    try { localStorage.setItem(gmStorageKey, gmBackup(change(table), false)) }
+    catch { return false }
+    edit(change, encounterScope, t('Imagem de fundo', 'Map background'))
+    return true
+  }
 
   useEffect(() => {
     if (preserveInvalid) return
@@ -155,7 +163,8 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
       if (!snapshot || session.encounters.length >= gmLimits.encounters) return session
       const id = session.nextEncounterId
       const name = `${source.name || t('Encontro', 'Encounter')} · ${t('Cópia', 'Copy')}`.slice(0, gmLimits.name)
-      return { ...session, nextEncounterId: id + 1, activeEncounter: id, encounters: [...session.encounters, { ...source, ...snapshot, id, name }] }
+      return { ...session, nextEncounterId: id + 1, activeEncounter: id, encounters: [...session.encounters,
+        { ...source, ...snapshot, underlay: snapshot.underlay, grid: snapshot.grid, id, name }] }
     })
     encounterMenu.current?.removeAttribute('open')
   }
@@ -245,7 +254,7 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     </div>
     <p className="gm-notice" role="status">{notice}</p>
     <div className="gm-board">
-      <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter}
+      <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         saveHero={saveHero} changeHero={changeHero} deleteHero={deleteHero} onMorale={() => openLookup('moral', 'conduzir-inimigos')} />
       <div className="gm-session-panels">
         <GmClocks clocks={session.clocks} general={table.clocks} edit={(apply, scope, label) => {
@@ -282,7 +291,8 @@ export default function GmWorkspace({ view }: { view?: 'gm' | 'gm-guia' }) {
     </div>
     {confirmEncounter && <PlayDialog title={confirmEncounter === 'restore' ? t('Restaurar a preparação?', 'Restore preparation?') : t('Excluir o encontro?', 'Delete encounter?')}
       open onClose={() => setConfirmEncounter(undefined)} footer={<button className="button" type="button" onClick={() => {
-        if (confirmEncounter === 'restore') editEncounter((current) => current.prepared ? { ...current, ...current.prepared } : current,
+        if (confirmEncounter === 'restore') editEncounter((current) => current.prepared
+          ? { ...current, ...current.prepared, underlay: current.prepared.underlay, grid: current.prepared.grid } : current,
           true, t('Restauração de preparação', 'Preparation restoration'))
         else editSession((session) => {
           const remaining = session.encounters.filter(({ id }) => id !== encounter.id)
@@ -350,8 +360,9 @@ function GmTime({ time, adjust }: { time: ReturnType<typeof currentGmEncounter>[
   </div>
 }
 
-function GmEncounterPanels({ encounter, heroes, edit, saveHero, changeHero, deleteHero, onMorale }: {
+function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, saveHero, changeHero, deleteHero, onMorale }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
+  saveUnderlay: (image?: GmUnderlay) => boolean
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
 }) {
@@ -395,7 +406,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveHero, changeHero, dele
         onPlace={(id) => place({ type: 'creature', id })} onMorale={onMorale} npc />
     </div>
     <div className="gm-map-region" ref={mapSection}>
-      <GmMap encounter={encounter} heroes={heroes} edit={edit} selected={marker} placement={pending?.name}
+      <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
         onInspect={selected && selected.type !== 'marker' ? () => requestAnimationFrame(() => findCard(selected)?.scrollIntoView({ block: 'nearest' })) : undefined}
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return

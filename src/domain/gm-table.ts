@@ -25,6 +25,7 @@ export type GmEnemy = {
 export type GmHero = {
   id: number; name: string; ancestry: string; heroClass: string; notes: string; archived: boolean
   hp: number | null; maxHp: number | null; armor: number | null; level: number | null; speed: number | null
+  mana?: number | null; maxMana?: number | null; travelSpeed?: number | null
   saves: { fortitude: number | null; reflex: number | null; will: number | null }
   conditions: GmCondition[]; color: GmToken['color']; symbol: GmToken['symbol']
 }
@@ -43,9 +44,15 @@ export type GmToken = {
   y: number
 }
 export type GmClock = { id: number; name: string; segments: number; filled: number; consequence: string; description?: string; archived?: boolean }
+export type GmUnderlay = { src: string; x: number; y: number; width: number; height: number; scale: number }
+export const gmUnderlayLimits = { dataLength: 640_000, minScale: 10, maxScale: 500, extent: 31 }
+export type GmGrid = { mode: 'square' | 'hex'; hexKm: number }
+export const defaultGmGrid: GmGrid = { mode: 'square', hexKm: 10 }
 export type GmEncounterState = {
   columns: number
   rows: number
+  underlay?: GmUnderlay
+  grid?: GmGrid
   time: Record<typeof gmRounds[number], number>
   enemies: GmEnemy[]
   tokens: GmToken[]
@@ -111,8 +118,8 @@ export function changeEnemyHp(encounter: GmEncounter, id: number, change: number
   })
 }
 
-export function encounterSnapshot({ columns, rows, enemies, tokens, time, heroIds }: GmEncounter): GmEncounterState {
-  return { columns, rows, enemies, tokens, time, heroIds }
+export function encounterSnapshot({ columns, rows, enemies, tokens, time, heroIds, underlay, grid }: GmEncounter): GmEncounterState {
+  return { columns, rows, enemies, tokens, time, heroIds, ...(underlay && { underlay }), ...(grid && { grid }) }
 }
 
 export function canPlaceToken(encounter: GmEncounter, x: number, y: number) {
@@ -159,6 +166,7 @@ const nullable = (value: unknown) => value === null || integer(value)
 const conditions = (value: unknown) => Array.isArray(value) &&
   value.every((item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) && new Set(value).size === value.length
 const optional = (value: unknown, valid: (candidate: unknown) => boolean) => value === undefined || valid(value)
+const distance = (value: unknown, min = 0) => typeof value === 'number' && value >= min && value <= gmLimits.number
 function rows<T extends { id: number }>(value: unknown, max: number, check: (item: unknown) => item is T): value is T[] {
   return Array.isArray(value) && value.length <= max && value.every(check) &&
     new Set(value.map(({ id }) => id)).size === value.length
@@ -178,8 +186,9 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
 const hero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
   text(value.ancestry) && text(value.heroClass) && text(value.notes, gmLimits.description) && typeof value.archived === 'boolean' &&
   (value.maxHp === null ? value.hp === null : integer(value.maxHp) && integer(value.hp, 0, value.maxHp)) &&
+  (value.maxMana == null ? value.mana == null : integer(value.maxMana) && integer(value.mana, 0, value.maxMana)) &&
   nullable(value.armor) && (value.level === null || integer(value.level, 1)) &&
-  (value.speed === null || typeof value.speed === 'number' && value.speed >= 0 && value.speed <= gmLimits.number) && record(value.saves) &&
+  (value.speed === null || distance(value.speed)) && (value.travelSpeed == null || distance(value.travelSpeed)) && record(value.saves) &&
   ['fortitude', 'reflex', 'will'].every((key) => nullable((value.saves as Record<string, unknown>)[key])) && conditions(value.conditions) &&
   contains(tokenColors, value.color) && contains(tokenSymbols, value.symbol)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
@@ -188,10 +197,18 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y)
 
+const underlay = (value: unknown): value is GmUnderlay => record(value) && text(value.src, gmUnderlayLimits.dataLength) &&
+  /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value.src) &&
+  [value.x, value.y].every((position) => typeof position === 'number' && Math.abs(position) <= gmUnderlayLimits.extent * gmUnderlayLimits.maxScale / 100) &&
+  [value.width, value.height].every((size) => typeof size === 'number' && size > 0 && size <= gmUnderlayLimits.extent) &&
+  integer(value.scale, gmUnderlayLimits.minScale, gmUnderlayLimits.maxScale)
+const grid = (value: unknown): value is GmGrid => record(value) && (value.mode === 'square' || value.mode === 'hex') && distance(value.hexKm, .1)
+
 function encounterState(value: unknown): value is GmEncounterState {
   if (!record(value) || !integer(value.columns, gmLimits.minGrid, gmLimits.maxGrid) ||
     !integer(value.rows, gmLimits.minGrid, gmLimits.maxGrid) ||
-    !rows(value.enemies, gmLimits.enemies, enemy) || !rows(value.tokens, gmLimits.tokens, token)) return false
+    !rows(value.enemies, gmLimits.enemies, enemy) || !rows(value.tokens, gmLimits.tokens, token) ||
+    !optional(value.underlay, underlay) || !optional(value.grid, grid)) return false
   const { columns, rows: height, enemies, tokens, time } = value
   const links = tokens.flatMap(({ enemyId }) => enemyId === undefined ? [] : [enemyId])
   const heroLinks = tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])
